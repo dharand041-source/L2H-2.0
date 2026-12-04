@@ -32,6 +32,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ProgressRing } from '@/components/ui/progress-ring';
+import { TimelineStepper } from '@/components/ui/timeline-stepper';
+import { CountUp } from '@/components/reactbits';
 
 export default function DashboardPage() {
   const { state } = useCandidateState();
@@ -56,6 +58,17 @@ export default function DashboardPage() {
     ? roleOpportunities
     : OPPORTUNITIES_CATALOG.filter((job) => !appliedOpportunityIds.has(job.id))
   ).slice(0, 3);
+
+  const journeySteps = [
+    { key: 'discover', label: 'Discover', href: ROUTES.app.career.atlas, completed: Boolean(state.targetCareerSlug), current: !state.targetCareerSlug },
+    { key: 'assess', label: 'Assess', href: ROUTES.app.assessments.baseline, completed: state.assessmentScore !== undefined, current: state.assessmentScore === undefined },
+    { key: 'identify', label: 'Skill Gaps', href: ROUTES.app.skills.analysis, completed: state.assessmentScore !== undefined },
+    { key: 'develop', label: 'Roadmap', href: ROUTES.app.learning.roadmap, completed: state.skills.some((s) => s.currentLevel !== 'L0'), current: state.assessmentScore !== undefined },
+    { key: 'practice', label: 'Practice', href: ROUTES.app.practice.home, completed: state.skills.some((s) => (s.evidenceCount || 0) > 1) },
+    { key: 'prove', label: 'Projects', href: ROUTES.app.projects.home, completed: Boolean(state.activeProject?.githubUrl) },
+    { key: 'interview', label: 'Interview', href: ROUTES.app.interview.mock, completed: Boolean(state.interviewScore && state.interviewScore > 0) },
+    { key: 'hire', label: 'Get Hired', href: ROUTES.app.opportunities.jobs, completed: state.applications.some((a) => a.status === 'APPLIED' || a.status === 'OFFER') },
+  ];
 
   return (
     <div className="space-y-8" suppressHydrationWarning>
@@ -90,6 +103,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      <TimelineStepper steps={journeySteps} />
 
       {/* ====================================================================
           2. CANDIDATE TELEMETRY & HERO SNAPSHOT (Responsive 4-Card System)
@@ -126,7 +141,7 @@ export default function DashboardPage() {
                 Role Readiness
               </span>
               <div className="font-display text-2xl sm:text-3xl font-bold text-brand-ink mt-1">
-                {state.assessmentScore !== undefined ? `${state.readinessScore}%` : 'NOT ASSESSED'}
+                {state.assessmentScore !== undefined ? <CountUp to={state.readinessScore} suffix="%" /> : 'NOT ASSESSED'}
               </div>
               <div className="text-xs font-semibold text-brand-ink/70 mt-0.5">
                 {state.assessmentScore !== undefined ? 'Calibrated Competency' : 'Complete baseline assessment'}
@@ -214,13 +229,13 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Skill Differential Matrix */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="border-[1.5px] border-brand-ink bg-brand-paper p-6 shadow-editorial">
-            <div className="flex items-center justify-between pb-4 border-b border-brand-ink/20 mb-5">
+          <div className="rounded-3xl border border-slate-900/10 bg-brand-paper p-6 shadow-editorial">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-900/10 mb-5">
               <div>
                 <span className="editorial-badge bg-brand-rose text-white text-[10px] mb-1">
                   Diagnostic Evidence
                 </span>
-                <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-brand-ink">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-brand-ink">
                   Priority Skill Gaps
                 </h2>
               </div>
@@ -233,40 +248,48 @@ export default function DashboardPage() {
 
             <div className="space-y-3">
               {criticalSkills.length === 0 ? (
-                <div className="p-4 bg-brand-cream border border-brand-ink/20 text-center text-xs font-bold text-brand-ink/70">
+                <div className="p-4 rounded-2xl bg-brand-cream/70 border border-slate-900/10 text-center text-xs font-bold text-brand-ink/70">
                   No critical gaps identified! Take an assessment to calibrate your capabilities.
                 </div>
               ) : (
-                criticalSkills.map((skill) => (
-                  <div
-                    key={skill.name}
-                    className="p-3.5 bg-brand-cream border border-brand-ink/30 flex items-center justify-between gap-4"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-brand-ink">{skill.name}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 bg-brand-paper border border-brand-ink text-brand-ink">
-                          Gap: {skill.gap} Level{skill.gap > 1 ? 's' : ''}
-                        </span>
+                criticalSkills.map((skill, idx) => {
+                  const rowTones = [
+                    'bg-[#FBCFE8]/40',
+                    'bg-[#FDE68A]/40',
+                    'bg-[#A7F3D0]/40',
+                    'bg-brand-cream/70',
+                  ];
+                  return (
+                    <div
+                      key={skill.name}
+                      className={`p-4 rounded-2xl ${rowTones[idx % rowTones.length]} border border-slate-900/10 shadow-editorial-sm flex items-center justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-editorial`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-brand-ink">{skill.name}</span>
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-slate-900/10 text-brand-ink shadow-sm">
+                            Gap: {skill.gap} Level{skill.gap > 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        <div className="text-xs text-brand-ink/75 mt-1 font-medium">
+                          Current: <strong className="text-brand-ink">{skill.currentLevel}</strong> · Target: <strong className="text-brand-orange">{skill.requiredLevel}</strong> · Confidence: {Math.round(skill.confidence * 100)}%
+                        </div>
                       </div>
-                      <div className="text-xs text-brand-ink/70 mt-0.5 font-medium">
-                        Current: <strong className="text-brand-ink">{skill.currentLevel}</strong> · Target: <strong className="text-brand-orange">{skill.requiredLevel}</strong> · Confidence: {Math.round(skill.confidence * 100)}%
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Link href={ROUTES.app.learning.roadmap}>
-                        <Button variant="primary" size="sm" className="text-[11px] py-1">
-                          Bridge Gap
-                        </Button>
-                      </Link>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link href={ROUTES.app.learning.roadmap}>
+                          <Button variant="primary" size="sm" className="text-[11px] py-1">
+                            Bridge Gap
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
-            <div className="mt-5 pt-4 border-t border-brand-ink/10 flex items-center justify-between text-xs">
+            <div className="mt-5 pt-4 border-t border-slate-900/10 flex items-center justify-between text-xs">
               <span className="text-brand-ink/70 font-semibold">
                 Baseline Assessment Score: <strong className="text-brand-ink">{state.assessmentScore !== undefined ? `${state.assessmentScore}%` : 'NOT ASSESSED'}</strong>
               </span>
@@ -322,45 +345,45 @@ export default function DashboardPage() {
           })()}
 
           {/* Quick Action Matrix for Connected System */}
-          <div className="border-[1.5px] border-brand-ink bg-brand-paper p-6 shadow-editorial">
-            <h3 className="font-display text-xl font-bold uppercase tracking-tight text-brand-ink mb-4">
+          <div className="rounded-3xl border border-slate-900/10 bg-brand-paper p-6 shadow-editorial">
+            <h3 className="font-display text-xl font-bold tracking-tight text-brand-ink mb-4">
               Connected Career System Hub
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <Link href={ROUTES.app.career.discover} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <Compass className="w-5 h-5 text-brand-orange mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Careers Atlas</div>
-                <div className="text-[10px] text-brand-ink/70">22+ Standard Roles</div>
+              <Link href={ROUTES.app.career.discover} className="p-4 rounded-2xl bg-[#FDE68A]/55 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <Compass className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Careers Atlas</div>
+                <div className="text-[11px] text-brand-ink/70">22+ Standard Roles</div>
               </Link>
 
-              <Link href={ROUTES.app.assessments.home} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <CheckSquare className="w-5 h-5 text-brand-rose mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Assessments</div>
-                <div className="text-[10px] text-brand-ink/70">Calibrated Testing</div>
+              <Link href={ROUTES.app.assessments.home} className="p-4 rounded-2xl bg-[#A7F3D0]/55 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <CheckSquare className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Assessments</div>
+                <div className="text-[11px] text-brand-ink/70">Calibrated Testing</div>
               </Link>
 
-              <Link href={ROUTES.app.learning.home} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <BookOpen className="w-5 h-5 text-brand-pink mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Learning Hub</div>
-                <div className="text-[10px] text-brand-ink/70">Open Free Curricula</div>
+              <Link href={ROUTES.app.learning.home} className="p-4 rounded-2xl bg-[#FBCFE8]/65 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <BookOpen className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Learning Hub</div>
+                <div className="text-[11px] text-brand-ink/70">Open Free Curricula</div>
               </Link>
 
-              <Link href={ROUTES.app.practice.home} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <Terminal className="w-5 h-5 text-brand-yellow mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Practice Arena</div>
-                <div className="text-[10px] text-brand-ink/70">Coding &amp; SQL Sandbox</div>
+              <Link href={ROUTES.app.practice.home} className="p-4 rounded-2xl bg-brand-cream/75 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <Terminal className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Practice Arena</div>
+                <div className="text-[11px] text-brand-ink/70">Coding &amp; SQL Sandbox</div>
               </Link>
 
-              <Link href={ROUTES.app.interview.home} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <Mic className="w-5 h-5 text-brand-orange mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Interview Sim</div>
-                <div className="text-[10px] text-brand-ink/70">Reported Patterns</div>
+              <Link href={ROUTES.app.interview.home} className="p-4 rounded-2xl bg-[#FDE68A]/55 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <Mic className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Interview Sim</div>
+                <div className="text-[11px] text-brand-ink/70">Reported Patterns</div>
               </Link>
 
-              <Link href={ROUTES.app.improve.home} className="p-3 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink hover:bg-brand-paper transition-all group">
-                <RefreshCw className="w-5 h-5 text-brand-rose mb-1 group-hover:scale-110 transition-transform" />
-                <div className="font-display text-sm uppercase font-bold text-brand-ink">Improvement Loop</div>
-                <div className="text-[10px] text-brand-ink/70">Retrain &amp; Reassess</div>
+              <Link href={ROUTES.app.improve.home} className="p-4 rounded-2xl bg-[#A7F3D0]/55 border border-slate-900/10 hover:-translate-y-0.5 hover:shadow-editorial-sm transition-all group">
+                <RefreshCw className="w-5 h-5 text-brand-ink mb-1.5 group-hover:scale-110 transition-transform" />
+                <div className="font-display text-sm font-bold text-brand-ink">Improvement Loop</div>
+                <div className="text-[11px] text-brand-ink/70">Retrain &amp; Reassess</div>
               </Link>
             </div>
           </div>
@@ -369,13 +392,13 @@ export default function DashboardPage() {
         {/* Right Column: Opportunities & Application Pipeline */}
         <div className="lg:col-span-5 space-y-6">
           {/* Matched Opportunities Feed */}
-          <div className="border-[1.5px] border-brand-ink bg-brand-paper p-6 shadow-editorial">
-            <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20 mb-4">
+          <div className="rounded-3xl border border-slate-900/10 bg-brand-paper p-6 shadow-editorial">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-900/10 mb-4">
               <div>
                 <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px] mb-1">
                   Explainable Matching
                 </span>
-                <h3 className="font-display text-xl font-bold uppercase tracking-tight text-brand-ink">
+                <h3 className="font-display text-xl font-bold tracking-tight text-brand-ink">
                   Matched Opportunities
                 </h3>
               </div>
@@ -387,17 +410,18 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-3">
-              {matchedJobs.map((job) => {
+              {matchedJobs.map((job, idx) => {
                 const matchResult = calculateExplainableMatch(job, state.skills, state.targetCareerSlug);
                 const isExact = job.roleSlug === state.targetCareerSlug;
                 const matchPct = state.assessmentScore !== undefined
                   ? matchResult.overallScore
                   : null;
+                const oppTones = ['bg-[#FDE68A]/35', 'bg-[#A7F3D0]/35', 'bg-[#FBCFE8]/45'];
 
                 return (
                   <div
                     key={job.id}
-                    className="p-3.5 bg-brand-cream border border-brand-ink/30 hover:border-brand-ink transition-all"
+                    className={`p-4 rounded-2xl ${oppTones[idx % oppTones.length]} border border-slate-900/10 shadow-editorial-sm hover:-translate-y-0.5 hover:shadow-editorial transition-all duration-200`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -406,7 +430,7 @@ export default function DashboardPage() {
                             {job.companyName}
                           </span>
                           {isExact && (
-                            <Badge variant="yellow" className="text-[8px] py-0 px-1 font-bold">
+                            <Badge variant="yellow" className="text-[9px] py-0 px-2 font-bold">
                               EXACT ROLE
                             </Badge>
                           )}
@@ -423,7 +447,7 @@ export default function DashboardPage() {
                       </Badge>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-brand-ink/10 flex items-center justify-between text-xs">
+                    <div className="mt-3 pt-2.5 border-t border-slate-900/10 flex items-center justify-between text-xs">
                       <span className="text-[10px] text-brand-ink/60">
                         {job.lastVerifiedAt}
                       </span>
@@ -441,9 +465,9 @@ export default function DashboardPage() {
           </div>
 
           {/* Applications Pipeline Status */}
-          <div className="border-[1.5px] border-brand-ink bg-brand-paper p-6 shadow-editorial">
-            <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20 mb-4">
-              <h3 className="font-display text-xl font-bold uppercase tracking-tight text-brand-ink">
+          <div className="rounded-3xl border border-slate-900/10 bg-brand-paper p-6 shadow-editorial">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-900/10 mb-4">
+              <h3 className="font-display text-xl font-bold tracking-tight text-brand-ink">
                 Application Pipeline
               </h3>
               <Link href={ROUTES.app.applications.kanban}>
@@ -455,7 +479,7 @@ export default function DashboardPage() {
 
             <div className="space-y-2.5">
               {state.applications.length === 0 ? (
-                <div className="p-4 bg-brand-cream border border-brand-ink/20 text-center space-y-2">
+                <div className="p-4 rounded-2xl bg-brand-cream/70 border border-slate-900/10 text-center space-y-2">
                   <span className="text-xs font-bold text-brand-ink/70 block">No Active Applications Yet</span>
                   <p className="text-[11px] text-brand-ink/60">
                     Apply directly to verified listings to track progress in your Kanban pipeline.
@@ -470,7 +494,7 @@ export default function DashboardPage() {
                 state.applications.map((app) => (
                   <div
                     key={app.id}
-                    className="p-3 bg-brand-cream border border-brand-ink/30 flex items-center justify-between text-xs"
+                    className="p-3.5 rounded-2xl bg-brand-cream/70 border border-slate-900/10 shadow-editorial-sm flex items-center justify-between text-xs transition-all hover:-translate-y-0.5"
                   >
                     <div>
                       <div className="font-bold text-brand-ink">{app.title}</div>

@@ -59,7 +59,7 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
       <motion.aside
         ref={ref}
         className={cn(
-          'flex h-full w-full max-w-xs flex-col rounded-xl border border-brand-ink/20 bg-brand-cream p-4 text-brand-ink shadow-editorial-sm select-none',
+          'flex h-full w-full max-w-xs flex-col rounded-3xl border border-slate-900/10 bg-white/85 backdrop-blur-md p-4 text-brand-ink shadow-editorial select-none',
           className
         )}
         initial="hidden"
@@ -106,8 +106,8 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
           {navItems.map((item, index) => {
             const isInternal = item.href.startsWith('/');
             const activeClasses = item.isActive
-              ? 'bg-brand-paper text-brand-ink border border-brand-ink shadow-editorial-sm font-bold'
-              : 'text-brand-ink/80 hover:bg-brand-paper hover:text-brand-orange border border-transparent font-bold';
+              ? 'bg-white text-brand-ink border border-slate-900/10 shadow-editorial-sm font-bold'
+              : 'text-brand-ink/80 hover:bg-white/75 hover:text-brand-orange border border-transparent font-semibold';
 
             const content = (
               <>
@@ -141,7 +141,7 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
                       onClick={handleLinkClick}
                       aria-current={item.isActive ? 'page' : undefined}
                       className={cn(
-                        'group flex items-center rounded-lg px-3 py-2 text-xs uppercase tracking-wider transition-all',
+                        'group flex items-center rounded-xl px-3 py-2 text-xs tracking-wide transition-all',
                         activeClasses
                       )}
                     >
@@ -171,7 +171,7 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
         <motion.div variants={itemVariants} className="mt-3 pt-3 border-t border-brand-ink/15 shrink-0">
           <button
             onClick={logoutItem.onClick}
-            className="group flex w-full items-center rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider text-brand-orange transition-all hover:bg-brand-paper hover:text-brand-rose border border-transparent hover:border-brand-ink hover:shadow-editorial-sm"
+            className="group flex w-full items-center rounded-xl px-3 py-2 text-xs font-semibold tracking-wide text-brand-rose transition-all hover:bg-brand-blush/50 hover:text-brand-ink border border-transparent"
           >
             <span className="mr-3 h-4 w-4 shrink-0 flex items-center justify-center text-brand-orange group-hover:text-brand-rose">
               {logoutItem.icon}
@@ -185,69 +185,5 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
 );
 
 UserProfileSidebar.displayName = 'UserProfileSidebar';
-
-import {
-  Truck,
-  Star,
-  Home,
-  Eye,
-  Heart,
-  Settings as SettingsIcon,
-  LogOut as LogOutIcon,
-} from 'lucide-react';
-
-export function UserProfileSidebarDemo() {
-  const user = {
-    name: 'Emma',
-    email: 'emma@nucleus-ui.com',
-    avatarUrl: 'https://cdn.21st.dev/assets/mirror/bc/bc55f88ce6b77d2bed85230412d90f73e6998cceae2398aa3a20f46efe0546dd.jpg',
-  };
-
-  const navItems: NavItem[] = [
-    {
-      label: 'My orders',
-      href: '#orders',
-      icon: <Truck className="h-full w-full" />,
-    },
-    {
-      label: 'Reviews',
-      href: '#reviews',
-      icon: <Star className="h-full w-full" />,
-    },
-    {
-      label: 'Delivery addresses',
-      href: '#addresses',
-      icon: <Home className="h-full w-full" />,
-    },
-    {
-      label: 'Recently viewed',
-      href: '#viewed',
-      icon: <Eye className="h-full w-full" />,
-    },
-    {
-      label: 'Favorite items',
-      href: '#favorites',
-      icon: <Heart className="h-full w-full" />,
-    },
-    {
-      label: 'Settings',
-      href: '#settings',
-      icon: <SettingsIcon className="h-full w-full" />,
-      isSeparator: true,
-    },
-  ];
-
-  const logoutItem = {
-    label: 'Log out',
-    icon: <LogOutIcon className="h-full w-full" />,
-    onClick: () => alert('Logging out...'),
-  };
-
-  return (
-    <div className="flex h-[600px] w-full items-center justify-center bg-background p-10">
-      <UserProfileSidebar user={user} navItems={navItems} logoutItem={logoutItem} />
-    </div>
-  );
-}
 
 export default UserProfileSidebar;

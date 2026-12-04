@@ -1,16 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Settings, Target, ChevronRight, Award, Check, AlertTriangle, X, ShieldCheck } from 'lucide-react';
+import { Bell, Settings, Target, ChevronRight, Award, Check, AlertTriangle, X } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug, CAREER_ROLES_CATALOG } from '@/lib/data/careers-data';
+import { NotificationStore } from '@/lib/notifications';
 import { useSidebar } from './sidebar-context';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { JudgeDemoOverlay } from '@/components/judge/judge-demo-overlay';
 
 export const PortalTopbar: React.FC = () => {
   const { state, setTargetRole } = useCandidateState();
@@ -21,6 +21,11 @@ export const PortalTopbar: React.FC = () => {
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [pendingRoleSlug, setPendingRoleSlug] = useState<string | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  useEffect(() => {
+    setUnreadNotifications(NotificationStore.getUnreadCount());
+  }, [pathname]);
 
   const isAssessmentPage = pathname?.includes('/assessments');
 
@@ -58,7 +63,7 @@ export const PortalTopbar: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 border-b-[1.5px] border-brand-ink bg-brand-cream px-3 sm:px-6 flex items-center justify-between shrink-0 gap-2 sm:gap-3">
+      <header className="h-16 border-b border-slate-900/10 bg-white/75 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between shrink-0 gap-2 sm:gap-3">
         {/* Left controls: Sidebar toggle & Target Career Status */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           {/* Sidebar Toggle Button */}
@@ -68,7 +73,7 @@ export const PortalTopbar: React.FC = () => {
               e.stopPropagation();
               toggle();
             }}
-            className="inline-flex items-center justify-center p-1.5 sm:p-2 bg-brand-paper border border-brand-ink shadow-editorial-sm text-brand-ink hover:text-brand-orange hover:bg-brand-yellow/10 transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center p-1.5 sm:p-2 rounded-xl bg-white border border-slate-900/10 shadow-editorial-sm text-brand-ink hover:text-brand-orange hover:bg-brand-yellow/30 transition-all cursor-pointer shrink-0"
             title={isOpen ? 'Hide Sidebar (Ctrl+B)' : 'Show Sidebar (Ctrl+B)'}
             aria-label={isOpen ? 'Hide Sidebar' : 'Show Sidebar'}
           >
@@ -80,7 +85,7 @@ export const PortalTopbar: React.FC = () => {
               aria-hidden="true"
             >
               <rect x="2.5" y="4.5" width="13" height="3.5" rx="1.75" fill="currentColor" />
-              <circle cx="19.25" cy="6.25" r="2.25" fill="#EFB11D" />
+              <circle cx="19.25" cy="6.25" r="2.25" fill="#F9A8D4" />
               <rect x="2.5" y="10.25" width="13" height="3.5" rx="1.75" fill="currentColor" />
               <rect x="2.5" y="16" width="8" height="3.5" rx="1.75" fill="currentColor" />
             </svg>
@@ -90,7 +95,7 @@ export const PortalTopbar: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSwitcherOpen(true)}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 bg-brand-paper border border-brand-ink shadow-editorial-sm text-xs font-bold uppercase tracking-wider text-brand-ink hover:text-brand-orange transition-colors truncate max-w-[140px] xs:max-w-[180px] sm:max-w-none shrink text-left"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white border border-slate-900/10 shadow-editorial-sm text-xs font-semibold tracking-wide text-brand-ink hover:text-brand-orange transition-colors truncate max-w-[140px] xs:max-w-[180px] sm:max-w-none shrink text-left"
             title="Click to Switch Active Career Role"
           >
             <Target className="w-3.5 h-3.5 text-brand-orange shrink-0" />
@@ -104,24 +109,6 @@ export const PortalTopbar: React.FC = () => {
 
       {/* Right Controls - guaranteed to fit smoothly on all screens */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        {/* Judge Demo Trigger Button */}
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('open-judge-demo'));
-            }
-          }}
-          className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 bg-brand-orange/10 border border-brand-orange text-brand-orange hover:bg-brand-orange hover:text-white transition-all text-xs font-bold uppercase tracking-wider shadow-editorial-sm shrink-0"
-          title="Judge Demonstration & Subsystem Navigator (Ctrl + Shift + J)"
-          aria-label="Judge Demonstration Navigator"
-        >
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>Judge Demo</span>
-          <span className="font-mono text-[9px] px-1 py-0.5 bg-brand-orange/20 rounded hidden lg:inline">
-            Ctrl+Shift+J
-          </span>
-        </button>
 
         {/* Readiness Meter Pill */}
         <Link
@@ -132,16 +119,18 @@ export const PortalTopbar: React.FC = () => {
           <span><span className="hidden sm:inline">Readiness: </span><strong className="text-brand-orange">{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : 'NOT ASSESSED'}</strong></span>
         </Link>
 
-        {/* Notifications Icon with count */}
+        {/* Notifications Icon with live unread count */}
         <Link
           href={ROUTES.app.notifications}
           className="relative p-1.5 sm:p-2 bg-brand-paper border border-brand-ink text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
           aria-label="Notifications"
         >
           <Bell className="w-4 h-4" />
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-brand-orange text-white text-[8px] font-black rounded-full flex items-center justify-center">
-            2
-          </span>
+          {unreadNotifications > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-brand-orange text-white text-[8px] font-black rounded-full flex items-center justify-center">
+              {unreadNotifications}
+            </span>
+          )}
         </Link>
 
         {/* Settings Shortcut - always visible on mobile & desktop */}
@@ -155,9 +144,6 @@ export const PortalTopbar: React.FC = () => {
       </div>
     </header>
 
-      {/* Global Judge Demo & Validation Navigator Overlay */}
-      <JudgeDemoOverlay />
-
       {/* Quick Role Switcher Modal */}
       {isSwitcherOpen && (
         <div
@@ -165,7 +151,7 @@ export const PortalTopbar: React.FC = () => {
           onClick={() => setIsSwitcherOpen(false)}
         >
           <div
-            className="bg-brand-paper border-[1.5px] border-brand-ink shadow-editorial max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-3xl border border-slate-900/10 shadow-editorial-lg max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -197,10 +183,10 @@ export const PortalTopbar: React.FC = () => {
                     key={r.slug}
                     type="button"
                     onClick={() => handleSelectRole(r.slug)}
-                    className={`w-full p-3 text-left border-[1.5px] transition-all flex items-center justify-between gap-3 ${
+                    className={`w-full p-3.5 rounded-2xl text-left border transition-all flex items-center justify-between gap-3 ${
                       isActive
-                        ? 'bg-brand-ink text-brand-paper border-brand-ink shadow-editorial-sm'
-                        : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:border-brand-ink hover:bg-white'
+                        ? 'bg-brand-ink text-white border-brand-ink shadow-editorial-sm'
+                        : 'bg-brand-cream/60 text-brand-ink border-slate-900/10 hover:border-brand-pink hover:bg-white'
                     }`}
                   >
                     <div>

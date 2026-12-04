@@ -68,7 +68,7 @@ export const PortalMobileNav: React.FC = () => {
           onClick={() => setDrawerOpen(false)}
         >
           <div
-            className="w-80 bg-brand-cream border-l-[1.5px] border-brand-ink h-full p-6 flex flex-col justify-between overflow-y-auto"
+            className="w-80 bg-white/95 backdrop-blur-md border-l border-slate-900/10 h-full p-6 flex flex-col justify-between overflow-y-auto rounded-l-3xl shadow-editorial-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div>

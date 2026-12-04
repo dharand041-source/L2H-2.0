@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabase';
+import { GoogleOAuthButton } from '@/components/auth/google-oauth-button';
+import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
 
 function LoginForm() {
   const router = useRouter();
@@ -24,12 +25,13 @@ function LoginForm() {
   const [message, setMessage] = useState<string | null>(urlMessage);
 
   React.useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let isMounted = true;
     async function checkExistingAuth() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (isMounted && user) {
-          router.replace(next || ROUTES.app.dashboard);
+          router.replace(next || ROUTES.public.home);
         }
       } catch {}
     }
@@ -41,9 +43,15 @@ function LoginForm() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsEmailLoading(true);
     setError(null);
     setMessage(null);
+
+    if (!isSupabaseConfigured()) {
+      setError(SUPABASE_CONFIG_ERROR);
+      return;
+    }
+
+    setIsEmailLoading(true);
 
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -58,7 +66,7 @@ function LoginForm() {
       }
 
       if (data.session) {
-        router.push(next || ROUTES.app.dashboard);
+        router.push(next || ROUTES.public.home);
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'An unexpected authentication error occurred.';
@@ -67,41 +75,13 @@ function LoginForm() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true);
-    setError(null);
-    setMessage(null);
-
-    try {
-      const callbackUrl = new URL('/auth/callback', window.location.origin);
-      callbackUrl.searchParams.set('mode', 'signin');
-      callbackUrl.searchParams.set('next', next || ROUTES.app.dashboard);
-
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: callbackUrl.toString(),
-        },
-      });
-
-      if (oauthError) {
-        setError(oauthError.message);
-        setIsGoogleLoading(false);
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'An unexpected error occurred during Google sign in.';
-      setError(message);
-      setIsGoogleLoading(false);
-    }
-  };
-
   return (
-    <div className="bg-brand-paper border-[1.5px] border-brand-ink p-8 shadow-editorial space-y-6">
-      <div className="space-y-1">
+    <div className="bg-brand-paper rounded-3xl border border-slate-900/10 p-8 shadow-editorial space-y-6">
+      <div className="space-y-1.5 border-l-4 border-brand-pink pl-4">
         <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px]">
           Candidate Authentication
         </span>
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight text-brand-ink">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-brand-ink">
           Sign In to Your Account
         </h1>
         <p className="text-xs text-brand-ink/70 font-medium">
@@ -110,48 +90,28 @@ function LoginForm() {
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-brand-rose text-brand-rose text-xs font-semibold flex items-start gap-2">
+        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-start gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {message && (
-        <div className="p-3 bg-amber-50 border border-brand-yellow text-brand-ink text-xs font-semibold flex items-start gap-2">
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-brand-ink text-xs font-semibold flex items-start gap-2">
           <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-brand-orange" />
           <span>{message}</span>
         </div>
       )}
 
       {/* Primary: Continue with Google */}
-      <div>
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={isBusy}
-          className="w-full p-3 bg-white border-[1.5px] border-brand-ink shadow-editorial hover:shadow-editorial-hover transition-all flex items-center justify-center gap-3 font-bold uppercase text-xs text-brand-ink disabled:opacity-50"
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-            />
-          </svg>
-          <span>{isGoogleLoading ? 'CONTINUING WITH GOOGLE...' : 'CONTINUE WITH GOOGLE'}</span>
-        </button>
-      </div>
+      <GoogleOAuthButton
+        mode="signin"
+        nextPath={next}
+        disabled={isBusy}
+        onLoadingChange={setIsGoogleLoading}
+        onError={setError}
+        onMessage={setMessage}
+      />
 
       <div className="flex items-center gap-3 my-2">
         <div className="h-[1px] bg-brand-ink/20 flex-1" />

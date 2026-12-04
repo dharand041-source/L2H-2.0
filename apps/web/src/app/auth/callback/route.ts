@@ -1,34 +1,60 @@
+/**
+ * OAuth PKCE callback Route Handler (`/auth/callback`).
+ *
+ * Google -> Supabase redirects the user back here with `?code=...` (or `?error=...`).
+ * Responsibilities:
+ * 1. Read the one-time authorization `code` and exchange it for a Supabase session.
+ * 2. Copy all session cookies produced by `@supabase/ssr` directly onto the outgoing
+ *    `NextResponse.redirect(...)` object (critical so the browser keeps the session!).
+ * 3. Create the user's `profiles` row if it does not exist yet without overwriting existing edits.
+ * 4. Redirect safely back to localhost during local dev or the live host in production.
+ */
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+import { getSupabaseEnv, isValidSupabaseConfig, SUPABASE_CONFIG_ERROR } from '@/lib/supabase/config';
 
 function getOrigin(request: Request): string {
-  // 1. Check x-forwarded-host (standard for reverse proxies like Vercel, AWS, Cloudflare, Nginx)
+  const host = request.headers.get('host');
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
-  if (forwardedHost) {
-    const host = forwardedHost.split(',')[0].trim();
-    return `${forwardedProto}://${host}`;
+
+  // 1. Respect reverse-proxy forwarded host in production (Vercel, etc.) when non-local
+  if (forwardedHost && !forwardedHost.includes('localhost') && !forwardedHost.includes('127.0.0.1')) {
+    const firstHost = forwardedHost.split(',')[0].trim();
+    return `${forwardedProto}://${firstHost}`;
   }
 
-  // 2. Check NEXT_PUBLIC_APP_URL environment variable if set
+  // 2. Keep localhost development redirects on localhost even if NEXT_PUBLIC_APP_URL is production
+  if (host && (host.includes('localhost') || host.includes('127.0.0.1'))) {
+    return `http://${host}`;
+  }
+
+  // 3. Explicit public app URL if configured
   if (process.env.NEXT_PUBLIC_APP_URL) {
     return process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '');
   }
 
-  // 3. Fall back to host header
-  const host = request.headers.get('host');
+  // 4. Fall back to host header or request.url origin
   if (host) {
-    const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
-    const proto = isLocal ? 'http' : (request.headers.get('x-forwarded-proto') || 'https');
-    return `${proto}://${host}`;
+    return `${forwardedProto}://${host}`;
   }
 
-  // 4. Default to request.url origin
   return new URL(request.url).origin;
 }
 
+function isSafeInternalPath(path?: string | null): path is string {
+  return Boolean(
+    path &&
+      path.startsWith('/') &&
+      !path.startsWith('//') &&
+      !path.includes('\\') &&
+      !path.includes('://')
+  );
+}
+
 function createRedirectUrl(origin: string, path: string, params?: Record<string, string | null | undefined>): URL {
-  const safePath = path.startsWith('/') && !path.startsWith('//') ? path : `/${path.replace(/^(\/)+/, '')}`;
+  const safePath = isSafeInternalPath(path) ? path : '/app/dashboard';
   const redirectUrl = new URL(safePath, origin);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -42,99 +68,144 @@ function createRedirectUrl(origin: string, path: string, params?: Record<string,
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
+  const cookieStore = cookies();
   const code = requestUrl.searchParams.get('code');
-  const next = requestUrl.searchParams.get('next');
-  const mode = requestUrl.searchParams.get('mode'); // 'signin' | 'signup'
+  const mode =
+    requestUrl.searchParams.get('mode') ||
+    cookieStore.get('l2h_oauth_mode')?.value ||
+    null;
+  const rawNext =
+    requestUrl.searchParams.get('next') ||
+    cookieStore.get('l2h_oauth_next')?.value ||
+    null;
+  const next = isSafeInternalPath(rawNext) ? rawNext : null;
   const error = requestUrl.searchParams.get('error');
   const errorDescription = requestUrl.searchParams.get('error_description');
   const origin = getOrigin(request);
+  const target = mode === 'signup' ? '/auth/signup' : '/auth/login';
+
+  // Collect all auth session cookies written by Supabase SSR so every one is
+  // explicitly attached to the final NextResponse.redirect(...) response.
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
+
+  const redirectWithCookies = (url: URL) => {
+    const response = NextResponse.redirect(url);
+    pendingCookies.forEach(({ name, value, options }) => {
+      response.cookies.set(name, value, options);
+    });
+    // Clear short-lived OAuth helper cookies
+    response.cookies.set('l2h_oauth_mode', '', { path: '/', maxAge: 0 });
+    response.cookies.set('l2h_oauth_next', '', { path: '/', maxAge: 0 });
+    return response;
+  };
 
   if (error) {
     console.error('OAuth provider error:', error, errorDescription);
-    const target = mode === 'signup' ? '/auth/signup' : '/auth/login';
-    return NextResponse.redirect(createRedirectUrl(origin, target, { error: errorDescription || error }));
+    return redirectWithCookies(
+      createRedirectUrl(origin, target, { error: errorDescription || error })
+    );
   }
 
   if (code) {
-    const supabase = createClient();
-    const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-
-    if (exchangeError) {
-      console.error('Failed to exchange OAuth code for session:', exchangeError.message);
-      const target = mode === 'signup' ? '/auth/signup' : '/auth/login';
-      return NextResponse.redirect(createRedirectUrl(origin, target, { error: exchangeError.message }));
+    if (!isValidSupabaseConfig()) {
+      return redirectWithCookies(
+        createRedirectUrl(origin, target, { error: SUPABASE_CONFIG_ERROR })
+      );
     }
 
-    const user = data.user;
-    if (user) {
-      try {
-        // Query if profile already exists in public.profiles
-        const { data: existingProfile, error: profileSelectError } = await supabase
-          .from('profiles')
-          .select('id, target_role_id, full_name, created_at')
-          .eq('id', user.id)
-          .maybeSingle();
+    try {
+      const { url: supabaseUrl, key: supabaseKey } = getSupabaseEnv();
+      const supabase = createServerClient(supabaseUrl, supabaseKey, {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              pendingCookies.push({ name, value, options });
+              try {
+                cookieStore.set(name, value, options);
+              } catch {
+                // Cookie mutation on NextResponse handles Route Handler redirects
+              }
+            });
+          },
+        },
+      });
 
-        if (profileSelectError) {
-          console.warn('Profile select warning:', profileSelectError.message);
-        }
+      const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
-        // =========================================================================
-        // PROFILE INITIALIZATION & PERSISTENCE
-        // =========================================================================
-        if (!existingProfile) {
-          const fullName =
-            user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            user.email?.split('@')[0] ||
-            'Candidate';
-
-          const avatarUrl =
-            user.user_metadata?.avatar_url ||
-            user.user_metadata?.picture ||
-            null;
-
-          const { error: insertError } = await supabase.from('profiles').upsert(
-            {
-              id: user.id,
-              full_name: fullName,
-              avatar_url: avatarUrl,
-              career_track: 'TECHNICAL',
-              readiness_score: 0,
-              is_public_profile: false,
-              preferred_work_modes: ['REMOTE', 'HYBRID'],
-            },
-            { onConflict: 'id' }
-          );
-
-          if (insertError) {
-            console.warn('Profile initialization upsert notice:', insertError.message);
-          }
-        }
-
-        // Determine destination:
-        // 1. Explicit next param takes priority (validated to be safe relative path)
-        if (next && next.startsWith('/') && !next.startsWith('//')) {
-          return NextResponse.redirect(createRedirectUrl(origin, next));
-        }
-
-        // 2. Explicit sign-up mode for new candidate without target role goes to onboarding
-        if (mode === 'signup' && !existingProfile?.target_role_id) {
-          return NextResponse.redirect(createRedirectUrl(origin, '/onboarding'));
-        }
-
-        // 3. Post-authentication destination: default to dashboard or onboarding
-        const defaultDest = mode === 'signup' && !existingProfile?.target_role_id ? '/onboarding' : '/app/dashboard';
-        return NextResponse.redirect(createRedirectUrl(origin, defaultDest));
-      } catch (profileErr) {
-        console.error('Profile verification or creation error:', profileErr);
-        return NextResponse.redirect(createRedirectUrl(origin, '/app/dashboard'));
+      if (exchangeError) {
+        console.error('Failed to exchange OAuth code for session:', exchangeError.message);
+        return redirectWithCookies(
+          createRedirectUrl(origin, target, { error: exchangeError.message })
+        );
       }
+
+      const user = exchangeData?.user;
+      if (user) {
+        try {
+          const { data: existingProfile, error: profileSelectError } = await supabase
+            .from('profiles')
+            .select('id, target_role_id, full_name, created_at')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (profileSelectError) {
+            console.warn('Profile select warning:', profileSelectError.message);
+          }
+
+          // Idempotent first-login profile creation (never grants admin role)
+          if (!existingProfile) {
+            const fullName =
+              user.user_metadata?.full_name ||
+              user.user_metadata?.name ||
+              user.email?.split('@')[0] ||
+              'Candidate';
+
+            const avatarUrl =
+              user.user_metadata?.avatar_url ||
+              user.user_metadata?.picture ||
+              null;
+
+            const { error: insertError } = await supabase.from('profiles').upsert(
+              {
+                id: user.id,
+                full_name: fullName,
+                avatar_url: avatarUrl,
+                career_track: 'TECHNICAL',
+                readiness_score: 0,
+                is_public_profile: false,
+                preferred_work_modes: ['REMOTE', 'HYBRID'],
+              },
+              { onConflict: 'id' }
+            );
+
+            if (insertError) {
+              console.warn('Profile initialization upsert notice:', insertError.message);
+            }
+          }
+
+          if (next) {
+            return redirectWithCookies(createRedirectUrl(origin, next));
+          }
+
+          const shouldOnboard = !existingProfile || (mode === 'signup' && !existingProfile?.target_role_id);
+          const defaultDest = shouldOnboard ? '/onboarding' : '/';
+          return redirectWithCookies(createRedirectUrl(origin, defaultDest));
+        } catch (profileErr) {
+          console.error('Profile verification or creation error:', profileErr);
+          return redirectWithCookies(createRedirectUrl(origin, '/'));
+        }
+      }
+    } catch (callbackErr: unknown) {
+      const msg = callbackErr instanceof Error ? callbackErr.message : 'OAuth session exchange failed.';
+      console.error('OAuth callback error:', msg);
+      return redirectWithCookies(createRedirectUrl(origin, target, { error: msg }));
     }
   }
 
-  // If no code was provided
-  return NextResponse.redirect(
+  return redirectWithCookies(
     createRedirectUrl(origin, '/auth/login', {
       error: 'Authentication authorization code was not received.',
     })

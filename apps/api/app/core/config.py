@@ -31,10 +31,12 @@ class Settings(BaseSettings):
     AI_PROVIDER_DEFAULT: str = Field(default="gemini", env="AI_PROVIDER_DEFAULT")
     GEMINI_API_KEY: Optional[str] = Field(default=None, env="GEMINI_API_KEY")
     OPENAI_API_KEY: Optional[str] = Field(default=None, env="OPENAI_API_KEY")
+    GROQ_API_KEY: Optional[str] = Field(default=None, env="GROQ_API_KEY")
     
     # External Job Providers
     ADZUNA_APP_ID: Optional[str] = Field(default=None, env="ADZUNA_APP_ID")
     ADZUNA_APP_KEY: Optional[str] = Field(default=None, env="ADZUNA_APP_KEY")
+    ADZUNA_COUNTRY: str = Field(default="in", env="ADZUNA_COUNTRY")
     
     class Config:
         case_sensitive = True

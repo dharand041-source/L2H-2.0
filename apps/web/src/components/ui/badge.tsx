@@ -51,7 +51,7 @@ export const Badge: React.FC<BadgeProps> = ({
     <span
       className={twMerge(
         clsx(
-          'inline-flex items-center px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand-ink',
+          'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-wide border border-slate-900/10 shadow-sm',
           badgeStyles,
           className
         )

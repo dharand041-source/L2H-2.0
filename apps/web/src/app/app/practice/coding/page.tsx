@@ -8,6 +8,8 @@ import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { executeInBrowserWorker } from '@/lib/execution/browser-sandbox';
+import { PracticeHistoryStore } from '@/lib/data/activity-stores';
 
 function CodingPracticeInner() {
   const searchParams = useSearchParams();
@@ -151,7 +153,15 @@ ORDER BY cohort_month;`,
         throw new Error('Code execution service returned an error status: ' + res.status);
       }
 
-      const execResult = await res.json();
+      let execResult = await res.json();
+
+      if (execResult.status === 'CLIENT_SANDBOX_REQUIRED') {
+        execResult = await executeInBrowserWorker({
+          code: userCode,
+          language: 'javascript',
+          testCases: testCasesToRun,
+        });
+      }
 
       if (execResult.status === 'SECURITY_VIOLATION') {
         setTestOutput(`SECURITY VIOLATION DETECTED:
@@ -167,7 +177,15 @@ Execution halted to protect system environment.`);
         ? Math.round((execResult.testCasesPassed / execResult.totalTestCases) * 100)
         : (execResult.status === 'ACCEPTED' ? 100 : 0);
 
-      // Record verified practice evidence in state & Supabase
+      // Record verified practice evidence in state, local history & Supabase
+      PracticeHistoryStore.add({
+        challengeTitle: challengeSpec.title,
+        category: 'CODING',
+        skillName: activeSkill,
+        score,
+        passed: score === 100,
+        details: `${execResult.testCasesPassed}/${execResult.totalTestCases} tests passed (${execResult.executionTimeMs}ms)`,
+      });
       if (score > 0) {
         await recordPracticeCompletion(activeSkill, score, {
           challengeTitle: challengeSpec.title,
@@ -178,13 +196,13 @@ Execution halted to protect system environment.`);
       }
 
       const testLines = execResult.tests && execResult.tests.length > 0
-        ? execResult.tests.map((t: any, idx: number) => `${t.passed ? '✔' : '✖'} Test ${idx + 1}: ${t.name} (${t.executionTimeMs}ms)${t.error ? ' - ' + t.error : ''}`).join('\n')
+        ? execResult.tests.map((t: any, idx: number) => `${t.passed ? '✔' : '✖'} Test ${idx + 1}: ${t.name} (${t.durationMs ?? t.executionTimeMs ?? 0}ms)${t.message || t.error ? ' - ' + (t.message || t.error) : ''}`).join('\n')
         : (execResult.status === 'ACCEPTED' ? '✔ All basic syntax and sandbox assertions passed.' : `✖ Runtime failure: ${execResult.error || 'Failed assertions'}`);
 
-      setTestOutput(`SANDBOX RUNNER: node-vm20 (Isolated AST Sandbox)
+      setTestOutput(`SANDBOX RUNNER: ${execResult.engine || 'browser-web-worker'} (Isolated Sandbox)
 --------------------------------------------------
 ${testLines}
-
+${execResult.output ? `\nCONSOLE OUTPUT:\n${execResult.output}\n` : ''}
 STATUS: ${execResult.status} (${score} / 100 POINTS)
 ${execResult.testCasesPassed} / ${execResult.totalTestCases} TESTS PASSED • Execution Runtime: ${execResult.executionTimeMs} ms
 ${score > 0 ? `Evidence Recorded: ${activeSkill} Competency Calibrated in Passport & Skill Analyzer.` : 'Fix test failures and re-run.'}`);

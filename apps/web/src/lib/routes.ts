@@ -182,6 +182,9 @@ export const ROUTES = {
     },
 
     // System Administration, Validation & Profile
+    coach: '/app/coach',
+    leaderboard: '/app/leaderboard',
+    admin: '/app/admin',
     validation: '/app/validation',
     notifications: '/app/notifications',
     profile: '/app/profile',

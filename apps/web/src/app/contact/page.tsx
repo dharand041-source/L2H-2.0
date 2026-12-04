@@ -2,17 +2,42 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Mail, CheckCircle2, MessageSquare } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { EditorialNav } from '@/components/layout/editorial-nav';
 import { Button } from '@/components/ui/button';
 
 export default function ContactPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('University / Academic Curriculum Integration');
+  const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; persistedTo: string } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, subject, message }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setError(json.error || 'Could not dispatch inquiry.');
+        return;
+      }
+      setReceipt({ id: json.id, persistedTo: json.persistedTo });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Network error submitting inquiry.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -35,14 +60,17 @@ export default function ContactPage() {
           </div>
 
           <div className="bg-brand-paper border-[1.5px] border-brand-ink p-8 shadow-editorial space-y-6">
-            {submitted ? (
+            {receipt ? (
               <div className="p-6 bg-brand-cream border border-brand-orange text-center space-y-3">
                 <CheckCircle2 className="w-10 h-10 text-brand-orange mx-auto" />
                 <h3 className="font-display text-2xl font-bold uppercase text-brand-ink">
-                  Inquiry Dispatched
+                  Inquiry Recorded
                 </h3>
+                <p className="text-xs font-mono text-brand-ink/75">
+                  Reference ID: <strong>{receipt.id}</strong> ({receipt.persistedTo})
+                </p>
                 <p className="text-xs text-brand-ink/80 max-w-md mx-auto">
-                  Thank you. Our partnership &amp; trust team will respond within 1 business day.
+                  Thank you. Your inquiry has been validated and logged.
                 </p>
                 <Link href={ROUTES.public.home}>
                   <Button variant="outline" size="sm" className="mt-2">
@@ -52,6 +80,13 @@ export default function ContactPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="p-3 bg-red-50 border border-brand-rose text-brand-rose text-xs font-semibold flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-brand-ink/70 mb-1">
                     Your Name
@@ -59,6 +94,8 @@ export default function ContactPage() {
                   <input
                     type="text"
                     required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     placeholder="Jane Doe"
                     className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
                   />
@@ -71,6 +108,8 @@ export default function ContactPage() {
                   <input
                     type="email"
                     required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="jane@university.edu"
                     className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
                   />
@@ -80,7 +119,11 @@ export default function ContactPage() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-brand-ink/70 mb-1">
                     Inquiry Type
                   </label>
-                  <select className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none">
+                  <select
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
+                  >
                     <option>University / Academic Curriculum Integration</option>
                     <option>Employer Direct Job Feed Partnership</option>
                     <option>Candidate Assessment Calibration Inquiry</option>
@@ -95,14 +138,17 @@ export default function ContactPage() {
                   <textarea
                     rows={4}
                     required
-                    placeholder="Describe your inquiry..."
+                    minLength={10}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Describe your inquiry (minimum 10 characters)..."
                     className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-medium text-brand-ink focus:outline-none"
                   />
                 </div>
 
                 <div className="pt-2">
-                  <Button variant="primary" size="md" fullWidth type="submit">
-                    Send Inquiry →
+                  <Button variant="primary" size="md" fullWidth type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Sending...' : 'Send Inquiry →'}
                   </Button>
                 </div>
               </form>

@@ -33,7 +33,7 @@ export default function LearningHubPage() {
     { label: 'Lessons Player', href: ROUTES.app.learning.lessons, active: false },
     { label: 'Open Resources', href: ROUTES.app.learning.resources, active: false },
     { label: 'Practice Bridge', href: ROUTES.app.learning.practice, active: false },
-    { label: 'Progress Telemetry', href: ROUTES.app.learning.progress, active: false },
+    { label: 'Progress Overview', href: ROUTES.app.learning.progress, active: false },
     { label: 'Bookmarks', href: ROUTES.app.learning.bookmarks, active: false },
     { label: 'Weak Topics', href: ROUTES.app.learning.weakTopics, active: false },
   ];

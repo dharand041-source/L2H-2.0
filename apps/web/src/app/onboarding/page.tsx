@@ -53,6 +53,18 @@ export default function OnboardingWizardPage() {
       }));
 
       try {
+        localStorage.setItem(
+          'l2h_onboarding_profile_v1',
+          JSON.stringify({
+            candidateName: candidateName.trim(),
+            education,
+            experienceLevel,
+            selfReportedSkills: currentSkills,
+            workType,
+            selectedRoleSlug,
+            completedAt: new Date().toISOString(),
+          })
+        );
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           const { data: roleData } = await supabase
@@ -61,10 +73,12 @@ export default function OnboardingWizardPage() {
             .eq('slug', selectedRoleSlug)
             .maybeSingle();
 
-          await supabase.from('profiles').update({
+          await supabase.from('profiles').upsert({
+            id: user.id,
             full_name: candidateName.trim() || user.user_metadata?.full_name || 'Candidate',
             target_role_id: roleData?.id || null,
-          }).eq('id', user.id);
+            preferred_work_modes: workType === 'REMOTE_ONLY' ? ['REMOTE'] : ['REMOTE', 'HYBRID'],
+          }, { onConflict: 'id' });
         }
       } catch (err) {
         console.error('Failed to sync onboarding target role to Supabase profile:', err);

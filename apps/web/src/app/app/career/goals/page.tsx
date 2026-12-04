@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Target, CheckCircle2, ArrowRight, Award, Compass, RefreshCw } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug, CAREER_ROLES_CATALOG } from '@/lib/data/careers-data';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+
+const GOALS_PREFS_KEY = 'l2h_career_goals_v1';
 
 export default function CareerGoalsPage() {
   const { state, setTargetRole } = useCandidateState();
@@ -18,10 +21,40 @@ export default function CareerGoalsPage() {
   const [targetSeniority, setTargetSeniority] = useState('ENTRY_LEVEL');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const handleSaveGoal = () => {
+  useEffect(() => {
+    setSelectedRole(state.targetCareerSlug);
+  }, [state.targetCareerSlug]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(GOALS_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.targetTimeline) setTargetTimeline(parsed.targetTimeline);
+        if (parsed.targetSeniority) setTargetSeniority(parsed.targetSeniority);
+      }
+    } catch {}
+  }, []);
+
+  const handleSaveGoal = async () => {
     if (selectedRole !== state.targetCareerSlug) {
-      setTargetRole(selectedRole);
+      await setTargetRole(selectedRole);
     }
+    try {
+      localStorage.setItem(
+        GOALS_PREFS_KEY,
+        JSON.stringify({ targetTimeline, targetSeniority, updatedAt: new Date().toISOString() })
+      );
+      if (isSupabaseConfigured()) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await supabase
+            .from('profiles')
+            .update({ target_timeline: targetTimeline, target_seniority: targetSeniority })
+            .eq('id', user.id);
+        }
+      }
+    } catch {}
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { generateCareerRoadmap } from '@/lib/roadmap';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { getSupabaseEnv, isValidSupabaseConfig } from '@/lib/supabase/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,16 +11,15 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const targetRole = searchParams.get('career') || searchParams.get('role') || 'full-stack-developer';
 
-    // Attempt to read current authenticated user session if available
+    // Attempt to read current authenticated user session if Supabase is configured
     let userSkills: any[] = [];
     let assessmentScore: number | undefined = undefined;
     let completedNodeIds: string[] = [];
 
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://fake-project.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'fake-anon-key',
-      {
+    if (isValidSupabaseConfig()) {
+      const cookieStore = await cookies();
+      const { url, key } = getSupabaseEnv();
+      const supabase = createServerClient(url, key, {
         cookies: {
           getAll() {
             return cookieStore.getAll();
@@ -34,58 +34,58 @@ export async function GET(request: NextRequest) {
             }
           },
         },
-      }
-    );
+      });
 
-    const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
 
-    if (user) {
-      // Fetch latest assessment attempt
-      const { data: attempts } = await supabase
-        .from('assessment_attempts')
-        .select('score')
-        .eq('user_id', user.id)
-        .order('completed_at', { ascending: false })
-        .limit(1);
+      if (user) {
+        // Fetch latest assessment attempt
+        const { data: attempts } = await supabase
+          .from('assessment_attempts')
+          .select('score')
+          .eq('user_id', user.id)
+          .order('completed_at', { ascending: false })
+          .limit(1);
 
-      if (attempts && attempts.length > 0 && attempts[0].score !== null) {
-        assessmentScore = Number(attempts[0].score);
-      }
+        if (attempts && attempts.length > 0 && attempts[0].score !== null) {
+          assessmentScore = Number(attempts[0].score);
+        }
 
-      // Fetch user skills
-      const { data: dbSkills } = await supabase
-        .from('user_skills')
-        .select('*')
-        .eq('user_id', user.id);
+        // Fetch user skills
+        const { data: dbSkills } = await supabase
+          .from('user_skills')
+          .select('*')
+          .eq('user_id', user.id);
 
-      if (dbSkills && dbSkills.length > 0) {
-        userSkills = dbSkills.map((s) => ({
-          name: s.skill_id,
-          currentLevel: s.current_level || 'L0',
-          requiredLevel: 'L4',
-          gap: 2,
-          confidence: s.confidence_score || 0.8,
-          evidenceCount: 1,
-          priority: 'HIGH',
-        }));
-      }
+        if (dbSkills && dbSkills.length > 0) {
+          userSkills = dbSkills.map((s) => ({
+            name: s.skill_id,
+            currentLevel: s.current_level || 'L0',
+            requiredLevel: 'L4',
+            gap: 2,
+            confidence: s.confidence_score || 0.8,
+            evidenceCount: 1,
+            priority: 'HIGH',
+          }));
+        }
 
-      // Fetch completed path items
-      const { data: paths } = await supabase
-        .from('learning_paths')
-        .select('id')
-        .eq('user_id', user.id)
-        .limit(1);
+        // Fetch completed path items
+        const { data: paths } = await supabase
+          .from('learning_paths')
+          .select('id')
+          .eq('user_id', user.id)
+          .limit(1);
 
-      if (paths && paths.length > 0) {
-        const { data: items } = await supabase
-          .from('learning_path_items')
-          .select('node_id, sequence_order')
-          .eq('learning_path_id', paths[0].id)
-          .eq('is_completed', true);
+        if (paths && paths.length > 0) {
+          const { data: items } = await supabase
+            .from('learning_path_items')
+            .select('node_id, sequence_order')
+            .eq('learning_path_id', paths[0].id)
+            .eq('is_completed', true);
 
-        if (items) {
-          completedNodeIds = items.map((i) => i.node_id || String(i.sequence_order));
+          if (items) {
+            completedNodeIds = items.map((i) => i.node_id || String(i.sequence_order));
+          }
         }
       }
     }

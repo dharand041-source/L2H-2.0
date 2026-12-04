@@ -17,7 +17,7 @@ export const Card: React.FC<CardProps> = ({
   const accentStyles = {
     none: '',
     orange: 'border-t-4 border-t-brand-orange',
-    rose: 'border-t-4 border-t-brand-rose',
+    rose: 'border-t-4 border-t-brand-pink',
     yellow: 'border-t-4 border-t-brand-yellow',
     pink: 'border-t-4 border-t-brand-pink',
   };
@@ -26,9 +26,9 @@ export const Card: React.FC<CardProps> = ({
     <div
       className={twMerge(
         clsx(
-          'bg-brand-paper border-[1.5px] border-brand-ink shadow-editorial p-4 sm:p-6',
+          'bg-brand-paper rounded-3xl border border-slate-900/10 shadow-editorial p-5 sm:p-6 transition-all duration-200',
           accentStyles[accentBorder],
-          hoverable && 'editorial-shadow-hover cursor-pointer',
+          hoverable && 'hover:shadow-editorial-hover hover:-translate-y-1 cursor-pointer',
           className
         )
       )}

@@ -1,6 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getSupabaseEnv, isValidSupabaseConfig } from './config';
 
+/**
+ * Builds a safe redirect URL on the current site, preventing open redirects
+ * and keeping localhost development on http://localhost instead of production.
+ */
 function getSafeRedirectUrl(request: NextRequest, targetPath: string, searchParams?: Record<string, string>): URL {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
@@ -24,12 +29,23 @@ function getSafeRedirectUrl(request: NextRequest, targetPath: string, searchPara
   return url;
 }
 
+/**
+ * Refreshes the Supabase auth session on incoming requests and protects
+ * private routes (/app/* and /onboarding) by redirecting signed-out users to /auth/login.
+ */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
   const pathname = request.nextUrl.pathname;
+
+  // Forward root OAuth PKCE callbacks (if Supabase fell back to Site URL) to /auth/callback
+  if (pathname === '/' && (request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('error'))) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = '/auth/callback';
+    return NextResponse.redirect(callbackUrl);
+  }
   
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some(
@@ -59,10 +75,16 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // If Supabase is not configured, avoid calling an invalid/placeholder endpoint
+  if (!isValidSupabaseConfig()) {
+    if (isProtectedPath) {
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+    }
+    return supabaseResponse;
+  }
+
   // Active auth cookie exists: verify session with Supabase
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseEnv();
 
   try {
     const supabase = createServerClient(supabaseUrl, supabaseKey, {

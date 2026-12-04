@@ -1,81 +1,93 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileCheck, ArrowLeft, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, ExternalLink } from 'lucide-react';
+import { useCandidateState } from '@/lib/data/state-store';
+import { PracticeHistoryStore, ProjectSubmissionsStore, PracticeAttemptRecord, ProjectSubmissionRecord } from '@/lib/data/activity-stores';
 import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
-export default function SkillProofEvidencePage() {
-  const artifacts = [
-    {
-      id: 'art-01',
-      title: 'GitHub Commit: Distributed Lock Middleware (PR #4)',
-      type: 'CODE_COMMIT',
-      timestamp: 'Today, 3:20 PM',
-      skill: 'Node.js (L3 Upgrade)',
-      url: 'https://github.com/alexmercer/event-booking-service/pull/4'
-    },
-    {
-      id: 'art-02',
-      title: 'Vercel Edge API Deployment Proof',
-      type: 'LIVE_DEPLOYMENT',
-      timestamp: 'Today, 3:25 PM',
-      skill: 'Docker & Deployment (L2 Upgrade)',
-      url: 'https://event-booking-demo.vercel.app'
-    },
-    {
-      id: 'art-03',
-      title: 'Baseline Diagnostic Evaluation Timestamp',
-      type: 'DIAGNOSTIC_RECORD',
-      timestamp: 'Yesterday',
-      skill: 'JavaScript (L3 Confirmed)',
-      url: '#'
-    }
-  ];
+export default function EvidenceVaultPage() {
+  const { state } = useCandidateState();
+  const [practiceAttempts, setPracticeAttempts] = useState<PracticeAttemptRecord[]>([]);
+  const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
+
+  useEffect(() => {
+    setPracticeAttempts(PracticeHistoryStore.getAll().filter((p) => p.passed));
+    setSubmissions(ProjectSubmissionsStore.getAll());
+  }, []);
+
+  const demonstratedSkills = state.skills.filter((s) => s.currentLevel !== 'L0');
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.skillProof.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Proof Hub
+          <ArrowLeft className="w-4 h-4" /> Skill Proof Hub
         </Link>
-        <span className="text-xs font-bold text-brand-orange uppercase">Artifact Ledger</span>
+        <Badge variant="yellow">
+          {demonstratedSkills.length + practiceAttempts.length + submissions.length} Evidence Records
+        </Badge>
       </div>
 
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-          Auditable Artifact Evidence
-        </h1>
-        <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-          Cryptographic logs of code commits, pull requests, automated test runner outputs, and edge deployments.
+      <div>
+        <h1 className="font-display text-4xl uppercase text-brand-ink">Cryptographic Evidence Vault</h1>
+        <p className="text-sm text-brand-ink/80 mt-1">
+          Auditable artifacts strictly derived from your actual assessments, passed practice runs, and submitted projects.
         </p>
       </div>
 
-      <div className="space-y-3">
-        {artifacts.map((art) => (
-          <div key={art.id} className="bg-brand-paper border-[1.5px] border-brand-ink p-5 shadow-editorial flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Badge variant="yellow">{art.type.replace(/_/g, ' ')}</Badge>
-                <span className="text-xs text-brand-ink/60">{art.timestamp}</span>
+      {demonstratedSkills.length === 0 && practiceAttempts.length === 0 && submissions.length === 0 ? (
+        <Card className="p-10 text-center space-y-4">
+          <ShieldCheck className="w-10 h-10 text-brand-orange mx-auto" />
+          <h2 className="font-display text-2xl uppercase text-brand-ink">Evidence Vault Empty</h2>
+          <p className="text-xs text-brand-ink/75 max-w-md mx-auto">
+            Complete a diagnostic assessment, pass a coding/SQL practice challenge, or submit a project repository to log verified evidence.
+          </p>
+          <Link href={ROUTES.app.assessments.baseline}>
+            <Button variant="primary">Start Baseline Assessment</Button>
+          </Link>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {submissions.map((sub) => (
+            <Card key={sub.id} accentBorder="orange" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <Badge variant="yellow" className="mb-1">PROJECT · {sub.status}</Badge>
+                <h2 className="font-display text-xl uppercase text-brand-ink">{sub.projectTitle}</h2>
+                <p className="text-xs text-brand-ink/70 font-mono">{sub.githubUrl}</p>
               </div>
-              <h3 className="font-display text-xl font-bold uppercase text-brand-ink">
-                {art.title}
-              </h3>
-              <div className="text-xs text-brand-orange font-bold mt-0.5">
-                Upgrades: {art.skill}
-              </div>
-            </div>
+              <a href={sub.githubUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1 shrink-0">
+                Inspect Repo <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </Card>
+          ))}
 
-            <a href={art.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1">
-              Inspect Artifact <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        ))}
-      </div>
+          {practiceAttempts.map((pa) => (
+            <Card key={pa.id} accentBorder="yellow" className="flex items-center justify-between gap-4">
+              <div>
+                <Badge variant="default" className="mb-1">{pa.category} PRACTICE</Badge>
+                <h2 className="font-display text-lg uppercase text-brand-ink">{pa.challengeTitle}</h2>
+                <p className="text-xs text-brand-ink/70">{pa.skillName} &bull; {pa.details}</p>
+              </div>
+              <span className="font-display text-2xl text-brand-orange">{pa.score}%</span>
+            </Card>
+          ))}
+
+          {demonstratedSkills.map((sk) => (
+            <Card key={sk.name} className="flex items-center justify-between gap-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-brand-ink/60">Assessment / Skill Calibration</span>
+                <h2 className="font-display text-lg uppercase text-brand-ink">{sk.name}</h2>
+              </div>
+              <Badge level={sk.currentLevel}>{sk.currentLevel}</Badge>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { CAREER_ROLES_CATALOG, getCareerBySlug } from './careers-data';
 import { ROUTES } from '../routes';
-import { supabase } from '../supabase';
+import { isSupabaseConfigured, supabase } from '../supabase';
 import { ApplicationRecord, ApplicationStatus, ApplicationStore } from '../applications';
 
 export type JourneyStage =
@@ -422,7 +422,7 @@ function notifyListeners(next: CandidateState) {
 }
 
 function ensureSupabaseSync() {
-  if (typeof window === 'undefined' || isSupabaseSyncStarted) return;
+  if (typeof window === 'undefined' || isSupabaseSyncStarted || !isSupabaseConfigured()) return;
   isSupabaseSyncStarted = true;
 
   const sync = async () => {
@@ -440,12 +440,41 @@ function ensureSupabaseSync() {
       }
 
       if (user) {
-        // 1. Fetch profile
-        const { data: profile } = await supabase
+        // 1. Fetch profile (and create idempotently on first client sync if missing)
+        let { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', user.id)
           .maybeSingle();
+
+        if (!profile) {
+          const fallbackName =
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            user.email?.split('@')[0] ||
+            'Candidate';
+          const fallbackAvatar =
+            user.user_metadata?.avatar_url ||
+            user.user_metadata?.picture ||
+            null;
+          const { data: createdProfile } = await supabase
+            .from('profiles')
+            .upsert(
+              {
+                id: user.id,
+                full_name: fallbackName,
+                avatar_url: fallbackAvatar,
+                career_track: 'TECHNICAL',
+                readiness_score: 0,
+                is_public_profile: false,
+                preferred_work_modes: ['REMOTE', 'HYBRID'],
+              },
+              { onConflict: 'id' }
+            )
+            .select('*')
+            .maybeSingle();
+          if (createdProfile) profile = createdProfile;
+        }
 
         // 2. Fetch persisted user_skills
         const { data: dbUserSkills } = await supabase
@@ -693,18 +722,29 @@ export function useCandidateState() {
 
     notifyListeners(nextState);
 
+    if (!isSupabaseConfigured()) return;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
+        const { data: roleRow } = await supabase
+          .from('career_roles')
+          .select('id')
+          .eq('slug', slug)
+          .maybeSingle();
+
+        const updatePayload: Record<string, unknown> = {
+          headline: role.title,
+          career_track: role.track,
+          readiness_score: nextReadiness,
+          updated_at: new Date().toISOString(),
+        };
+        if (roleRow?.id) {
+          updatePayload.target_role_id = roleRow.id;
+        }
+
         await supabase
           .from('profiles')
-          .update({
-            target_role_id: getRoleUuid(slug),
-            headline: role.title,
-            career_track: role.track,
-            readiness_score: nextReadiness,
-            updated_at: new Date().toISOString(),
-          })
+          .update(updatePayload)
           .eq('id', user.id);
       }
     } catch (err) {

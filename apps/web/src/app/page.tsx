@@ -19,7 +19,12 @@ import {
   BookOpen,
   Award,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  LayoutDashboard,
+  FileText,
+  FolderGit2,
+  Mic,
+  Settings
 } from 'lucide-react';
 import { EditorialNav } from '../components/layout/editorial-nav';
 import { Button } from '../components/ui/button';
@@ -27,7 +32,10 @@ import { Card } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Metric } from '../components/ui/metric';
 import { ProgressRing } from '../components/ui/progress-ring';
-import { supabase } from '@/lib/supabase';
+import { SplitText, BlurText, SpotlightCard } from '@/components/reactbits';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { useCandidateState } from '@/lib/data/state-store';
+import { getCareerBySlug } from '@/lib/data/careers-data';
 import { ROUTES } from '@/lib/routes';
 
 interface LoopStage {
@@ -44,8 +52,11 @@ interface LoopStage {
 export default function HomePage() {
   const [activeLoopIndex, setActiveLoopIndex] = useState(0);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const { state } = useCandidateState();
+  const activeRole = getCareerBySlug(state.targetCareerSlug);
 
   React.useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let isMounted = true;
     async function checkAuth() {
       try {
@@ -117,7 +128,7 @@ export default function HomePage() {
         ],
         readinessScore: 68
       },
-      nextAction: 'Synthesize remedial curriculum DAG.'
+      nextAction: 'Build a personalized study plan for weak skills.'
     },
     {
       step: '04',
@@ -243,38 +254,38 @@ export default function HomePage() {
     <div className="min-h-screen bg-brand-cream text-brand-ink flex flex-col bg-grid-subtle">
       <EditorialNav />
 
-      <main className="flex-1">
+      <main className="flex-1 py-6 sm:py-10 space-y-8 sm:space-y-12">
         {/* ====================================================================
-            HERO SECTION: SWISS EDITORIAL COMPOSITION
+            HERO SECTION: PASTEL BENTO SAAS COMPOSITION
         ==================================================================== */}
-        <section className="relative border-b-[1.5px] border-brand-ink py-8 sm:py-14 lg:py-20 px-3 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
+        <section className="px-3 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto bg-white rounded-[28px] border border-slate-900/10 shadow-editorial p-6 sm:p-10 lg:p-14">
             {/* Top metadata tags */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3 mb-6">
               <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px] sm:text-xs">
                 Enterprise Product Architecture
               </span>
-              <span className="editorial-badge bg-brand-paper text-brand-ink text-[10px] sm:text-xs">
-                Technical & Non-Technical Careers
+              <span className="editorial-badge bg-brand-blush text-brand-ink text-[10px] sm:text-xs">
+                Technical &amp; Non-Technical Careers
               </span>
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-ink/70 hidden sm:inline">
+              <span className="text-xs font-semibold tracking-wide text-brand-ink/65 hidden sm:inline">
                 Verified Skills · Open Curricula · Real Opportunities
               </span>
             </div>
 
-            {/* Massive Display Statement */}
-            <div className="border-b-[1.5px] border-brand-ink pb-6 sm:pb-10">
-              <h1 className="font-display-hero text-brand-ink tracking-tight">
-                LEARN. PROVE. <br />
+            {/* Hero Display Statement with thin pink vertical accent bar on the left */}
+            <div className="border-b border-slate-900/10 pb-8 sm:pb-10">
+              <h1 className="font-display-hero text-brand-ink tracking-tight border-l-4 border-brand-pink pl-5 sm:pl-7">
+                <SplitText text="LEARN. PROVE." /> <br />
                 <span className="text-brand-orange inline-block hover:scale-[1.01] transition-transform">
-                  GET HIRED.
+                  <SplitText text="GET HIRED." delay={0.18} />
                 </span>
               </h1>
               
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 pt-4 sm:pt-6 items-end">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 pt-6 sm:pt-8 items-end">
                 <div className="lg:col-span-8">
-                  <p className="text-base sm:text-xl lg:text-2xl text-brand-ink/90 font-normal leading-relaxed max-w-3xl">
-                    The end-to-end career operating system. Measure your verified baseline, bridge precise skill gaps with open curricula, build auditable portfolio evidence, and match with legitimate job opportunities.
+                  <p className="text-base sm:text-xl lg:text-2xl text-brand-ink/80 font-normal leading-relaxed max-w-3xl">
+                    <BlurText text="The end-to-end career operating system. Measure your verified baseline, bridge precise skill gaps with open curricula, build auditable portfolio evidence, and match with legitimate job opportunities." />
                   </p>
                 </div>
                 <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
@@ -292,18 +303,18 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Key Metrics Banner with Swiss 4-column Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 pt-10">
-              <div className="border-r border-brand-ink/20 pr-4">
+            {/* Key Metrics Banner with 4-column Bento Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 pt-8">
+              <div className="rounded-2xl bg-[#FDE68A]/50 border border-slate-900/5 p-4 sm:p-5 transition-transform duration-200 hover:-translate-y-0.5">
                 <Metric label="Career Taxonomy" value="500+" subtext="ESCO & O*NET Aligned" />
               </div>
-              <div className="border-r border-brand-ink/20 pr-4">
+              <div className="rounded-2xl bg-[#A7F3D0]/50 border border-slate-900/5 p-4 sm:p-5 transition-transform duration-200 hover:-translate-y-0.5">
                 <Metric label="Open Curricula" value="100%" subtext="FCC, MDN, CS50, SWAYAM" />
               </div>
-              <div className="border-r border-brand-ink/20 pr-4">
+              <div className="rounded-2xl bg-[#FBCFE8]/55 border border-slate-900/5 p-4 sm:p-5 transition-transform duration-200 hover:-translate-y-0.5">
                 <Metric label="Evidence Engine" value="L0→L5" subtext="Multi-factor Calibration" />
               </div>
-              <div>
+              <div className="rounded-2xl bg-brand-cream/70 border border-slate-900/5 p-4 sm:p-5 transition-transform duration-200 hover:-translate-y-0.5">
                 <Metric label="Reputed Companies" value="25+" subtext="Reported Interview Patterns" />
               </div>
             </div>
@@ -313,12 +324,12 @@ export default function HomePage() {
         {/* ====================================================================
             INTERACTIVE CLOSED-LOOP ARCHITECTURE DEMONSTRATOR
         ==================================================================== */}
-        <section className="py-20 px-4 sm:px-6 lg:px-8 border-b-[1.5px] border-brand-ink bg-brand-paper">
-          <div className="max-w-7xl mx-auto">
+        <section className="px-3 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto bg-white rounded-[28px] border border-slate-900/10 shadow-editorial p-6 sm:p-10 lg:p-12">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
               <div>
-                <span className="editorial-badge bg-brand-rose text-white mb-3">
+                <span className="editorial-badge bg-brand-pink text-brand-ink mb-3">
                   System Architecture
                 </span>
                 <h2 className="font-display-h1 text-brand-ink">
@@ -326,29 +337,29 @@ export default function HomePage() {
                   <span className="text-brand-rose">NOT ISOLATED TABS.</span>
                 </h2>
               </div>
-              <p className="max-w-md text-sm text-brand-ink/80 mt-4 md:mt-0 font-medium">
+              <p className="max-w-md text-sm text-brand-ink/75 mt-4 md:mt-0 font-medium">
                 Click through each phase of the connected candidate loop below to inspect how real data flows seamlessly from career goal to verified employment.
               </p>
             </div>
 
             {/* Step Navigation Ribbon */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-8">
               {loopStages.map((stage, idx) => {
                 const isActive = activeLoopIndex === idx;
                 return (
                   <button
                     key={stage.title}
                     onClick={() => setActiveLoopIndex(idx)}
-                    className={`text-left p-3.5 border-[1.5px] transition-all duration-150 ${
+                    className={`text-left p-3.5 rounded-2xl border transition-all duration-200 ${
                       isActive
-                        ? 'bg-brand-ink text-brand-paper border-brand-ink shadow-editorial-sm -translate-y-1'
-                        : 'bg-brand-cream text-brand-ink border-brand-ink hover:bg-brand-paper'
+                        ? 'bg-brand-pink text-brand-ink border-brand-pink shadow-editorial-sm -translate-y-0.5'
+                        : 'bg-brand-cream/55 text-brand-ink border-slate-900/10 hover:bg-brand-blush/40'
                     }`}
                   >
                     <span className="block text-[10px] font-bold uppercase tracking-widest opacity-60">
                       Phase {stage.step}
                     </span>
-                    <span className="block font-display text-lg tracking-tight mt-0.5">
+                    <span className="block font-display text-base sm:text-lg tracking-tight mt-0.5">
                       {stage.title}
                     </span>
                   </button>
@@ -357,7 +368,7 @@ export default function HomePage() {
             </div>
 
             {/* Active Stage Live Walkthrough Console */}
-            <div className="border-[1.5px] border-brand-ink bg-brand-cream p-6 lg:p-10 shadow-editorial">
+            <div className="rounded-3xl border border-slate-900/10 bg-brand-cream/55 p-6 lg:p-10 shadow-editorial-sm">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* Left Overview */}
                 <div className="lg:col-span-5 space-y-4">
@@ -365,17 +376,17 @@ export default function HomePage() {
                     <span className="font-display text-4xl font-bold text-brand-orange">
                       {loopStages[activeLoopIndex].step}
                     </span>
-                    <span className="editorial-badge bg-brand-paper text-brand-ink">
+                    <span className="editorial-badge bg-white text-brand-ink">
                       {loopStages[activeLoopIndex].tag}
                     </span>
                   </div>
-                  <h3 className="font-display text-4xl font-bold uppercase tracking-tight text-brand-ink">
+                  <h3 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-brand-ink">
                     {loopStages[activeLoopIndex].title}
                   </h3>
-                  <p className="text-base text-brand-ink/85 font-medium leading-relaxed">
+                  <p className="text-base text-brand-ink/80 font-medium leading-relaxed">
                     {loopStages[activeLoopIndex].lead}
                   </p>
-                  <div className="pt-4 border-t border-brand-ink/20">
+                  <div className="pt-4 border-t border-slate-900/10">
                     <span className="text-xs font-bold uppercase tracking-wider text-brand-ink/60 block mb-1">
                       Downstream Data Flow
                     </span>
@@ -386,9 +397,9 @@ export default function HomePage() {
                 </div>
 
                 {/* Right Data Telemetry Mockup */}
-                <div className="lg:col-span-7 bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial-sm">
-                  <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20 mb-4">
-                    <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink flex items-center gap-2">
+                <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-900/10 p-6 shadow-editorial-sm">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-900/10 mb-4">
+                    <span className="text-xs font-bold uppercase tracking-wider text-brand-ink flex items-center gap-2">
                       <Terminal className="w-4 h-4 text-brand-orange" /> Real System Output Simulator
                     </span>
                     <Badge variant="yellow">Verified Data</Badge>
@@ -530,11 +541,11 @@ export default function HomePage() {
         </section>
 
         {/* ====================================================================
-            CAREER SPECTRUM: TECHNICAL & NON-TECHNICAL
+            CAREER SPECTRUM: TECHNICAL & NON-TECHNICAL BENTO GRID
         ==================================================================== */}
-        <section className="py-20 px-4 sm:px-6 lg:px-8 border-b-[1.5px] border-brand-ink bg-brand-cream">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+        <section className="px-3 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto bg-white rounded-[28px] border border-slate-900/10 shadow-editorial p-6 sm:p-10 lg:p-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
               <div>
                 <span className="editorial-badge bg-brand-yellow text-brand-ink mb-3">
                   Comprehensive Spectrum
@@ -552,14 +563,25 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredOccupations.map((item) => {
+              {featuredOccupations.map((item, idx) => {
                 const Icon = item.icon;
+                const pastelTones = [
+                  'bg-[#F9A8D4]/75',
+                  'bg-[#FDE68A]/80',
+                  'bg-[#A7F3D0]/80',
+                  'bg-[#FBCFE8]/85',
+                  'bg-[#FDE68A]/80',
+                  'bg-[#A7F3D0]/80',
+                ];
                 return (
-                  <Card key={item.role} hoverable accentBorder="orange" className="flex flex-col justify-between">
+                  <SpotlightCard
+                    key={item.role}
+                    className={`flex flex-col justify-between ${pastelTones[idx % pastelTones.length]} border-slate-900/10`}
+                  >
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 bg-brand-cream border border-brand-ink flex items-center justify-center">
-                          <Icon className="w-5 h-5 text-brand-orange" />
+                        <div className="w-11 h-11 rounded-2xl bg-white border border-slate-900/10 shadow-sm flex items-center justify-center">
+                          <Icon className="w-5 h-5 text-brand-ink" />
                         </div>
                         <Badge
                           variant={
@@ -567,7 +589,7 @@ export default function HomePage() {
                               ? 'default'
                               : item.track === 'NON_TECHNICAL'
                               ? 'rose'
-                              : 'yellow'
+                              : 'paper'
                           }
                         >
                           {item.track}
@@ -576,7 +598,7 @@ export default function HomePage() {
                       <span className="text-xs font-bold uppercase tracking-wider text-brand-ink/70">
                         {item.category}
                       </span>
-                      <h4 className="font-display text-2xl font-bold uppercase mt-1 mb-2 text-brand-ink">
+                      <h4 className="font-display text-2xl font-bold mt-1 mb-2 text-brand-ink">
                         {item.role}
                       </h4>
                       <div className="text-xs font-semibold text-brand-ink/80 mb-4">
@@ -586,7 +608,7 @@ export default function HomePage() {
                         {item.skills.map((s) => (
                           <span
                             key={s}
-                            className="text-[11px] font-semibold px-2 py-0.5 bg-brand-cream border border-brand-ink/30 text-brand-ink"
+                            className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/85 border border-slate-900/10 text-brand-ink"
                           >
                             {s}
                           </span>
@@ -594,13 +616,13 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-brand-ink/10 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
+                    <div className="mt-6 pt-4 border-t border-slate-900/10 flex items-center justify-between">
+                      <span className="text-xs font-bold tracking-wide text-brand-ink">
                         Verified Roadmap Available
                       </span>
                       <ArrowRight className="w-4 h-4 text-brand-ink" />
                     </div>
-                  </Card>
+                  </SpotlightCard>
                 );
               })}
             </div>
@@ -610,24 +632,229 @@ export default function HomePage() {
         {/* ====================================================================
             OPEN RESOURCE PARTNER ECOSYSTEM
         ==================================================================== */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 border-b-[1.5px] border-brand-ink bg-brand-paper">
-          <div className="max-w-7xl mx-auto text-center">
+        <section className="px-3 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto bg-white rounded-[28px] border border-slate-900/10 shadow-editorial p-8 sm:p-12 text-center">
             <span className="editorial-badge bg-brand-pink text-brand-ink mb-3">
               Zero Paywalls
             </span>
-            <h3 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-brand-ink mb-4">
+            <h3 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-brand-ink mb-4">
               POWERED BY THE WORLD&apos;S BEST OPEN CURRICULA
             </h3>
-            <p className="text-sm font-medium text-brand-ink/70 max-w-2xl mx-auto mb-8">
+            <p className="text-sm font-medium text-brand-ink/75 max-w-2xl mx-auto mb-8">
               Learn-2-Hire never paywalls educational material. We organize free, high-quality open learning resources into a cohesive competency-building roadmap.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-display text-lg text-brand-ink/80">
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">freeCodeCamp</span>
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">MDN Web Docs</span>
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">Harvard CS50</span>
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">MIT OpenCourseWare</span>
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">NPTEL / SWAYAM</span>
-              <span className="px-4 py-2 bg-brand-cream border border-brand-ink shadow-editorial-sm">SQLBolt</span>
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 font-display text-base sm:text-lg text-brand-ink">
+              <span className="px-5 py-2.5 rounded-2xl bg-brand-cream/70 border border-slate-900/10 shadow-editorial-sm">freeCodeCamp</span>
+              <span className="px-5 py-2.5 rounded-2xl bg-[#FDE68A]/70 border border-slate-900/10 shadow-editorial-sm">MDN Web Docs</span>
+              <span className="px-5 py-2.5 rounded-2xl bg-[#A7F3D0]/70 border border-slate-900/10 shadow-editorial-sm">Harvard CS50</span>
+              <span className="px-5 py-2.5 rounded-2xl bg-[#FBCFE8]/75 border border-slate-900/10 shadow-editorial-sm">MIT OpenCourseWare</span>
+              <span className="px-5 py-2.5 rounded-2xl bg-brand-cream/70 border border-slate-900/10 shadow-editorial-sm">NPTEL / SWAYAM</span>
+              <span className="px-5 py-2.5 rounded-2xl bg-[#FDE68A]/70 border border-slate-900/10 shadow-editorial-sm">SQLBolt</span>
+            </div>
+          </div>
+        </section>
+
+        {/* ====================================================================
+            ALL PLATFORM SECTIONS BENTO HUB (AVAILABLE DIRECTLY FROM HOMEPAGE)
+        ==================================================================== */}
+        <section id="workspace" className="px-3 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto bg-white rounded-[28px] border border-slate-900/10 shadow-editorial p-6 sm:p-10 lg:p-12 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <span className="editorial-badge bg-brand-yellow text-brand-ink mb-3">
+                  {isAuthenticated ? 'Signed-In Workspace Ready' : 'Complete Platform Sections'}
+                </span>
+                <h2 className="font-display-h1 text-brand-ink">
+                  Everything you need to succeed
+                </h2>
+                <p className="text-sm sm:text-base text-brand-ink/75 mt-2 max-w-2xl">
+                  {isAuthenticated
+                    ? `Welcome back${state.user.name ? `, ${state.user.name}` : ''}. Jump straight into any section of your Learn2Hire workspace below or via the staggered menu.`
+                    : 'Every assessment, practice sandbox, learning roadmap, resume tool, and career tracker connected in one workspace.'}
+                </p>
+              </div>
+              <Link href={journeyHref}>
+                <Button variant="primary" size="md">
+                  {isAuthenticated ? 'Open Full Dashboard →' : 'Sign In to Save Progress →'}
+                </Button>
+              </Link>
+            </div>
+
+            {isAuthenticated && (
+              <div className="rounded-3xl bg-brand-cream/70 border border-slate-900/10 p-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-6">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-ink/60 block">Target Career</span>
+                    <span className="font-display text-lg font-bold text-brand-ink">{activeRole?.title || state.targetCareerSlug}</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-ink/60 block">Readiness Score</span>
+                    <span className="font-display text-lg font-bold text-brand-orange">
+                      {state.assessmentScore !== undefined ? `${state.readinessScore}%` : 'Ready to Assess'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={ROUTES.app.assessments.home}>
+                    <Button variant="accent" size="sm">Take Assessment</Button>
+                  </Link>
+                  <Link href={ROUTES.app.coach}>
+                    <Button variant="outline" size="sm">Ask AI Coach</Button>
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Wide Featured Pastel Pink Card */}
+            <Link
+              href={isAuthenticated ? ROUTES.app.dashboard : ROUTES.auth.login}
+              className="block rounded-3xl bg-[#F9A8D4] border border-slate-900/10 p-6 sm:p-8 shadow-editorial-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-editorial"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
+                  <LayoutDashboard className="w-7 h-7 text-brand-ink" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-brand-ink">
+                      Candidate Dashboard &amp; Career Roadmap
+                    </h3>
+                    <ArrowRight className="w-5 h-5 text-brand-ink shrink-0" />
+                  </div>
+                  <p className="text-sm sm:text-base text-brand-ink/80 mt-1 max-w-3xl">
+                    Track your readiness score, priority skill gaps, recommended next lessons, active projects, and application pipeline from one central workspace.
+                  </p>
+                </div>
+              </div>
+            </Link>
+
+            {/* Row of 3 Pastel Bento Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[
+                {
+                  title: 'Career Discovery & Atlas',
+                  desc: 'Compare technical and non-technical occupations, competencies (L0–L5), and salary signals.',
+                  href: isAuthenticated ? ROUTES.app.career.discover : ROUTES.public.careers,
+                  icon: Compass,
+                  bg: 'bg-[#FDE68A]',
+                },
+                {
+                  title: 'Adaptive Assessments',
+                  desc: 'Measure technical, aptitude, logical, role-aligned, and company-pattern readiness honestly.',
+                  href: isAuthenticated ? ROUTES.app.assessments.home : ROUTES.auth.login,
+                  icon: CheckCircle2,
+                  bg: 'bg-[#A7F3D0]',
+                },
+                {
+                  title: 'Learning Hub & Curricula',
+                  desc: 'Follow zero-paywall study paths with MDN, freeCodeCamp, CS50, SQLBolt, and bookmarks.',
+                  href: isAuthenticated ? ROUTES.app.learning.home : ROUTES.public.resources,
+                  icon: BookOpen,
+                  bg: 'bg-[#FBCFE8]',
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <Link
+                    key={card.title}
+                    href={card.href}
+                    className={`${card.bg} rounded-3xl border border-slate-900/10 p-6 shadow-editorial-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-editorial flex flex-col justify-between gap-4`}
+                  >
+                    <div>
+                      <div className="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-4">
+                        <Icon className="w-5 h-5 text-brand-ink" />
+                      </div>
+                      <h4 className="font-display text-lg font-bold text-brand-ink">{card.title}</h4>
+                      <p className="text-xs sm:text-sm text-brand-ink/80 mt-1.5 leading-relaxed">{card.desc}</p>
+                    </div>
+                    <span className="text-xs font-bold text-brand-ink inline-flex items-center gap-1">
+                      Open Section <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Additional Portal Sections Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  title: 'Practice Arena',
+                  desc: 'Browser Web Worker JS coding & read-only SQL queries.',
+                  href: isAuthenticated ? ROUTES.app.practice.home : ROUTES.auth.login,
+                  icon: Terminal,
+                  bg: 'bg-[#FDE68A]/75',
+                },
+                {
+                  title: 'Projects & Skill Proof',
+                  desc: 'Build milestone deliverables & verifiable skill records.',
+                  href: isAuthenticated ? ROUTES.app.projects.home : ROUTES.auth.login,
+                  icon: FolderGit2,
+                  bg: 'bg-[#A7F3D0]/75',
+                },
+                {
+                  title: 'Resume & ATS Studio',
+                  desc: 'Manage resume versions & align bullets to role keywords.',
+                  href: isAuthenticated ? ROUTES.app.resume.home : ROUTES.auth.login,
+                  icon: FileText,
+                  bg: 'bg-[#FBCFE8]/80',
+                },
+                {
+                  title: 'AI Career Coach',
+                  desc: 'Get tailored study & portfolio tips grounded in your gaps.',
+                  href: isAuthenticated ? ROUTES.app.coach : ROUTES.auth.login,
+                  icon: Sparkles,
+                  bg: 'bg-brand-cream/85',
+                },
+                {
+                  title: 'Interview Simulator',
+                  desc: 'Practice structured technical & behavioral responses.',
+                  href: isAuthenticated ? ROUTES.app.interview.home : ROUTES.auth.login,
+                  icon: Mic,
+                  bg: 'bg-[#FBCFE8]/80',
+                },
+                {
+                  title: 'Jobs & Opportunities',
+                  desc: 'Check role eligibility and track live applications.',
+                  href: isAuthenticated ? ROUTES.app.opportunities.jobs : ROUTES.auth.login,
+                  icon: Briefcase,
+                  bg: 'bg-[#FDE68A]/75',
+                },
+                {
+                  title: 'Improvement Loop',
+                  desc: 'Turn feedback & rejections into focused skill recovery.',
+                  href: isAuthenticated ? ROUTES.app.improve.home : ROUTES.auth.login,
+                  icon: RefreshCw,
+                  bg: 'bg-[#A7F3D0]/75',
+                },
+                {
+                  title: 'Profile & Settings',
+                  desc: 'Manage bio, target role, privacy, and session security.',
+                  href: isAuthenticated ? ROUTES.app.settings : ROUTES.auth.login,
+                  icon: Settings,
+                  bg: 'bg-brand-cream/85',
+                },
+              ].map((sec) => {
+                const Icon = sec.icon;
+                return (
+                  <Link
+                    key={sec.title}
+                    href={sec.href}
+                    className={`${sec.bg} rounded-3xl border border-slate-900/10 p-5 shadow-editorial-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-editorial flex flex-col justify-between gap-3`}
+                  >
+                    <div>
+                      <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center mb-3">
+                        <Icon className="w-4 h-4 text-brand-ink" />
+                      </div>
+                      <h4 className="font-display text-base font-bold text-brand-ink">{sec.title}</h4>
+                      <p className="text-xs text-brand-ink/75 mt-1 leading-relaxed">{sec.desc}</p>
+                    </div>
+                    <span className="text-[11px] font-bold text-brand-orange inline-flex items-center gap-1">
+                      Explore <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -635,16 +862,16 @@ export default function HomePage() {
         {/* ====================================================================
             CALL TO ACTION
         ==================================================================== */}
-        <section className="py-24 px-4 sm:px-6 lg:px-8 bg-brand-ink text-brand-paper">
-          <div className="max-w-5xl mx-auto text-center flex flex-col items-center">
-            <span className="editorial-badge bg-brand-orange text-white mb-4">
+        <section className="px-3 sm:px-6 lg:px-8 pb-6">
+          <div className="max-w-7xl mx-auto rounded-[28px] bg-brand-ink text-white shadow-editorial-lg py-16 sm:py-20 px-6 sm:px-12 text-center flex flex-col items-center">
+            <span className="editorial-badge bg-brand-pink text-brand-ink mb-4">
               Join Learn-2-Hire 2.0
             </span>
-            <h2 className="font-display text-5xl sm:text-7xl font-bold uppercase tracking-tight text-white mb-6">
+            <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white mb-6">
               YOUR CAREER IS AN <br />
               <span className="text-brand-yellow">ENGINEERED SYSTEM.</span>
             </h2>
-            <p className="text-lg sm:text-xl text-brand-paper/85 max-w-2xl mb-10 font-normal leading-relaxed">
+            <p className="text-base sm:text-xl text-white/80 max-w-2xl mb-10 font-normal leading-relaxed">
               Stop submitting blind resumes to ATS black holes. Measure your competency gaps today, build tangible verified proofs, and unlock direct matched employment.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 w-full justify-center max-w-md">
@@ -654,7 +881,7 @@ export default function HomePage() {
                 </Button>
               </Link>
               <Link href="/how-it-works" className="w-full">
-                <Button variant="outline" size="lg" fullWidth className="bg-transparent text-white border-white hover:bg-white/10 hover:text-white">
+                <Button variant="outline" size="lg" fullWidth className="bg-white/10 text-white border-white/25 hover:bg-white/20 hover:text-white">
                   Read Architecture Blueprint
                 </Button>
               </Link>
@@ -664,10 +891,10 @@ export default function HomePage() {
       </main>
 
       {/* FOOTER */}
-      <footer className="bg-brand-cream border-t-[1.5px] border-brand-ink py-12 px-4 sm:px-6 lg:px-8">
+      <footer className="bg-white/75 backdrop-blur-md border-t border-slate-900/10 py-10 px-4 sm:px-6 lg:px-8 mt-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-brand-orange border border-brand-ink flex items-center justify-center font-display text-white text-lg">
+            <div className="w-9 h-9 rounded-2xl bg-brand-orange flex items-center justify-center font-display text-white text-base shadow-sm">
               L2H
             </div>
             <span className="font-display text-xl tracking-tight text-brand-ink">

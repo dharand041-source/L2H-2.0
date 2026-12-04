@@ -1,26 +1,76 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileText, ArrowLeft, ArrowRight, CheckCircle2, Download, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
+import { ProjectSubmissionsStore, ProjectSubmissionRecord } from '@/lib/data/activity-stores';
+import { ResumeStore, parseJobDescription, calculateATSAnalysis } from '@/lib/resume';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export default function ResumeBuilderPage() {
   const { state, updateState } = useCandidateState();
   const currentRole = getCareerBySlug(state.targetCareerSlug);
 
-  const [headline, setHeadline] = useState(state.user.headline || 'Full-Stack Software Engineer');
-  const [summary, setSummary] = useState(
-    'Aspiring software engineer with calibrated capabilities in React, Node.js, and relational databases. Builder of distributed systems with verified GitHub pull requests, automated unit test suites, and Vercel edge deployments.'
-  );
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [headline, setHeadline] = useState(state.user.headline || currentRole?.title || 'Candidate');
+  const [summary, setSummary] = useState('');
+  const [githubProfile, setGithubProfile] = useState(state.activeProject?.githubUrl || '');
+  const [submissions, setSubmissions] = useState<ProjectSubmissionRecord[]>([]);
+  const [savedScore, setSavedScore] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSubmissions(ProjectSubmissionsStore.getAll());
+    if (!summary) {
+      const demonstrated = state.skills
+        .filter((s) => s.currentLevel !== 'L0')
+        .map((s) => `${s.name} (${s.currentLevel})`)
+        .join(', ');
+      setSummary(
+        demonstrated
+          ? `Candidate targeting ${currentRole?.title || state.targetCareerSlug} with calibrated skills in ${demonstrated}.`
+          : `Candidate targeting ${currentRole?.title || state.targetCareerSlug}. Currently building verified skill evidence.`
+      );
+    }
+  }, [currentRole?.title, state.skills, state.targetCareerSlug, summary]);
 
   const handleSave = () => {
+    const skillLines = state.skills.map((s) => `${s.name} (${s.currentLevel})`).join(', ');
+    const projectLines = submissions
+      .map((p) => `${p.projectTitle}: ${p.notes} (${p.githubUrl})`)
+      .join('\n');
+
+    const rawText = [
+      state.user.name || 'Candidate',
+      state.user.email || '',
+      headline,
+      githubProfile,
+      'SUMMARY',
+      summary,
+      'SKILLS',
+      skillLines,
+      'PROJECTS',
+      projectLines || 'No project deliverables submitted yet.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const { version } = ResumeStore.saveVersion(
+      `${currentRole?.title || 'Target'} Verified Draft`,
+      rawText,
+      'TXT',
+      'verified-builder-resume.txt',
+      state.targetCareerSlug
+    );
+
+    const roleJobText = `${currentRole?.title || ''} ${(currentRole?.requiredSkills || []).map((r) => r.name).join(', ')}`;
+    const parsedJob = parseJobDescription(roleJobText);
+    const analysis = calculateATSAnalysis(version.id, version.parsedData, parsedJob, state.targetCareerSlug);
+    ResumeStore.saveAnalysis(analysis);
+
+    setSavedScore(analysis.compatibilityScore);
     updateState((prev) => ({
       ...prev,
       user: {
@@ -29,12 +79,13 @@ export default function ResumeBuilderPage() {
       },
       resume: {
         ...prev.resume,
-        status: 'READY',
-        compatibilityScore: 92,
+        title: version.title,
+        status: analysis.compatibilityScore >= 70 ? 'READY' : 'NEEDS_IMPROVEMENT',
+        compatibilityScore: analysis.compatibilityScore,
+        matchedKeywords: analysis.matchedRequiredSkills,
+        missingKeywords: analysis.missingRequiredSkills,
       },
     }));
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
   };
 
   return (
@@ -52,50 +103,54 @@ export default function ResumeBuilderPage() {
             Verified Resume Builder
           </h1>
           <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-            Built strictly from your verified diagnostic test scores, milestone deliverables, and authentic project evidence. No exaggerated or fabricated claims.
+            Compiled strictly from your actual calibrated skill levels and submitted project deliverables.
           </p>
         </div>
 
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleSave}>
-            Save Changes
+            Save &amp; Score Version
           </Button>
           <Link href={ROUTES.app.resume.analyzer}>
             <Button variant="primary" size="sm">
-              ATS Compatibility Scan →
+              ATS Compatibility Scan &rarr;
             </Button>
           </Link>
         </div>
       </div>
 
-      {savedSuccess && (
+      {savedScore !== null && (
         <div className="p-3 bg-brand-cream border border-brand-orange text-xs font-bold text-brand-orange flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" /> Resume saved and updated in state! Compatibility score refreshed.
+          <CheckCircle2 className="w-4 h-4" /> Resume saved to ResumeStore &amp; scored at {savedScore}% against {currentRole?.title || state.targetCareerSlug} requirements.
         </div>
       )}
 
-      {/* Swiss Editorial Document Canvas */}
       <div className="bg-brand-paper border-[1.5px] border-brand-ink p-8 sm:p-12 shadow-editorial max-w-4xl mx-auto space-y-8">
-        {/* Document Header */}
-        <div className="border-b-[1.5px] border-brand-ink pb-6">
+        <div className="border-b-[1.5px] border-brand-ink pb-6 space-y-2">
           <h2 className="font-display text-4xl font-bold uppercase text-brand-ink">
-            {state.user.name}
+            {state.user.name || 'Candidate'}
           </h2>
           <input
             type="text"
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
-            className="w-full text-base font-bold text-brand-orange uppercase mt-1 bg-transparent border-b border-dashed border-brand-ink/30 focus:outline-none focus:border-brand-orange pb-0.5"
+            className="w-full text-base font-bold text-brand-orange uppercase bg-transparent border-b border-dashed border-brand-ink/30 focus:outline-none focus:border-brand-orange pb-0.5"
           />
-          <div className="text-xs font-medium text-brand-ink/70 mt-2">
-            {state.user.email} &bull; GitHub: github.com/alexmercer &bull; Verified Portfolio
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center text-xs font-medium text-brand-ink/70">
+            <span>{state.user.email || 'Add email in Profile'}</span>
+            <input
+              type="url"
+              value={githubProfile}
+              onChange={(e) => setGithubProfile(e.target.value)}
+              placeholder="https://github.com/your-username"
+              className="p-1.5 bg-brand-cream border border-brand-ink/30 text-xs font-mono text-brand-ink flex-1"
+            />
           </div>
         </div>
 
-        {/* Professional Summary */}
         <div className="space-y-2">
           <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Verified Profile Summary
+            Profile Summary
           </span>
           <textarea
             rows={3}
@@ -105,10 +160,9 @@ export default function ResumeBuilderPage() {
           />
         </div>
 
-        {/* Verified Technical Competencies */}
         <div className="space-y-3">
           <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Calibrated Core Competencies (From Diagnostic Tests)
+            Calibrated Core Competencies
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {state.skills.map((s) => (
@@ -122,41 +176,26 @@ export default function ResumeBuilderPage() {
           </div>
         </div>
 
-        {/* Auditable Capstone Projects */}
         <div className="space-y-3">
           <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Auditable Real-World Deliverables
+            Submitted Project Deliverables ({submissions.length})
           </span>
-          <div className="p-4 bg-brand-cream border border-brand-ink/30 space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-xl font-bold uppercase text-brand-ink">
-                {state.activeProject?.title || 'Distributed Event Booking Service'}
-              </h3>
-              <Badge variant="yellow">Rubric Score: 94%</Badge>
-            </div>
-            <p className="text-xs text-brand-ink/80 font-medium leading-relaxed">
-              Architected a high-concurrency reservation API utilizing Node.js, Express, and PostgreSQL. Solved seat overselling using ACID transactions and distributed locking.
+          {submissions.length === 0 ? (
+            <p className="text-xs text-brand-ink/70 bg-brand-cream border border-brand-ink/20 p-4">
+              No project deliverables submitted yet. Submit a project in the Projects Hub to include verified portfolio entries here.
             </p>
-            <div className="text-[11px] font-mono text-brand-ink/70">
-              Repository: {state.activeProject?.githubUrl || 'https://github.com/alexmercer/event-booking-service'}
-            </div>
-          </div>
-        </div>
-
-        {/* Education & Open Certifications */}
-        <div className="space-y-3">
-          <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Verified Certifications &amp; Education
-          </span>
-          <div className="space-y-2 text-xs">
-            <div className="p-3 bg-brand-cream border border-brand-ink/20 flex justify-between items-center">
-              <div>
-                <span className="font-bold text-brand-ink">freeCodeCamp JavaScript Algorithms Certification</span>
-                <div className="text-[10px] text-brand-ink/60">Issued: Sept 2024 &bull; ID: FCC-JS-90142</div>
+          ) : (
+            submissions.map((sub) => (
+              <div key={sub.id} className="p-4 bg-brand-cream border border-brand-ink/30 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-xl font-bold uppercase text-brand-ink">{sub.projectTitle}</h3>
+                  <Badge variant="yellow">{sub.status.replace(/_/g, ' ')}</Badge>
+                </div>
+                <p className="text-xs text-brand-ink/80">{sub.notes}</p>
+                <div className="text-[11px] font-mono text-brand-ink/70">{sub.githubUrl}</div>
               </div>
-              <Badge variant="default">VERIFIED</Badge>
-            </div>
-          </div>
+            ))
+          )}
         </div>
       </div>
     </div>

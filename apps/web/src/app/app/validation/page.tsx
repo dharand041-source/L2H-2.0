@@ -598,25 +598,25 @@ export default function ValidationLabPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="editorial-badge bg-brand-orange text-white text-[10px]">
-                SEVA FIRST INNOVATION CHALLENGE 2026
+                SYSTEM DIAGNOSTICS
               </span>
               <span className="text-xs font-mono font-bold text-brand-ink/60">
-                LAB_VALIDATED &bull; COMPONENT INTEGRATED
+                PLATFORM VERIFICATION &bull; MODULE HEALTH
               </span>
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-bold uppercase text-brand-ink">
-              Prototype Validation Center
+              System Diagnostics &amp; QA Lab
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
               <div className="text-[10px] font-mono font-bold uppercase text-brand-ink/60">
-                Technology Maturity
+                Suite Coverage
               </div>
               <div className="font-display text-lg font-bold text-brand-orange flex items-center justify-end gap-1.5">
                 <ShieldCheck className="w-5 h-5 text-brand-orange" />
-                TRL 4 (Lab Validated)
+                Live Module Checks
               </div>
             </div>
             <Button
@@ -637,7 +637,7 @@ export default function ValidationLabPage() {
         </div>
 
         <p className="text-xs md:text-sm text-brand-ink/80 max-w-4xl leading-relaxed">
-          The <strong>Learn-2-Hire Technology Validation Center</strong> provides verifiable, repeatable evidence of component integration and functional fidelity across all 20 critical subsystems. Per SEVA standards, <strong>TRL 4 confirms that critical software components are integrated and functionally validated in a laboratory environment</strong>. TRL 5 requires external institutional pilot deployment in a relevant operational environment.
+          The <strong>Learn2Hire System Diagnostics Lab</strong> helps verify that core modules work together properly across assessments, sandboxed coding practice, skill tracking, and application workflows.
         </p>
 
         {/* Tab Navigation */}
@@ -648,7 +648,7 @@ export default function ValidationLabPage() {
             onClick={() => setActiveTab('dashboard')}
             className="text-xs font-bold"
           >
-            1. TRL 4 Audit &amp; Dossier
+            1. System Summary
           </Button>
           <Button
             variant={activeTab === 'components' ? 'primary' : 'outline'}
@@ -656,7 +656,7 @@ export default function ValidationLabPage() {
             onClick={() => setActiveTab('components')}
             className="text-xs font-bold"
           >
-            2. 20 Critical Components (20/20)
+            2. Core Modules (20/20)
           </Button>
           <Button
             variant={activeTab === 'matrix' ? 'primary' : 'outline'}
@@ -664,7 +664,7 @@ export default function ValidationLabPage() {
             onClick={() => setActiveTab('matrix')}
             className="text-xs font-bold"
           >
-            3. Integration Matrix (16 Flows)
+            3. Data Flows (16 Flows)
           </Button>
           <Button
             variant={activeTab === 'tests' ? 'primary' : 'outline'}
@@ -680,7 +680,7 @@ export default function ValidationLabPage() {
             onClick={() => setActiveTab('demo')}
             className="text-xs font-bold"
           >
-            5. 21-Step SEVA Demonstration
+            5. End-to-End Platform Flows
           </Button>
           <Button
             variant={activeTab === 'vault' ? 'primary' : 'outline'}
@@ -688,25 +688,24 @@ export default function ValidationLabPage() {
             onClick={() => setActiveTab('vault')}
             className="text-xs font-bold"
           >
-            6. Evidence Vault &amp; Pilot Model
+            6. System Checks &amp; Readiness Notes
           </Button>
         </div>
       </div>
 
-      {/* TAB 1: TRL 4 AUDIT & 10-POINT DOSSIER */}
+      {/* TAB 1: SYSTEM SUMMARY */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6">
-          {/* Honest TRL Maturity Evaluation Card */}
           <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-ink/15 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-700" />
                 <h2 className="font-display text-xl font-bold uppercase text-brand-ink">
-                  Maturity Declaration &amp; Criteria Verification
+                  Platform Integration Status
                 </h2>
               </div>
               <Badge variant="yellow" className="bg-emerald-100 text-emerald-900 border-emerald-400 font-bold">
-                TRL 4 SATISFIED (100% COMPLETENESS)
+                CHECKS PASSING
               </Badge>
             </div>
 

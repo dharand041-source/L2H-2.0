@@ -25,6 +25,7 @@ import {
 } from '@/lib/assessment';
 import { useCandidateState, getRoleUuid } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
+import { InterviewHistoryStore } from '@/lib/data/activity-stores';
 import { ROUTES } from '@/lib/routes';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -130,6 +131,14 @@ export default function MockInterviewSimulationPage() {
 
     setTimeout(() => {
       setIsEvaluating(false);
+      InterviewHistoryStore.add({
+        roleSlug: state.targetCareerSlug || 'full-stack-developer',
+        sessionType: currentQuestion.stage,
+        overallScore: evalResult.overallScore,
+        strengths: evalResult.strengths,
+        improvements: evalResult.growthAreas,
+        responsesCount: 1,
+      });
       setScorecard({
         technicalAccuracy: evalResult.technicalCorrectness,
         communicationScore: evalResult.communication,

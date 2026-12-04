@@ -1,84 +1,22 @@
 'use client';
 
 import React from 'react';
-import { PortalSidebar } from '@/components/layout/portal-sidebar';
-import { PortalTopbar } from '@/components/layout/portal-topbar';
-import { SidebarProvider, useSidebar } from '@/components/layout/sidebar-context';
+import { EditorialNav } from '@/components/layout/editorial-nav';
 
 import { useRouter, usePathname } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
 
 function PortalLayoutInner({ children }: { children: React.ReactNode }) {
-  const { isOpen, close } = useSidebar();
-  const pathname = usePathname();
-
-  // Close sidebar ONLY on actual route change on mobile/tablet screens
-  const prevPathnameRef = React.useRef(pathname);
-  React.useEffect(() => {
-    if (prevPathnameRef.current !== pathname) {
-      prevPathnameRef.current = pathname;
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        close();
-      }
-    }
-  }, [pathname, close]);
-
-  // Lock scroll when sidebar is open on mobile
-  React.useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      if (isOpen) {
-        document.body.style.overflow = 'hidden';
-      } else {
-        document.body.style.overflow = '';
-      }
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
   return (
-    <div className="h-screen bg-brand-cream text-brand-ink flex overflow-hidden">
-      {/* Mobile / Tablet Overlay Backdrop */}
-      {isOpen && (
-        <div
-          onClick={(e) => {
-            e.stopPropagation();
-            close();
-          }}
-          className="fixed inset-0 bg-brand-ink/45 backdrop-blur-[2px] z-40 lg:hidden transition-opacity cursor-pointer"
-          aria-label="Close sidebar overlay"
-        />
-      )}
+    <div className="min-h-screen bg-brand-cream text-brand-ink flex flex-col">
+      <EditorialNav />
 
-      {/* Responsive Sidebar:
-          - Mobile / Tablet (< 1024px): Slide-over drawer over the screen (exact same website sidebar, zero content compression)
-          - Desktop (>= 1024px): Docked Sidebar with smooth collapse/expand
-      */}
-      <div
-        className={`fixed inset-y-0 left-0 z-50 h-full w-72 max-w-[85vw] transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none lg:static lg:h-screen lg:shrink-0 lg:z-30 lg:transition-[width] ${
-          isOpen
-            ? 'translate-x-0 lg:w-64'
-            : '-translate-x-full pointer-events-none lg:translate-x-0 lg:w-0 lg:overflow-hidden'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-full h-full">
-          <PortalSidebar />
+      <main className="flex-1 p-3 sm:p-5 md:p-6 lg:p-8 pb-8">
+        <div className="max-w-7xl mx-auto min-w-0">
+          {children}
         </div>
-      </div>
-
-      {/* Main Workspace Viewport */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden transition-all duration-300 ease-in-out">
-        <PortalTopbar />
-        
-        <main className="flex-1 p-3 sm:p-5 md:p-6 lg:p-8 pb-6 sm:pb-8 lg:pb-8 overflow-y-auto transition-colors">
-          <div className="max-w-7xl mx-auto min-w-0">
-            {children}
-          </div>
-        </main>
-      </div>
+      </main>
     </div>
   );
 }
@@ -93,6 +31,13 @@ export default function PortalLayout({
   const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setIsAuthenticated(false);
+      const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(pathname || ROUTES.app.dashboard)}`;
+      window.location.href = redirectUrl;
+      return;
+    }
+
     let isMounted = true;
 
     async function checkAuth() {
@@ -140,13 +85,13 @@ export default function PortalLayout({
           <div className="w-9 h-9 border-2 border-brand-ink border-t-brand-orange animate-spin" />
           <div className="space-y-1">
             <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px]">
-              SECURITY CLEARANCE
+              ACCOUNT CHECK
             </span>
             <p className="font-display text-lg font-bold tracking-tight uppercase text-brand-ink">
-              AUTHENTICATING...
+              Signing you in...
             </p>
             <p className="text-xs text-brand-ink/70 font-medium">
-              Verifying candidate credentials with Supabase.
+              Loading your Learn2Hire workspace and saved progress.
             </p>
           </div>
         </div>
@@ -158,9 +103,5 @@ export default function PortalLayout({
     return null;
   }
 
-  return (
-    <SidebarProvider>
-      <PortalLayoutInner>{children}</PortalLayoutInner>
-    </SidebarProvider>
-  );
+  return <PortalLayoutInner>{children}</PortalLayoutInner>;
 }
