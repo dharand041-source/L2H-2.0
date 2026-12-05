@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Bell, Settings, Target, ChevronRight, Award, Check, AlertTriangle, X } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { useCandidateState } from '@/lib/data/state-store';
-import { getCareerBySlug, CAREER_ROLES_CATALOG } from '@/lib/data/careers-data';
+import { getCareerBySlug } from '@/lib/data/careers-data';
+import { CareerRolePicker } from '@/components/career/career-role-picker';
 import { NotificationStore } from '@/lib/notifications';
 import { useSidebar } from './sidebar-context';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ export const PortalTopbar: React.FC = () => {
   const currentRole = getCareerBySlug(state.targetCareerSlug);
 
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [draftRoleSlug, setDraftRoleSlug] = useState<string>('');
   const [pendingRoleSlug, setPendingRoleSlug] = useState<string | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -151,84 +153,74 @@ export const PortalTopbar: React.FC = () => {
           onClick={() => setIsSwitcherOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl border border-slate-900/10 shadow-editorial-lg max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-3xl border border-slate-900/10 shadow-editorial-lg max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-brand-ink/20 flex items-center justify-between bg-brand-cream">
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-[#EEF0FA]/60">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-                  Active Career Root Context
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#475569] block">
+                  Active Career Goal Context
                 </span>
-                <h3 className="font-display text-lg sm:text-xl font-bold uppercase text-brand-ink">
-                  Select Target Career
+                <h3 className="font-display text-lg sm:text-xl font-bold uppercase text-[#1E293B]">
+                  Change Career Role
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSwitcherOpen(false)}
-                className="p-1 border border-brand-ink bg-brand-paper text-brand-ink hover:text-brand-orange hover:bg-brand-cream transition-colors"
+                className="p-1.5 rounded-lg border border-slate-200 bg-white text-[#1E293B] hover:border-[#4F46E5] transition-colors"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Roles List */}
-            <div className="p-4 overflow-y-auto space-y-2 flex-1">
-              {CAREER_ROLES_CATALOG.map((r) => {
-                const isActive = r.slug === state.targetCareerSlug;
-                return (
-                  <button
-                    key={r.slug}
-                    type="button"
-                    onClick={() => handleSelectRole(r.slug)}
-                    className={`w-full p-3.5 rounded-2xl text-left border transition-all flex items-center justify-between gap-3 ${
-                      isActive
-                        ? 'bg-brand-ink text-white border-brand-ink shadow-editorial-sm'
-                        : 'bg-brand-cream/60 text-brand-ink border-slate-900/10 hover:border-brand-pink hover:bg-white'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm tracking-tight">{r.title}</span>
-                        {isActive && (
-                          <Badge variant="yellow" className="text-[9px] py-0 px-1.5">
-                            ACTIVE
-                          </Badge>
-                        )}
-                      </div>
-                      <div className={`text-xs mt-0.5 ${isActive ? 'text-brand-paper/70' : 'text-brand-ink/60'}`}>
-                        {r.track} · {r.averageSalary} · {r.openRolesCount.toLocaleString()} open roles
-                      </div>
-                    </div>
-                    {isActive ? (
-                      <Check className="w-5 h-5 text-brand-yellow shrink-0" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-brand-ink/40 shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
+            {/* Roles Picker */}
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 bg-white">
+              <CareerRolePicker
+                selectedSlug={draftRoleSlug || state.targetCareerSlug}
+                onSelect={(slug) => setDraftRoleSlug(slug)}
+                compact
+              />
             </div>
 
             {/* Modal Footer */}
-            <div className="p-3 sm:p-4 border-t border-brand-ink/20 bg-brand-cream flex items-center justify-between">
+            <div className="p-3 sm:p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
               <Link
                 href={ROUTES.app.career.discover}
                 onClick={() => setIsSwitcherOpen(false)}
-                className="text-xs font-bold uppercase text-brand-orange hover:underline flex items-center gap-1"
+                className="text-xs font-bold uppercase text-[#4F46E5] hover:underline flex items-center gap-1"
               >
                 Browse Career Atlas &rarr;
               </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsSwitcherOpen(false)}
-                className="text-xs"
-              >
-                Close
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDraftRoleSlug('');
+                    setIsSwitcherOpen(false);
+                  }}
+                  className="text-xs rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="accent"
+                  size="sm"
+                  disabled={!draftRoleSlug || draftRoleSlug === state.targetCareerSlug}
+                  onClick={() => {
+                    if (draftRoleSlug) {
+                      handleSelectRole(draftRoleSlug);
+                      setDraftRoleSlug('');
+                    }
+                  }}
+                  className="text-xs rounded-xl bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-50"
+                >
+                  Save Career Goal &rarr;
+                </Button>
+              </div>
             </div>
           </div>
         </div>

@@ -1,291 +1,273 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Briefcase, Lock, Search, Sparkles } from 'lucide-react';
 import {
-  Briefcase,
-  Search,
-  Filter,
-  CheckCircle2,
-  ExternalLink,
-  ChevronRight,
-  ShieldCheck,
-  Building2,
-  Layers,
-  Sparkles,
-  MapPin,
-  AlertCircle
-} from 'lucide-react';
+  OPPORTUNITIES_CATALOG,
+  calculateExplainableMatch,
+} from '@/lib/data/opportunities-data';
 import { useCandidateState } from '@/lib/data/state-store';
+import { getCareerBySlug } from '@/lib/data/careers-data';
+import { WellfoundJobCard } from '@/components/opportunities/wellfound-job-card';
 import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  OpportunityMatcher,
-  OpportunityItem,
-  VERIFIED_OPPORTUNITIES
-} from '@/lib/opportunities';
+import { Button } from '@/components/ui/button';
+
+type FilterChip =
+  | 'All Roles'
+  | 'Internships'
+  | 'Fresher / Entry-Level'
+  | 'Remote'
+  | 'High Readiness Match';
+
+const FILTER_CHIPS: FilterChip[] = [
+  'All Roles',
+  'Internships',
+  'Fresher / Entry-Level',
+  'Remote',
+  'High Readiness Match',
+];
 
 export default function OpportunitiesHubPage() {
   const { state } = useCandidateState();
-  const [filterType, setFilterType] = useState<'ALL' | 'JOB' | 'INTERNSHIP' | 'STARTUP'>('ALL');
-  const [tamilNaduOnly, setTamilNaduOnly] = useState(false);
-  const [freshersOnly, setFreshersOnly] = useState(false);
-  const [remoteOnly, setRemoteOnly] = useState(false);
-  const [search, setSearch] = useState('');
+  const activeRoleSlug = state.targetCareerSlug || 'full-stack-developer';
+  const currentRole = getCareerBySlug(activeRoleSlug);
+
+  const [selectedChip, setSelectedChip] = useState<FilterChip>('All Roles');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const appliedIds = useMemo(
+    () => new Set((state.applications || []).map((a) => a.opportunityId)),
+    [state.applications]
+  );
+
+  const resumeKeywords = state.resume.matchedKeywords || [];
+  const atsScore = state.resume.compatibilityScore || 0;
+  const isAtsVerified = state.resume.status === 'READY' && atsScore >= 75;
+
+  const rankedJobs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return OPPORTUNITIES_CATALOG.filter((job) => {
+      const matchesQ =
+        !q ||
+        job.title.toLowerCase().includes(q) ||
+        job.companyName.toLowerCase().includes(q) ||
+        job.requiredSkills.some((s) => s.toLowerCase().includes(q));
+      if (!matchesQ) return false;
+
+      if (selectedChip === 'Internships') return job.employmentType === 'INTERNSHIP';
+      if (selectedChip === 'Fresher / Entry-Level') {
+        return /fresher|0-|intern|campus|entry/i.test(
+          `${job.experienceLevelRequired} ${job.title}`
+        );
+      }
+      if (selectedChip === 'Remote') return job.isRemote || job.employmentType === 'REMOTE';
+      return true;
+    })
+      .map((job) => ({
+        job,
+        match: calculateExplainableMatch(job, state.skills, activeRoleSlug),
+      }))
+      .filter(({ match }) => {
+        if (selectedChip === 'High Readiness Match') {
+          return match.overallScore >= 70;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aExact = a.match.isExactRole ? 1 : 0;
+        const bExact = b.match.isExactRole ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+        return b.match.overallScore - a.match.overallScore;
+      });
+  }, [searchQuery, selectedChip, state.skills, activeRoleSlug]);
+
+  const readyToApply = rankedJobs.filter(
+    ({ job, match }) =>
+      job.employmentType !== 'INTERNSHIP' &&
+      (match.missingSkills.length === 0 || match.isExactRole)
+  );
+
+  const oneTwoSkillsAway = rankedJobs.filter(
+    ({ job, match }) =>
+      job.employmentType !== 'INTERNSHIP' &&
+      match.missingSkills.length >= 1 &&
+      match.missingSkills.length <= 2 &&
+      !match.isExactRole
+  );
+
+  const trendingInternships = rankedJobs.filter(
+    ({ job }) => job.employmentType === 'INTERNSHIP'
+  );
 
   const oppTabs = [
     { label: 'All Feeds', href: ROUTES.app.opportunities.home, active: true },
     { label: 'Full-Time Jobs', href: ROUTES.app.opportunities.jobs, active: false },
     { label: 'Internships', href: ROUTES.app.opportunities.internships, active: false },
-    { label: 'Startups', href: ROUTES.app.opportunities.startups, active: false },
-    { label: 'Remote', href: ROUTES.app.opportunities.remote, active: false },
-    { label: 'Saved', href: ROUTES.app.opportunities.saved, active: false },
+    { label: 'Application Tracker', href: ROUTES.app.applications.home, active: false },
   ];
 
-  const activeRoleSlug = state.targetCareerSlug || 'full-stack-developer';
-
-  // Retrieve verified live opportunities using our OpportunityMatcher
-  const verifiedList = OpportunityMatcher.getOpportunities({
-    roleSlug: activeRoleSlug,
-    category: filterType,
-    tamilNaduOnly,
-    freshersOnly,
-    remoteOnly,
-    searchQuery: search,
-    includeHistorical: false, // Never show historical listings as live
-  });
-
   return (
-    <div className="space-y-8">
-      {/* Editorial Header */}
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="editorial-badge bg-brand-yellow text-brand-ink">
-                Legitimate Verified Feeds
-              </span>
-              <span className="text-xs font-mono text-brand-ink/70 font-bold uppercase tracking-wider">
-                Live vs Historical Integrity &bull; Zero Scraping Violation
-              </span>
-            </div>
-            <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-              Opportunity Engine
-            </h1>
-            <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-              Direct employer openings, internships, and startup tracks matched against your verified competencies with honest eligibility rules.
-            </p>
+    <div className="space-y-8 animate-in fade-in">
+      {/* Header */}
+      <div className="border-b border-slate-200 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="yellow">Wellfound-Style Role Matching</Badge>
+            <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#4F46E5]">
+              Goal: {currentRole?.title || activeRoleSlug}
+            </span>
           </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#1E293B]">
+            Jobs &amp; Campus Opportunities
+          </h1>
+          <p className="text-sm sm:text-base text-[#475569] max-w-2xl">
+            Ranked by your active Career Goal, verified ATS Resume ({atsScore}/100), and Practice Arena skill readiness.
+          </p>
+        </div>
 
+        <div className="flex items-center gap-2 shrink-0">
+          {!isAtsVerified && (
+            <Link href={ROUTES.app.resume.home}>
+              <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold border-red-200 text-[#DC2626]">
+                <Lock className="w-3.5 h-3.5 mr-1.5" /> Enhance CV to 75+ to Apply
+              </Button>
+            </Link>
+          )}
           <Link href={ROUTES.app.applications.home}>
-            <Button variant="outline" size="sm">
-              My Applications Pipeline →
+            <Button variant="accent" size="sm" className="rounded-xl bg-[#4F46E5] text-white text-xs font-bold">
+              Application Tracker ({state.applications?.length || 0}) &rarr;
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Secondary Tab Navigation Ribbon */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-brand-ink/20">
-        {oppTabs.map((tab) => (
+      {/* Sub-Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {oppTabs.map((t) => (
           <Link
-            key={tab.label}
-            href={tab.href}
-            className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider whitespace-nowrap bg-brand-paper border border-brand-ink hover:bg-brand-orange hover:text-white transition-all shadow-editorial-sm"
+            key={t.label}
+            href={t.href}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${
+              t.active
+                ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50'
+            }`}
           >
-            {tab.label}
+            {t.label}
           </Link>
         ))}
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-4 shadow-editorial flex flex-col lg:flex-row items-center justify-between gap-4">
-        <div className="relative w-full lg:w-96">
-          <Search className="w-4 h-4 text-brand-ink/60 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Search + 5 Filter Strip Chips */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#475569] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search company, job title, or skill..."
-            className="w-full pl-9 pr-4 py-2 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search job titles, companies, or skills..."
+            className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 bg-white text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           />
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          {/* Category Tabs */}
-          {(['ALL', 'JOB', 'INTERNSHIP', 'STARTUP'] as const).map((t) => (
+        <div className="flex flex-wrap gap-2">
+          {FILTER_CHIPS.map((chip) => (
             <button
-              key={t}
-              onClick={() => setFilterType(t)}
-              className={`px-3 py-1.5 text-xs font-bold uppercase border whitespace-nowrap ${
-                filterType === t
-                  ? 'bg-brand-ink text-white border-brand-ink'
-                  : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
+              key={chip}
+              type="button"
+              onClick={() => setSelectedChip(chip)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                selectedChip === chip
+                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50'
               }`}
             >
-              {t === 'JOB' ? 'Full-Time' : t}
+              {chip}
             </button>
           ))}
-
-          {/* Tamil Nadu Region Filter */}
-          <button
-            onClick={() => setTamilNaduOnly(!tamilNaduOnly)}
-            className={`px-3 py-1.5 text-xs font-bold uppercase border flex items-center gap-1 ${
-              tamilNaduOnly
-                ? 'bg-brand-orange text-white border-brand-orange'
-                : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
-            }`}
-          >
-            <MapPin className="w-3 h-3" /> Tamil Nadu
-          </button>
-
-          {/* Freshers Filter */}
-          <button
-            onClick={() => setFreshersOnly(!freshersOnly)}
-            className={`px-3 py-1.5 text-xs font-bold uppercase border ${
-              freshersOnly
-                ? 'bg-brand-orange text-white border-brand-orange'
-                : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
-            }`}
-          >
-            Fresher / Trainee
-          </button>
-
-          {/* Remote Filter */}
-          <button
-            onClick={() => setRemoteOnly(!remoteOnly)}
-            className={`px-3 py-1.5 text-xs font-bold uppercase border ${
-              remoteOnly
-                ? 'bg-brand-orange text-white border-brand-orange'
-                : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
-            }`}
-          >
-            Remote
-          </button>
         </div>
       </div>
 
-      {/* PHASE 47 & 71: ZERO FAKE DATA & HONEST NO MATCH STATE */}
-      {verifiedList.length === 0 ? (
-        <div className="bg-brand-paper border-[1.5px] border-brand-ink p-8 sm:p-12 shadow-editorial text-center space-y-5">
-          <AlertCircle className="w-12 h-12 text-brand-orange mx-auto" />
-          <div className="max-w-md mx-auto space-y-2">
-            <h2 className="font-display text-3xl font-bold uppercase text-brand-ink">
-              No Current Verified Matches
+      {/* SECTION 1: Ready to Apply */}
+      {readyToApply.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold uppercase text-[#1E293B] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#4F46E5]" />
+              Ready to Apply ({readyToApply.length})
             </h2>
-            <p className="text-xs text-brand-ink/80 font-medium leading-relaxed">
-              We did not find active verified vacancies matching these specific filter parameters. Learn-2-Hire strictly refuses to populate simulated companies or synthetic job listings.
-            </p>
+            <span className="text-xs font-semibold text-[#16A34A]">Exact Goal Alignment</span>
           </div>
-
-          <div className="p-4 bg-brand-cream border border-brand-ink/30 max-w-lg mx-auto text-left text-xs space-y-2">
-            <span className="font-bold uppercase text-brand-ink block">Recommended Remediation:</span>
-            <ul className="list-disc list-inside space-y-1 text-brand-ink/80">
-              <li>Reset location or role filters to view cross-regional openings.</li>
-              <li>Complete your target career milestones on the Career Roadmap.</li>
-              <li>Upload an updated resume revision in the Resume Hub.</li>
-            </ul>
-          </div>
-
-          <div className="pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setFilterType('ALL');
-                setTamilNaduOnly(false);
-                setFreshersOnly(false);
-                setRemoteOnly(false);
-                setSearch('');
-              }}
-            >
-              Reset All Filters
-            </Button>
-          </div>
-        </div>
-      ) : (
-        /* Verified Opportunities Listing */
-        <div className="space-y-4">
-          {verifiedList.map((job) => {
-            const match = OpportunityMatcher.evaluateMatch(
-              state.skills,
-              activeRoleSlug,
-              0, // Fresher baseline or experience
-              job
-            );
-
-            return (
-              <div
+          <div className="space-y-3">
+            {readyToApply.slice(0, 6).map(({ job, match }) => (
+              <WellfoundJobCard
                 key={job.id}
-                className="bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial hover:border-brand-orange transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
-              >
-                <div className="space-y-2 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="editorial-badge bg-brand-cream text-brand-ink text-[10px]">
-                      {job.companyName}
-                    </span>
-                    <Badge variant={job.category === 'JOB' ? 'default' : 'yellow'}>
-                      {job.category}
-                    </Badge>
-                    {job.isTamilNadu && (
-                      <span className="px-2 py-0.5 bg-brand-yellow/50 border border-brand-ink/30 text-[10px] font-bold text-brand-ink uppercase">
-                        Tamil Nadu
-                      </span>
-                    )}
-                    {job.isRemote && (
-                      <Badge variant="rose">REMOTE</Badge>
-                    )}
-                    <span className="text-xs font-semibold text-brand-ink/60">
-                      {job.location} &bull; {job.salary}
-                    </span>
-                  </div>
+                job={job}
+                match={match}
+                resumeKeywords={resumeKeywords}
+                atsScore={atsScore}
+                readinessScore={state.readinessScore}
+                alreadyApplied={appliedIds.has(job.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
-                  <h3 className="font-display text-2xl font-bold uppercase text-brand-ink">
-                    {job.title}
-                  </h3>
+      {/* SECTION 2: 1-2 Skills Away */}
+      {oneTwoSkillsAway.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold uppercase text-[#1E293B]">
+              1–2 Skills Away ({oneTwoSkillsAway.length})
+            </h2>
+            <span className="text-xs font-semibold text-[#475569]">Clear missing skills to boost match</span>
+          </div>
+          <div className="space-y-3">
+            {oneTwoSkillsAway.slice(0, 4).map(({ job, match }) => (
+              <WellfoundJobCard
+                key={job.id}
+                job={job}
+                match={match}
+                resumeKeywords={resumeKeywords}
+                atsScore={atsScore}
+                readinessScore={state.readinessScore}
+                alreadyApplied={appliedIds.has(job.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
-                  <p className="text-xs text-brand-ink/80 font-medium line-clamp-2 leading-relaxed">
-                    {job.description}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {job.requiredSkills.map((s) => (
-                      <span key={s} className="text-[10px] font-semibold px-2 py-0.5 bg-brand-cream border border-brand-ink/20 text-brand-ink">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-start md:items-end justify-between gap-3 shrink-0">
-                  <div className="text-right">
-                    <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px]">
-                      {match.overallMatchScore}% Match &bull; {match.eligibilityStatus}
-                    </span>
-                    <span className="text-[10px] text-brand-ink/60 block mt-1">
-                      {job.lastVerifiedAt} &bull; Source: {job.source}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 w-full md:w-auto">
-                    <a
-                      href={job.applyUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full md:w-auto"
-                    >
-                      <Button variant="primary" size="sm" fullWidth className="text-xs">
-                        Official Career Link <ExternalLink className="w-3.5 h-3.5 ml-1 inline" />
-                      </Button>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {/* SECTION 3: Trending Internships & Campus Roles */}
+      {trendingInternships.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold uppercase text-[#1E293B] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              Trending Internships &amp; Campus Roles ({trendingInternships.length})
+            </h2>
+            <Link href={ROUTES.app.opportunities.internships} className="text-xs font-bold text-[#4F46E5] hover:underline">
+              View All Internships &rarr;
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {trendingInternships.slice(0, 6).map(({ job, match }) => (
+              <WellfoundJobCard
+                key={job.id}
+                job={job}
+                match={match}
+                resumeKeywords={resumeKeywords}
+                atsScore={atsScore}
+                readinessScore={state.readinessScore}
+                alreadyApplied={appliedIds.has(job.id)}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

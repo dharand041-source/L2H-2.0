@@ -64,9 +64,9 @@ export default function DashboardPage() {
     { key: 'assess', label: 'Assess', href: ROUTES.app.assessments.baseline, completed: state.assessmentScore !== undefined, current: state.assessmentScore === undefined },
     { key: 'identify', label: 'Skill Gaps', href: ROUTES.app.skills.analysis, completed: state.assessmentScore !== undefined },
     { key: 'develop', label: 'Roadmap', href: ROUTES.app.learning.roadmap, completed: state.skills.some((s) => s.currentLevel !== 'L0'), current: state.assessmentScore !== undefined },
-    { key: 'practice', label: 'Practice', href: ROUTES.app.practice.home, completed: state.skills.some((s) => (s.evidenceCount || 0) > 1) },
-    { key: 'prove', label: 'Projects', href: ROUTES.app.projects.home, completed: Boolean(state.activeProject?.githubUrl) },
+    { key: 'practice', label: 'Practice I/O', href: ROUTES.app.practice.home, completed: state.skills.some((s) => (s.evidenceCount || 0) > 1) },
     { key: 'interview', label: 'Interview', href: ROUTES.app.interview.mock, completed: Boolean(state.interviewScore && state.interviewScore > 0) },
+    { key: 'resume', label: 'ATS Resume', href: ROUTES.app.resume.home, completed: state.resume.status === 'READY' },
     { key: 'hire', label: 'Get Hired', href: ROUTES.app.opportunities.jobs, completed: state.applications.some((a) => a.status === 'APPLIED' || a.status === 'OFFER') },
   ];
 
@@ -169,27 +169,25 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Card 3: Active Project Milestone */}
+        {/* Card 3: Learning & Practice Proof */}
         <Card accentBorder="rose" className="flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60">
-                Portfolio Proof
+                Practice I/O Arena
               </span>
-              <FolderGit2 className="w-4 h-4 text-brand-rose" />
+              <Terminal className="w-4 h-4 text-brand-rose" />
             </div>
             <div className="font-display text-xl font-bold uppercase text-brand-ink truncate">
-              {state.targetCareerSlug === 'frontend-developer' && (!state.activeProject || state.activeProject.title.includes('Booking'))
-                ? 'Interactive Design System & UI'
-                : (state.activeProject?.title || 'Interactive Design System')}
+              {state.skills.filter((s) => (s.evidenceCount || 0) > 0).length} / {Math.max(1, state.skills.length)} Skills Practiced
             </div>
             <div className="text-xs font-semibold text-brand-ink/70 mt-1">
-              Milestone: <strong className="text-brand-rose">{state.activeProject?.milestoneCurrent ?? 0}</strong> / {state.activeProject?.milestoneTotal || 4} Completed
+              Assessments, Learning Hub &amp; I/O Checker Sync
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-brand-ink/10 flex items-center justify-between">
-            <Link href={ROUTES.app.projects.home} className="text-xs font-bold uppercase text-brand-rose hover:underline flex items-center gap-1">
-              Project Hub <ChevronRight className="w-3.5 h-3.5" />
+            <Link href={ROUTES.app.practice.home} className="text-xs font-bold uppercase text-brand-rose hover:underline flex items-center gap-1">
+              Open Practice Arena <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </Card>

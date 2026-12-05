@@ -4,6 +4,12 @@ import path from 'node:path';
 import { ROUTES } from '../apps/web/src/lib/routes';
 import { executeSqlQuery } from '../apps/web/src/lib/execution/sql-evaluator';
 import { executeCodeSafely, inspectCodeSafety } from '../apps/web/src/lib/execution/sandbox-service';
+import {
+  applyTargetRoleSelection,
+  buildSkillsForRole,
+  isValidCareerSlug,
+  sanitizeState,
+} from '../apps/web/src/lib/data/state-store';
 import { COLOR_TOKENS } from '../packages/design-system/src/tokens';
 
 const APP_DIR = path.resolve(process.cwd(), 'apps/web/src/app');
@@ -103,6 +109,62 @@ async function run() {
   const vmRes = await executeCodeSafely({ code: 'const x = 1 + 1;', language: 'javascript' });
   assert.equal(vmRes.status, 'CLIENT_SANDBOX_REQUIRED');
   console.log('✓ Server code sandbox blocks dangerous imports and never runs Node vm on server');
+
+  // 5. Regression Test: Selected Career Role Consistency, History & Reset
+  const initialRoleState = sanitizeState({
+    isLoggedIn: true,
+    user: { name: 'Test User', email: 'test@example.com', headline: 'Candidate' },
+    stage: 'SKILL_ANALYZED',
+    targetCareerSlug: 'full-stack-developer',
+    readinessScore: 72,
+    assessmentScore: 75,
+    skills: buildSkillsForRole('full-stack-developer').map((s) => ({
+      ...s,
+      currentLevel: 'L2',
+      gap: 1,
+      confidence: 0.75,
+      evidenceCount: 1,
+    })),
+    seenQuestionIds: [],
+    activeProject: { title: 'Interactive Design System & UI', milestoneTotal: 4, milestoneCurrent: 0, isCompleted: false },
+    resume: { title: 'Full-Stack Developer Resume', status: 'NOT_READY', compatibilityScore: 0, matchedKeywords: [], missingKeywords: [] },
+    applications: [],
+  });
+
+  // Switch from Role A (full-stack-developer) -> Role B (data-scientist)
+  const switchedToB = sanitizeState(applyTargetRoleSelection(initialRoleState, 'data-scientist'));
+  assert.equal(switchedToB.targetCareerSlug, 'data-scientist');
+  assert.equal(switchedToB.skills.some((s) => s.name === 'Python & R'), true, 'Role B skills must replace Role A skills');
+  assert.equal(switchedToB.skills.some((s) => s.name === 'React'), false, 'Stale Role A skills must not leak into Role B');
+  assert.equal(switchedToB.assessmentScore, undefined, 'Stale Role A assessment score must not carry over to unassessed Role B');
+  assert.equal(switchedToB.resume.title, 'Data Scientist Resume');
+  assert.equal(switchedToB.activeProject.title, 'Data Scientist Portfolio Project');
+  assert.equal(switchedToB.careerHistory?.['full-stack-developer']?.assessmentScore, 75, 'Role A history preserved cleanly');
+
+  // Switch back to Role A restores saved progress instead of showing Role B
+  const backToA = sanitizeState(applyTargetRoleSelection(switchedToB, 'full-stack-developer'));
+  assert.equal(backToA.targetCareerSlug, 'full-stack-developer');
+  assert.equal(backToA.assessmentScore, 75);
+  assert.equal(backToA.skills.some((s) => s.name === 'JavaScript'), true);
+
+  // Guard against mismatched default skills clinging to an explicitly persisted Role B
+  const corruptedSyncedState = sanitizeState({
+    ...initialRoleState,
+    targetCareerSlug: 'cybersecurity-architect',
+    skills: buildSkillsForRole('full-stack-developer'),
+  });
+  assert.equal(corruptedSyncedState.targetCareerSlug, 'cybersecurity-architect');
+  assert.equal(
+    corruptedSyncedState.skills.some((s) => s.name === 'Threat Modeling & Risk Assessment' || s.name.includes('Zero Trust')),
+    true,
+    'sanitizeState must replace mismatched Role A skills with active target role skills'
+  );
+
+  // Invalid slug safety check
+  assert.equal(isValidCareerSlug('non-existent-role'), false);
+  const afterInvalid = applyTargetRoleSelection(switchedToB, 'non-existent-role');
+  assert.equal(afterInvalid.targetCareerSlug, 'data-scientist', 'Invalid slug must be ignored safely');
+  console.log('✓ Selected-role regression checks passed (Role A -> Role B -> history, mismatched sync guard, invalid slug)');
 
   console.log('ALL PLATFORM ENHANCEMENT TESTS PASSED!');
 }

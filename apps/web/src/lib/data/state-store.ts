@@ -220,6 +220,162 @@ const DEFAULT_STATE: CandidateState = {
 };
 
 const STORAGE_KEY = 'l2h_candidate_state_v3';
+const PENDING_ROLE_STORAGE_KEY = 'l2h_pending_role_slug_v1';
+const PENDING_ROLE_COOKIE_NAME = 'l2h_pending_role';
+
+/**
+ * Validates that a career role slug exists in CAREER_ROLES_CATALOG.
+ */
+export function isValidCareerSlug(slug?: string | null): slug is string {
+  return Boolean(slug && getCareerBySlug(slug));
+}
+
+/**
+ * Saves a chosen career role slug before login/signup so it survives auth redirects & OAuth.
+ */
+export function savePendingRoleSlug(slug?: string | null): void {
+  if (typeof window === 'undefined' || !isValidCareerSlug(slug)) return;
+  try {
+    localStorage.setItem(PENDING_ROLE_STORAGE_KEY, slug);
+    const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${PENDING_ROLE_COOKIE_NAME}=${encodeURIComponent(slug)}; Path=/; Max-Age=1800; SameSite=Lax${secureFlag}`;
+  } catch {}
+}
+
+/**
+ * Reads any pending pre-auth career role slug without clearing it.
+ */
+export function peekPendingRoleSlug(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const lsVal = localStorage.getItem(PENDING_ROLE_STORAGE_KEY);
+    if (isValidCareerSlug(lsVal)) return lsVal;
+
+    const match = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith(`${PENDING_ROLE_COOKIE_NAME}=`));
+    if (match) {
+      const cookieVal = decodeURIComponent(match.split('=')[1] || '');
+      if (isValidCareerSlug(cookieVal)) return cookieVal;
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Reads and clears any pending pre-auth career role slug once applied.
+ */
+export function consumePendingRoleSlug(): string | null {
+  const slug = peekPendingRoleSlug();
+  if (typeof window === 'undefined') return slug;
+  try {
+    localStorage.removeItem(PENDING_ROLE_STORAGE_KEY);
+    document.cookie = `${PENDING_ROLE_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
+  } catch {}
+  return slug;
+}
+
+/**
+ * Builds the initial L0 skill checklist aligned to a career role's requirements.
+ */
+export function buildSkillsForRole(slug: string): UserSkillItem[] {
+  const role = getCareerBySlug(slug);
+  if (!role) return DEFAULT_STATE.skills;
+  return role.requiredSkills.map((s) => {
+    const reqNum = parseInt(s.level.replace('L', ''), 10) || 3;
+    return {
+      name: s.name,
+      currentLevel: 'L0',
+      requiredLevel: s.level,
+      gap: reqNum,
+      confidence: 0,
+      evidenceCount: 0,
+      priority: reqNum >= 4 ? ('CRITICAL' as const) : ('HIGH' as const),
+    };
+  });
+}
+
+/**
+ * Pure state transition that switches CandidateState cleanly to a new valid career role,
+ * archiving previous role progress and restoring historical progress or building fresh role skills.
+ */
+export function applyTargetRoleSelection(prevState: CandidateState, slug: string): CandidateState {
+  const role = getCareerBySlug(slug);
+  if (!role) return prevState;
+
+  const prevSlug = prevState.targetCareerSlug;
+  const updatedHistory = { ...(prevState.careerHistory || {}) };
+
+  if (prevSlug && isValidCareerSlug(prevSlug) && prevSlug !== slug) {
+    updatedHistory[prevSlug] = {
+      skills: prevState.skills,
+      assessmentScore: prevState.assessmentScore,
+      readinessScore: prevState.readinessScore,
+      stage: prevState.stage,
+      lastUpdated: new Date().toISOString(),
+    };
+  }
+
+  const expectedSkillNames = new Set(role.requiredSkills.map((s) => s.name.toLowerCase().trim()));
+  const historicalForNewRole = updatedHistory[slug];
+  const hasMatchingHistoricalSkills = Boolean(
+    historicalForNewRole &&
+      Array.isArray(historicalForNewRole.skills) &&
+      historicalForNewRole.skills.length > 0 &&
+      historicalForNewRole.skills.some((s) => expectedSkillNames.has(s.name.toLowerCase().trim()))
+  );
+
+  let nextSkills: UserSkillItem[];
+  let nextReadiness: number;
+  let nextAssessmentScore: number | undefined;
+  let nextStage: JourneyStage = 'CAREER_SELECTED';
+
+  if (hasMatchingHistoricalSkills && historicalForNewRole) {
+    nextSkills = historicalForNewRole.skills;
+    nextReadiness = historicalForNewRole.readinessScore || 0;
+    nextAssessmentScore = historicalForNewRole.assessmentScore;
+    nextStage = historicalForNewRole.stage || (nextAssessmentScore ? 'SKILL_ANALYZED' : 'CAREER_SELECTED');
+  } else {
+    nextSkills = buildSkillsForRole(slug);
+    nextReadiness = 0;
+    nextAssessmentScore = undefined;
+    nextStage = 'CAREER_SELECTED';
+  }
+
+  const prevProject = prevState.activeProject || DEFAULT_STATE.activeProject;
+  const shouldAlignProjectTitle =
+    !prevProject.githubUrl &&
+    !prevProject.isCompleted &&
+    (prevProject.milestoneCurrent || 0) === 0;
+
+  const prevResume = prevState.resume || DEFAULT_STATE.resume;
+  const nextResume =
+    prevResume.compatibilityScore === 0 && prevResume.status === 'NOT_READY'
+      ? {
+          ...prevResume,
+          title: `${role.title} Resume`,
+          missingKeywords: role.resumeKeywords.slice(0, 5),
+        }
+      : prevResume;
+
+  return {
+    ...prevState,
+    targetCareerSlug: slug,
+    targetCareerRoleId: getRoleUuid(slug),
+    careerHistory: updatedHistory,
+    stage: nextStage,
+    skills: nextSkills,
+    readinessScore: nextReadiness,
+    assessmentScore: nextAssessmentScore,
+    activeProject: shouldAlignProjectTitle
+      ? {
+          ...prevProject,
+          title: `${role.title} Portfolio Project`,
+        }
+      : prevProject,
+    resume: nextResume,
+  };
+}
 
 export function sanitizeState(state: CandidateState): CandidateState {
   if (!state) return DEFAULT_STATE;
@@ -258,9 +414,25 @@ export function sanitizeState(state: CandidateState): CandidateState {
     ? Array.from(new Set(state.resume.missingKeywords))
     : [];
 
+  // Preserve valid career slug (fallback to full-stack-developer only when completely invalid/empty)
+  const validSlug = isValidCareerSlug(state.targetCareerSlug)
+    ? state.targetCareerSlug
+    : DEFAULT_STATE.targetCareerSlug;
+
   // Enforce 0% baseline for uncalibrated roles and calculate score from actual performance only
   let readinessScore = state.readinessScore;
-  let skills = skillsMap.size > 0 ? Array.from(skillsMap.values()) : DEFAULT_STATE.skills;
+  let skills = skillsMap.size > 0 ? Array.from(skillsMap.values()) : buildSkillsForRole(validSlug);
+
+  // Guard against mismatched default skills clinging to a different career slug
+  const resolvedRole = getCareerBySlug(validSlug);
+  if (resolvedRole && skills.length > 0 && validSlug !== DEFAULT_STATE.targetCareerSlug) {
+    const roleSkillNames = new Set(resolvedRole.requiredSkills.map((rs) => rs.name.toLowerCase().trim()));
+    const overlapsResolvedRole = skills.some((s) => roleSkillNames.has(s.name.toLowerCase().trim()));
+    if (!overlapsResolvedRole) {
+      skills = buildSkillsForRole(validSlug);
+      readinessScore = 0;
+    }
+  }
 
   if (!state.assessmentScore || state.assessmentScore === 0 || readinessScore === 54 || readinessScore === 68) {
     if (state.stage === 'CAREER_SELECTED' || !state.assessmentScore) {
@@ -286,7 +458,8 @@ export function sanitizeState(state: CandidateState): CandidateState {
 
   return {
     ...state,
-    targetCareerRoleId: state.targetCareerRoleId || getRoleUuid(state.targetCareerSlug || 'full-stack-developer'),
+    targetCareerSlug: validSlug,
+    targetCareerRoleId: getRoleUuid(validSlug),
     skills,
     readinessScore,
     careerHistory,
@@ -354,44 +527,34 @@ export function getNextBestAction(state: CandidateState) {
   }
 
   const criticalGaps = state.skills.filter((s) => s.priority === 'CRITICAL' || s.priority === 'HIGH');
-  if (criticalGaps.length > 0 && state.stage !== 'PROJECT_ACTIVE' && state.stage !== 'INTERVIEW_READY') {
+  if (criticalGaps.length > 0 && state.stage !== 'PRACTICE_ACTIVE' && state.stage !== 'INTERVIEW_READY') {
     const topGap = criticalGaps[0];
     return {
       title: `Bridge Skill Gap: ${topGap.name} (${topGap.currentLevel} → ${topGap.requiredLevel})`,
-      description: `Targeted modules on freeCodeCamp, MDN, and SQLBolt are ready on your personalized roadmap.`,
-      ctaText: 'Start Roadmap Lesson',
-      ctaUrl: ROUTES.app.learning.roadmap,
-      stageLabel: 'Step 3: Personalized Learning',
+      description: `Targeted curated guides & I/O practice challenges are ready in Learning Hub and Practice Arena.`,
+      ctaText: 'Open Learning Hub',
+      ctaUrl: ROUTES.app.learning.home,
+      stageLabel: 'Step 3: Learning & Practice I/O',
     };
   }
 
-  if (state.activeProject && !state.activeProject.isCompleted) {
+  if (state.resume.status !== 'READY' || (state.resume.compatibilityScore || 0) < 75) {
     return {
-      title: `Complete Project Milestone: ${state.activeProject.title}`,
-      description: `Milestone ${state.activeProject.milestoneCurrent} of ${state.activeProject.milestoneTotal} is in progress. Build your verified portfolio proof.`,
-      ctaText: 'Open Project Workspace',
-      ctaUrl: ROUTES.app.projects.workspace('proj-001'),
-      stageLabel: 'Step 4: Real-World Project',
+      title: 'Pass 75+ ATS Resume Compatibility Gate',
+      description: 'Scan and enhance your resume against your target career skills and keywords to unlock Direct Apply.',
+      ctaText: 'Optimize Resume',
+      ctaUrl: ROUTES.app.resume.home,
+      stageLabel: 'Step 4: ATS Resume Enhancement',
     };
   }
 
-  if (!state.interviewScore || state.stage === 'PROJECT_COMPLETED') {
+  if (!state.interviewScore) {
     return {
-      title: `Simulate ${roleTitle} Technical Interview`,
-      description: 'Practice high-frequency interview questions calibrated to top employer patterns (TCS, Zoho, Amazon).',
-      ctaText: 'Start Mock Interview',
+      title: `Simulate ${roleTitle} AI Interview`,
+      description: 'Complete an adaptive mock interview grounded in your ATS-verified resume and target role.',
+      ctaText: 'Start Interview Simulator',
       ctaUrl: ROUTES.app.interview.mock,
       stageLabel: 'Step 5: Interview Preparation',
-    };
-  }
-
-  if (state.resume.status !== 'READY') {
-    return {
-      title: 'Review and Polish Role-Targeted Resume',
-      description: 'Ensure your verified project evidence and skills are mapped to satisfy ATS compatibility benchmarks.',
-      ctaText: 'Optimize Resume',
-      ctaUrl: ROUTES.app.resume.builder,
-      stageLabel: 'Step 6: Resume Preparation',
     };
   }
 
@@ -408,17 +571,74 @@ export function getNextBestAction(state: CandidateState) {
 let globalCandidateState: CandidateState = typeof window !== 'undefined' ? getStoredState() : DEFAULT_STATE;
 const stateListeners = new Set<(s: CandidateState) => void>();
 let isSupabaseSyncStarted = false;
+let lastLocalRoleMutationAt = 0;
 
 function notifyListeners(next: CandidateState) {
-  globalCandidateState = next;
-  saveStoredState(next);
+  const sanitized = sanitizeState(next);
+  globalCandidateState = sanitized;
+  saveStoredState(sanitized);
   stateListeners.forEach((listener) => {
     try {
-      listener(next);
+      listener(sanitized);
     } catch (err) {
       console.error('Error notifying state listener:', err);
     }
   });
+}
+
+async function persistRoleSelectionToSupabase(userId: string, slug: string, readiness: number) {
+  const role = getCareerBySlug(slug);
+  if (!role || !isSupabaseConfigured()) return;
+
+  try {
+    // 1. Persist canonical slug in Supabase Auth user_metadata so unseeded DBs never lose role
+    await supabase.auth.updateUser({
+      data: { target_career_slug: slug },
+    });
+  } catch (err) {
+    console.warn('Auth metadata role sync note:', err);
+  }
+
+  try {
+    const { data: roleRow } = await supabase
+      .from('career_roles')
+      .select('id')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    const updatePayload: Record<string, unknown> = {
+      career_track: role.track,
+      readiness_score: readiness,
+      updated_at: new Date().toISOString(),
+    };
+    if (roleRow?.id) {
+      updatePayload.target_role_id = roleRow.id;
+    }
+
+    // Preserve a custom user headline while keeping role-titled headlines updated cleanly
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('headline')
+      .eq('id', userId)
+      .maybeSingle();
+
+    const currentHeadline = existingProfile?.headline;
+    const isDefaultOrRoleHeadline =
+      !currentHeadline ||
+      currentHeadline === 'Candidate' ||
+      CAREER_ROLES_CATALOG.some((c) => c.title.toLowerCase() === currentHeadline.toLowerCase());
+
+    if (isDefaultOrRoleHeadline) {
+      updatePayload.headline = role.title;
+    }
+
+    await supabase
+      .from('profiles')
+      .update(updatePayload)
+      .eq('id', userId);
+  } catch (err) {
+    console.warn('Failed to persist target role to profile:', err);
+  }
 }
 
 function ensureSupabaseSync() {
@@ -476,33 +696,109 @@ function ensureSupabaseSync() {
           if (createdProfile) profile = createdProfile;
         }
 
-        // 2. Fetch persisted user_skills
+        // 2. Fetch persisted user_skills & latest assessment attempts
         const { data: dbUserSkills } = await supabase
           .from('user_skills')
           .select('*')
           .eq('user_id', user.id);
 
-        // 3. Fetch latest assessment attempt
         const { data: attempts } = await supabase
           .from('assessment_attempts')
           .select('*')
           .eq('user_id', user.id)
           .order('completed_at', { ascending: false })
-          .limit(1);
+          .limit(10);
 
-        // 4. Fetch user applications
+        // 3. Fetch user applications
         const { data: dbApplications } = await supabase
           .from('applications')
           .select('*')
           .eq('user_id', user.id);
 
-        let mergedSkills = globalCandidateState.skills;
-        let assessmentScore = globalCandidateState.assessmentScore;
+        const localApps = ApplicationStore.getApplications();
+        const apps = (localApps && localApps.length > 0)
+          ? localApps
+          : (dbApplications && dbApplications.length > 0)
+          ? dbApplications.map((a) => ({
+              id: a.id,
+              opportunityId: a.opportunity_id,
+              company: a.notes?.split('Applied to ')?.[1]?.split(' for ')?.[0] || 'Direct Opportunity',
+              title: a.notes?.split(' for ')?.[1] || 'Applied Role',
+              location: 'Remote',
+              careerRoleSlug: a.career_role_slug || globalCandidateState.targetCareerSlug,
+              status: (a.status || 'APPLIED') as ApplicationStatus,
+              appliedDate: a.applied_date ? new Date(a.applied_date).toLocaleDateString() : undefined,
+              outcomeReason: a.outcome_reason || undefined,
+              createdAt: a.created_at || new Date().toISOString(),
+              updatedAt: a.updated_at || new Date().toISOString(),
+              events: [],
+            }))
+          : globalCandidateState.applications;
 
-        if (attempts && attempts.length > 0 && attempts[0].score !== undefined && attempts[0].score !== null) {
-          assessmentScore = Number(attempts[0].score);
+        // Prioritize pending pre-auth selection first; otherwise avoid clobbering a recent local role change
+        const pendingSlug = consumePendingRoleSlug();
+        let targetCareerSlug = globalCandidateState.targetCareerSlug;
+        const recentlyMutatedLocally = Date.now() - lastLocalRoleMutationAt < 5000;
+
+        if (pendingSlug) {
+          targetCareerSlug = pendingSlug;
+          lastLocalRoleMutationAt = Date.now();
+          await persistRoleSelectionToSupabase(user.id, pendingSlug, globalCandidateState.readinessScore);
+        } else if (!recentlyMutatedLocally) {
+          const metaSlug =
+            typeof user.user_metadata?.target_career_slug === 'string' &&
+            isValidCareerSlug(user.user_metadata.target_career_slug)
+              ? user.user_metadata.target_career_slug
+              : null;
+
+          let dbRoleSlug: string | null = null;
+          if (profile?.target_role_id) {
+            const { data: dbRoleRow } = await supabase
+              .from('career_roles')
+              .select('slug')
+              .eq('id', profile.target_role_id)
+              .maybeSingle();
+
+            if (dbRoleRow?.slug && isValidCareerSlug(dbRoleRow.slug)) {
+              dbRoleSlug = dbRoleRow.slug;
+            } else {
+              const catalogMatch = CAREER_ROLES_CATALOG.find(
+                (c) => getRoleUuid(c.slug) === profile.target_role_id
+              );
+              if (catalogMatch) dbRoleSlug = catalogMatch.slug;
+            }
+          }
+
+          if (metaSlug) {
+            targetCareerSlug = metaSlug;
+          } else if (dbRoleSlug) {
+            targetCareerSlug = dbRoleSlug;
+          } else if (profile?.headline) {
+            const matchedRole = CAREER_ROLES_CATALOG.find(
+              (c) => c.title.toLowerCase() === profile.headline.toLowerCase()
+            );
+            if (matchedRole) {
+              targetCareerSlug = matchedRole.slug;
+            }
+          }
         }
 
+        // Align skills/resume/activeProject when remote sync resolved a different role
+        const roleAlignedBase =
+          targetCareerSlug !== globalCandidateState.targetCareerSlug
+            ? applyTargetRoleSelection(globalCandidateState, targetCareerSlug)
+            : globalCandidateState;
+
+        const targetRoleUuid = getRoleUuid(targetCareerSlug);
+        const roleAttempt = (attempts || []).find(
+          (a) => !a.career_role_id || a.career_role_id === targetRoleUuid
+        );
+        const assessmentScore =
+          roleAttempt && roleAttempt.score !== undefined && roleAttempt.score !== null
+            ? Number(roleAttempt.score)
+            : roleAlignedBase.assessmentScore;
+
+        let mergedSkills = roleAlignedBase.skills;
         if (dbUserSkills && dbUserSkills.length > 0) {
           const dbSkillsMap = new Map<string, typeof dbUserSkills[0]>();
           dbUserSkills.forEach((item) => {
@@ -529,47 +825,10 @@ function ensureSupabaseSync() {
           });
         }
 
-        const calculatedReadiness = calculateReadinessScore(mergedSkills, assessmentScore);
-
-        const localApps = ApplicationStore.getApplications();
-        const apps = (localApps && localApps.length > 0)
-          ? localApps
-          : (dbApplications && dbApplications.length > 0)
-          ? dbApplications.map((a) => ({
-              id: a.id,
-              opportunityId: a.opportunity_id,
-              company: a.notes?.split('Applied to ')?.[1]?.split(' for ')?.[0] || 'Direct Opportunity',
-              title: a.notes?.split(' for ')?.[1] || 'Applied Role',
-              location: 'Remote',
-              careerRoleSlug: a.career_role_slug || globalCandidateState.targetCareerSlug,
-              status: (a.status || 'APPLIED') as ApplicationStatus,
-              appliedDate: a.applied_date ? new Date(a.applied_date).toLocaleDateString() : undefined,
-              outcomeReason: a.outcome_reason || undefined,
-              createdAt: a.created_at || new Date().toISOString(),
-              updatedAt: a.updated_at || new Date().toISOString(),
-              events: [],
-            }))
-          : globalCandidateState.applications;
-
-        let targetCareerSlug = globalCandidateState.targetCareerSlug;
-        if (profile?.target_role_id) {
-          const matchedRole = CAREER_ROLES_CATALOG.find(
-            (c) => getRoleUuid(c.slug) === profile.target_role_id
-          );
-          if (matchedRole) {
-            targetCareerSlug = matchedRole.slug;
-          }
-        } else if (profile?.headline) {
-          const matchedRole = CAREER_ROLES_CATALOG.find(
-            (c) => c.title.toLowerCase() === profile.headline.toLowerCase()
-          );
-          if (matchedRole) {
-            targetCareerSlug = matchedRole.slug;
-          }
-        }
+        const syncedReadiness = calculateReadinessScore(mergedSkills, assessmentScore);
 
         const next: CandidateState = {
-          ...globalCandidateState,
+          ...roleAlignedBase,
           isLoggedIn: true,
           targetCareerSlug,
           targetCareerRoleId: getRoleUuid(targetCareerSlug),
@@ -577,12 +836,12 @@ function ensureSupabaseSync() {
             id: user.id,
             name: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Candidate',
             email: user.email || '',
-            headline: profile?.headline || globalCandidateState.user.headline || 'Candidate',
+            headline: profile?.headline || roleAlignedBase.user.headline || 'Candidate',
             avatarUrl: profile?.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture,
           },
-          stage: assessmentScore !== undefined ? 'SKILL_ANALYZED' : globalCandidateState.stage,
+          stage: assessmentScore !== undefined ? 'SKILL_ANALYZED' : roleAlignedBase.stage,
           assessmentScore,
-          readinessScore: assessmentScore !== undefined ? calculatedReadiness : 0,
+          readinessScore: assessmentScore !== undefined ? syncedReadiness : roleAlignedBase.readinessScore,
           skills: mergedSkills,
           applications: apps,
         };
@@ -663,89 +922,17 @@ export function useCandidateState() {
     const role = getCareerBySlug(slug);
     if (!role) return;
 
-    const prevSlug = globalCandidateState.targetCareerSlug;
-    // Snapshot current role's progress into careerHistory if it had skills/evaluations
-    const currentSnapshot = {
-      skills: globalCandidateState.skills,
-      assessmentScore: globalCandidateState.assessmentScore,
-      readinessScore: globalCandidateState.readinessScore,
-      stage: globalCandidateState.stage,
-      lastUpdated: new Date().toISOString(),
-    };
-
-    const updatedHistory = {
-      ...(globalCandidateState.careerHistory || {}),
-      [prevSlug]: currentSnapshot,
-    };
-
-    // If candidate has historical progress for this new target slug, restore it!
-    const historicalForNewRole = updatedHistory[slug];
-
-    let nextSkills: UserSkillItem[];
-    let nextReadiness: number;
-    let nextAssessmentScore: number | undefined;
-    let nextStage: JourneyStage = 'CAREER_SELECTED';
-
-    if (historicalForNewRole && historicalForNewRole.skills?.length > 0) {
-      nextSkills = historicalForNewRole.skills;
-      nextReadiness = historicalForNewRole.readinessScore || 0;
-      nextAssessmentScore = historicalForNewRole.assessmentScore;
-      nextStage = historicalForNewRole.stage || (nextAssessmentScore ? 'SKILL_ANALYZED' : 'CAREER_SELECTED');
-    } else {
-      nextSkills = role.requiredSkills.map((s) => {
-        const reqNum = parseInt(s.level.replace('L', ''), 10) || 3;
-        return {
-          name: s.name,
-          currentLevel: 'L0',
-          requiredLevel: s.level,
-          gap: reqNum,
-          confidence: 0,
-          evidenceCount: 0,
-          priority: reqNum >= 4 ? ('CRITICAL' as const) : ('HIGH' as const),
-        };
-      });
-      nextReadiness = 0;
-      nextAssessmentScore = undefined;
-      nextStage = 'CAREER_SELECTED';
-    }
-
-    const nextState: CandidateState = {
-      ...globalCandidateState,
-      targetCareerSlug: slug,
-      targetCareerRoleId: getRoleUuid(slug),
-      careerHistory: updatedHistory,
-      stage: nextStage,
-      skills: nextSkills,
-      readinessScore: nextReadiness,
-      assessmentScore: nextAssessmentScore,
-    };
-
+    lastLocalRoleMutationAt = Date.now();
+    const nextState = applyTargetRoleSelection(globalCandidateState, slug);
     notifyListeners(nextState);
 
     if (!isSupabaseConfigured()) return;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data: roleRow } = await supabase
-          .from('career_roles')
-          .select('id')
-          .eq('slug', slug)
-          .maybeSingle();
-
-        const updatePayload: Record<string, unknown> = {
-          headline: role.title,
-          career_track: role.track,
-          readiness_score: nextReadiness,
-          updated_at: new Date().toISOString(),
-        };
-        if (roleRow?.id) {
-          updatePayload.target_role_id = roleRow.id;
-        }
-
-        await supabase
-          .from('profiles')
-          .update(updatePayload)
-          .eq('id', user.id);
+        await persistRoleSelectionToSupabase(user.id, slug, nextState.readinessScore);
+      } else {
+        savePendingRoleSlug(slug);
       }
     } catch (err) {
       console.warn('Failed to persist target role to profile:', err);
@@ -970,10 +1157,12 @@ export function useCandidateState() {
         return s;
       });
 
+      const nextReadiness = calculateReadinessScore(updatedSkills, prev.assessmentScore);
       return {
         ...prev,
         stage: 'PRACTICE_ACTIVE',
         skills: updatedSkills,
+        readinessScore: nextReadiness,
       };
     });
 

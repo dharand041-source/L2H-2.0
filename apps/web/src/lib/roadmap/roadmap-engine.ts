@@ -81,9 +81,9 @@ const CANONICAL_PHASES: Array<{
   {
     id: 'PHASE_05_PROJECT_PROOF',
     phaseNumber: 5,
-    title: 'Phase 05: Real-World Capstone Project',
-    shortTitle: 'Project Proof',
-    description: 'Production-grade software synthesis backed by public GitHub evidence.'
+    title: 'Phase 05: Verified Practice & Application',
+    shortTitle: 'Practice Proof',
+    description: 'Applied code execution and I/O verification challenges backed by 5/5 passing tests.'
   },
   {
     id: 'PHASE_06_INTERVIEW_READINESS',

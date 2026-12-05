@@ -116,10 +116,10 @@ export default function AdminDashboardPage() {
 
       <Card className="space-y-3">
         <h2 className="font-display text-2xl uppercase text-brand-ink">
-          Project Review Queue ({pendingProjects.length})
+          Verification Activity Log ({pendingProjects.length})
         </h2>
         {pendingProjects.length === 0 ? (
-          <p className="text-xs text-brand-ink/70">No pending project deliverables awaiting manual rubric review.</p>
+          <p className="text-xs text-brand-ink/70">All skill verifications are processed via Assessments and Practice Arena I/O checks.</p>
         ) : (
           pendingProjects.map((p) => (
             <div key={p.id} className="p-3 bg-brand-cream border border-brand-ink/20 text-xs flex justify-between items-center">

@@ -69,26 +69,19 @@ export const EditorialNav: React.FC = () => {
     { label: 'Assessments', ariaLabel: 'Take skill assessments', link: ROUTES.app.assessments.home },
     { label: 'Learning Hub', ariaLabel: 'Study open learning roadmaps', link: ROUTES.app.learning.home },
     { label: 'Practice Arena', ariaLabel: 'Practice coding and SQL', link: ROUTES.app.practice.home },
-    { label: 'Projects & Proof', ariaLabel: 'Build portfolio projects', link: ROUTES.app.projects.home },
     { label: 'Interview Simulator', ariaLabel: 'Practice mock interviews', link: ROUTES.app.interview.home },
     { label: 'Resume & ATS', ariaLabel: 'Manage resumes', link: ROUTES.app.resume.home },
     { label: 'Jobs & Opportunities', ariaLabel: 'Browse job opportunities', link: ROUTES.app.opportunities.jobs },
     { label: 'Internships', ariaLabel: 'Browse internships', link: ROUTES.app.opportunities.internships },
     { label: 'Application Tracker', ariaLabel: 'Track job applications', link: ROUTES.app.applications.home },
-    { label: 'Improvement Loop', ariaLabel: 'Turn feedback into practice', link: ROUTES.app.improve.home },
-    { label: 'Analytics Cockpit', ariaLabel: 'View progress analytics', link: ROUTES.app.analytics.home },
-    { label: 'AI Career Coach', ariaLabel: 'Open AI Career Coach', link: ROUTES.app.coach },
-    { label: 'Leaderboard', ariaLabel: 'View community leaderboard', link: ROUTES.app.leaderboard },
-    { label: 'Profile', ariaLabel: 'Edit your profile', link: ROUTES.app.profile },
-    { label: 'Settings', ariaLabel: 'Open account settings', link: ROUTES.app.settings },
   ];
 
   const socialItems: StaggeredMenuSocialItem[] = isAuthenticated
     ? [
-        { label: 'All Home Sections', link: '/#workspace' },
-        { label: 'Notifications', link: ROUTES.app.notifications },
-        { label: 'System Diagnostics', link: ROUTES.app.validation },
-        { label: 'Contact', link: ROUTES.public.contact },
+        { label: 'AI Career Coach', link: ROUTES.app.coach },
+        { label: 'Analytics', link: ROUTES.app.analytics.home },
+        { label: 'Profile', link: ROUTES.app.profile },
+        { label: 'Settings', link: ROUTES.app.settings },
       ]
     : [
         { label: 'Contact', link: ROUTES.public.contact },

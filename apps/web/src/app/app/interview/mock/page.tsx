@@ -1,374 +1,689 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
-  Mic,
-  MicOff,
-  Volume2,
-  CheckCircle2,
-  ArrowRight,
   ArrowLeft,
-  Sparkles,
+  ArrowRight,
   Award,
-  RefreshCw,
+  CheckCircle2,
   Clock,
-  HelpCircle,
-  MessageSquare
+  FileText,
+  Mic,
+  Play,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Volume2,
 } from 'lucide-react';
 import {
-  getInitialInterviewQuestions,
-  evaluateInterviewResponse,
+  RemastoDifficulty,
+  RemastoQuestionItem,
+  RemastoRoundType,
+  RemastoTurnScore,
+  evaluateRemastoTurn,
+  extractResumeHighlights,
   generateContextualFollowUp,
-  InterviewTurn
-} from '@/lib/assessment';
+  generateRemastoInterviewSet,
+} from '@/lib/assessment/interview-intelligence';
 import { useCandidateState, getRoleUuid } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
+import { getOpportunityById } from '@/lib/data/opportunities-data';
+import { ResumeStore } from '@/lib/resume/resume-store';
 import { InterviewHistoryStore } from '@/lib/data/activity-stores';
 import { ROUTES } from '@/lib/routes';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ProgressRing } from '@/components/ui/progress-ring';
 import { InterviewVoiceInput } from '@/components/interview/interview-voice-input';
 
-export default function MockInterviewSimulationPage() {
-  const router = useRouter();
+interface CompletedTurnRecord {
+  question: RemastoQuestionItem;
+  answer: string;
+  evaluation: RemastoTurnScore;
+}
+
+const ROUND_OPTIONS: Array<{
+  id: RemastoRoundType;
+  label: string;
+  desc: string;
+}> = [
+  {
+    id: 'WARM_UP',
+    label: 'Warm-Up & Intro',
+    desc: 'CV walkthrough, role motivation, and clarity check',
+  },
+  {
+    id: 'ROLE_TECHNICAL',
+    label: 'Role-Related Technical',
+    desc: 'Architecture, trade-offs, and CV claim verification',
+  },
+  {
+    id: 'BEHAVIORAL_STAR',
+    label: 'Behavioral (STAR)',
+    desc: 'Situation, Task, Action, and Quantified Result rounds',
+  },
+  {
+    id: 'LIVE_CODING_CASE',
+    label: 'Live Coding / Case',
+    desc: 'Step-by-step problem triage, edge cases, and test strategy',
+  },
+];
+
+const DIFFICULTY_OPTIONS: Array<{ id: RemastoDifficulty; label: string }> = [
+  { id: 'BEGINNER', label: 'Beginner' },
+  { id: 'INTERMEDIATE', label: 'Intermediate' },
+  { id: 'ADVANCED', label: 'Advanced' },
+];
+
+function MockInterviewInner() {
+  const searchParams = useSearchParams();
+  const jobIdParam = searchParams.get('jobId');
+
   const { state, updateState } = useCandidateState();
-  const currentRole = getCareerBySlug(state.targetCareerSlug);
+  const roleSlug = state.targetCareerSlug || 'full-stack-developer';
+  const currentRole = getCareerBySlug(roleSlug);
 
-  const [difficulty, setDifficulty] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
-  const [questions, setQuestions] = useState<InterviewTurn[]>(() =>
-    getInitialInterviewQuestions(state.targetCareerSlug || 'full-stack-developer', 'INTERMEDIATE')
-  );
-  const [currentQIndex, setCurrentQIndex] = useState(0);
-  const [candidateResponse, setCandidateResponse] = useState('');
-  const [isVoiceActive, setIsVoiceActive] = useState(false);
-  const [isEvaluating, setIsEvaluating] = useState(false);
+  // 4-step Remasto Wizard Stage
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Step 1: Ingested Resume + Optional JD
+  const [resumeText, setResumeText] = useState<string>('');
+  const [jobDescription, setJobDescription] = useState<string>('');
+  const [preloadedJobTitle, setPreloadedJobTitle] = useState<string>('');
+
+  // Step 2: Round & Difficulty
+  const [roundType, setRoundType] = useState<RemastoRoundType>('ROLE_TECHNICAL');
+  const [difficulty, setDifficulty] = useState<RemastoDifficulty>('INTERMEDIATE');
+
+  // Step 3: Live Room
+  const [questions, setQuestions] = useState<RemastoQuestionItem[]>([]);
+  const [currentIdx, setCurrentIdx] = useState<number>(0);
+  const [candidateResponse, setCandidateResponse] = useState<string>('');
+  const [isVoiceActive, setIsVoiceActive] = useState<boolean>(false);
+  const [hasInjectedFollowUp, setHasInjectedFollowUp] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [scorecard, setScorecard] = useState<any | null>(null);
-  const [hasInjectedFollowUp, setHasInjectedFollowUp] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [completedTurns, setCompletedTurns] = useState<CompletedTurnRecord[]>([]);
 
-  // Sync questions when role changes
+  // Hydrate Verified Resume + ?jobId=... Context
   useEffect(() => {
-    setQuestions(getInitialInterviewQuestions(state.targetCareerSlug || 'full-stack-developer', difficulty));
-    setCurrentQIndex(0);
-    setCandidateResponse('');
-    setValidationError(null);
-    setScorecard(null);
-    setHasInjectedFollowUp(false);
-  }, [state.targetCareerSlug, difficulty]);
+    const activeDoc = ResumeStore.getActiveVersion();
+    let storedText = '';
+    if (typeof window !== 'undefined') {
+      storedText = localStorage.getItem('l2h_verified_resume_text') || '';
+    }
+    const resolvedResume = activeDoc?.rawText || storedText;
+    if (resolvedResume) {
+      setResumeText(resolvedResume);
+    } else if (currentRole) {
+      setResumeText(
+        `${state.user.name || 'Candidate'}\nTarget: ${currentRole.title}\nSkills: ${currentRole.codingLanguages.join(', ')}, ${currentRole.requiredSkills.map((s) => s.name).join(', ')}\n- Built production-aligned workflows improving turnaround reliability by 25%.`
+      );
+    }
 
-  const handleDifficultyChange = (lvl: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT') => {
-    setDifficulty(lvl);
-    setQuestions(getInitialInterviewQuestions(state.targetCareerSlug || 'full-stack-developer', lvl));
-    setCurrentQIndex(0);
-    setCandidateResponse('');
-    setValidationError(null);
-    setScorecard(null);
-    setHasInjectedFollowUp(false);
+    if (jobIdParam) {
+      const opp = getOpportunityById(jobIdParam);
+      if (opp) {
+        setPreloadedJobTitle(`${opp.title} @ ${opp.companyName}`);
+        setJobDescription(
+          `${opp.title} at ${opp.companyName} (${opp.location})\nRequired Skills: ${opp.requiredSkills.join(', ')}\n${opp.description}`
+        );
+      }
+    }
+  }, [jobIdParam, roleSlug, currentRole, state.user.name]);
+
+  // Live session timer during Step 3
+  useEffect(() => {
+    if (wizardStep !== 3) return;
+    const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [wizardStep]);
+
+  const resumeHighlights = useMemo(() => extractResumeHighlights(resumeText), [resumeText]);
+  const isAtsVerified =
+    state.resume.status === 'READY' && (state.resume.compatibilityScore || 0) >= 75;
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const currentQuestion = questions[currentQIndex] || questions[0];
+  const handleLaunchRoom = () => {
+    const qSet = generateRemastoInterviewSet(
+      roleSlug,
+      roundType,
+      difficulty,
+      resumeText,
+      jobDescription
+    );
+    setQuestions(qSet);
+    setCurrentIdx(0);
+    setCandidateResponse('');
+    setCompletedTurns([]);
+    setHasInjectedFollowUp(false);
+    setElapsedSeconds(0);
+    setValidationError(null);
+    setWizardStep(3);
+  };
 
-  const handleEvaluateAnswer = async () => {
+  const speakPrompt = (text: string) => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+  };
+
+  const currentQuestion = questions[currentIdx];
+
+  const handleSubmitTurn = async () => {
     const trimmed = candidateResponse.trim();
     if (trimmed.length < 10) {
-      setValidationError('Please provide a structured answer with at least 10 characters before submitting.');
+      setValidationError('Please enter or speak a response of at least 10 characters.');
       return;
     }
     if (isVoiceActive) {
-      setValidationError('Please stop voice input before submitting your response.');
+      setValidationError('Stop microphone recording before submitting your answer.');
       return;
     }
+    if (!currentQuestion) return;
+
     setValidationError(null);
-    setIsEvaluating(true);
+    const turnScore = evaluateRemastoTurn(currentQuestion, trimmed, resumeText);
 
-    const evalResult = evaluateInterviewResponse(currentQuestion, trimmed);
+    const nextTurns = [
+      ...completedTurns,
+      { question: currentQuestion, answer: trimmed, evaluation: turnScore },
+    ];
+    setCompletedTurns(nextTurns);
 
-    // Contextual Follow-Up Engine (injects if on a primary technical/system question and hasn't yet)
-    let followUpQ: InterviewTurn | null = null;
-    if (
-      !hasInjectedFollowUp &&
-      (currentQuestion.stage === 'TECHNICAL' || currentQuestion.stage === 'SYSTEM_DESIGN') &&
-      trimmed.length > 25
-    ) {
-      followUpQ = generateContextualFollowUp(currentQuestion, trimmed);
+    // Inject adaptive dynamic follow-up if answering primary question cleanly
+    let workingQuestions = [...questions];
+    if (!hasInjectedFollowUp && currentIdx === 0 && trimmed.length > 25) {
+      const fuBase = generateContextualFollowUp(currentQuestion, trimmed);
+      const fuItem: RemastoQuestionItem = {
+        ...fuBase,
+        claimSource: 'Adaptive Follow-Up Probe',
+        sampleImprovedAnswer: `To handle that reliably at scale, enforce explicit SLA telemetry alerts, bounded idempotency retries, and clear failure isolation boundaries.`,
+      };
+      workingQuestions.splice(currentIdx + 1, 0, fuItem);
+      setQuestions(workingQuestions);
+      setHasInjectedFollowUp(true);
     }
+
+    setCandidateResponse('');
+
+    if (currentIdx < workingQuestions.length - 1) {
+      setCurrentIdx(currentIdx + 1);
+      return;
+    }
+
+    // Completed full round -> compute overall scorecard & save
+    const avgOverall = Math.round(
+      nextTurns.reduce((sum, t) => sum + t.evaluation.overallScore, 0) / nextTurns.length
+    );
+
+    InterviewHistoryStore.add({
+      roleSlug,
+      sessionType: roundType,
+      overallScore: avgOverall,
+      strengths: ['Delivered role & resume aligned answers'],
+      improvements: ['Keep metrics specific per STAR outcome'],
+      responsesCount: nextTurns.length,
+    });
+
+    updateState((prev) => ({
+      ...prev,
+      interviewScore: avgOverall,
+      stage: prev.resume.status === 'READY' ? 'OPPORTUNITY_READY' : prev.stage,
+    }));
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
-        const targetRoleUuid = getRoleUuid(state.targetCareerSlug || 'full-stack-developer');
-        const { data: sessionRows } = await supabase.from('interview_sessions').insert({
+        await supabase.from('interview_sessions').insert({
           user_id: user.id,
-          target_role_id: targetRoleUuid,
-          session_type: currentQuestion.stage,
-          level: difficulty === 'BEGINNER' ? 'L1' : difficulty === 'ADVANCED' ? 'L4' : difficulty === 'EXPERT' ? 'L5' : 'L3',
+          target_role_id: getRoleUuid(roleSlug),
+          session_type: roundType,
+          level: difficulty === 'BEGINNER' ? 'L1' : difficulty === 'ADVANCED' ? 'L4' : 'L3',
           status: 'COMPLETED',
           completed_at: new Date().toISOString(),
-        }).select();
-
-        if (sessionRows && sessionRows[0]?.id) {
-          await supabase.from('interview_feedback').insert({
-            session_id: sessionRows[0].id,
-            technical_correctness_score: evalResult.technicalCorrectness,
-            communication_score: evalResult.communication,
-            problem_solving_score: evalResult.problemSolving,
-            structural_clarity_score: evalResult.structuralClarity,
-            overall_score: evalResult.overallScore,
-            strengths: evalResult.strengths,
-            areas_for_improvement: evalResult.growthAreas,
-            detailed_report: evalResult.detailedReport,
-          });
-        }
-      }
-    } catch (err) {
-      console.warn('Persist interview feedback note:', err);
-    }
-
-    setTimeout(() => {
-      setIsEvaluating(false);
-      InterviewHistoryStore.add({
-        roleSlug: state.targetCareerSlug || 'full-stack-developer',
-        sessionType: currentQuestion.stage,
-        overallScore: evalResult.overallScore,
-        strengths: evalResult.strengths,
-        improvements: evalResult.growthAreas,
-        responsesCount: 1,
-      });
-      setScorecard({
-        technicalAccuracy: evalResult.technicalCorrectness,
-        communicationScore: evalResult.communication,
-        tradeoffReasoning: evalResult.problemSolving,
-        structuralClarity: evalResult.structuralClarity,
-        overallScore: evalResult.overallScore,
-        feedback: evalResult.detailedReport,
-        strengths: evalResult.strengths,
-        growthAreas: evalResult.growthAreas,
-        hasFollowUp: !!followUpQ,
-      });
-
-      // Inject the follow-up question right after current question if applicable
-      if (followUpQ) {
-        setQuestions((prev) => {
-          const nextQuestions = [...prev];
-          nextQuestions.splice(currentQIndex + 1, 0, followUpQ!);
-          return nextQuestions;
         });
-        setHasInjectedFollowUp(true);
       }
-
-      // Update candidate state with genuine interview score
-      updateState((prev) => ({
-        ...prev,
-        interviewScore: evalResult.overallScore,
-        stage: 'RESUME_READY',
-      }));
-    }, 900);
-  };
-
-  const handleNextQuestion = () => {
-    if (currentQIndex < questions.length - 1) {
-      setCurrentQIndex((prev) => prev + 1);
-      setCandidateResponse('');
-      setScorecard(null);
-    } else {
-      router.push(ROUTES.app.resume.builder);
+    } catch {
+      // Best-effort remote telemetry persistence
     }
+
+    setWizardStep(4);
   };
+
+  // Aggregate Step 4 Scorecard Averages
+  const summaryAverages = useMemo(() => {
+    if (completedTurns.length === 0) {
+      return { confidence: 0, star: 0, relevance: 0, clarity: 0, overall: 0 };
+    }
+    const len = completedTurns.length;
+    const confidence = Math.round(
+      completedTurns.reduce((a, b) => a + b.evaluation.confidenceFluency, 0) / len
+    );
+    const star = Math.round(
+      completedTurns.reduce((a, b) => a + b.evaluation.starStructure, 0) / len
+    );
+    const relevance = Math.round(
+      completedTurns.reduce((a, b) => a + b.evaluation.domainResumeRelevance, 0) / len
+    );
+    const clarity = Math.round(
+      completedTurns.reduce((a, b) => a + b.evaluation.communicationClarity, 0) / len
+    );
+    const overall = Math.round((confidence + star + relevance + clarity) / 4);
+    return { confidence, star, relevance, clarity, overall };
+  }, [completedTurns]);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-        <Link href={ROUTES.app.interview.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Interview Hub
-        </Link>
-        <span className="text-xs font-bold text-brand-orange uppercase">
-          {currentRole?.title || 'Target Role'} Mock Simulation
-        </span>
-      </div>
-
-      {/* Difficulty Switcher */}
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-4 shadow-editorial flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-5xl mx-auto animate-in fade-in">
+      {/* Header & 4-Step Indicator */}
+      <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Target Difficulty Calibration
-          </span>
-          <span className="font-display text-lg font-bold uppercase text-brand-ink">
-            Question {currentQIndex + 1} of {questions.length}
-          </span>
+          <div className="flex items-center gap-2 mb-1">
+            <Link
+              href={ROUTES.app.interview.home}
+              className="text-xs font-bold uppercase text-[#475569] hover:text-[#4F46E5] flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Interview Hub
+            </Link>
+            <span className="text-slate-300">|</span>
+            <Badge variant="yellow">Step {wizardStep} of 4</Badge>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[#1E293B]">
+            Adaptive AI Interview Simulator
+          </h1>
+          <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+            Goal: <strong className="text-[#1E293B]">{currentRole?.title || roleSlug}</strong>
+            {preloadedJobTitle ? ` • Prepped for ${preloadedJobTitle}` : ''}
+          </p>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const).map((lvl) => (
-            <button
-              key={lvl}
-              onClick={() => handleDifficultyChange(lvl)}
-              className={`px-3 py-1.5 text-xs font-bold uppercase border transition-all ${
-                difficulty === lvl
-                  ? 'bg-brand-ink text-white border-brand-ink'
-                  : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
+          {[
+            '1. Resume & JD',
+            '2. Round & Tier',
+            '3. Live Room',
+            '4. Scorecard',
+          ].map((lbl, idx) => {
+            const num = idx + 1;
+            const active = wizardStep === num;
+            const done = wizardStep > num;
+            return (
+              <span
+                key={lbl}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                  active
+                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                    : done
+                    ? 'bg-emerald-50 text-[#16A34A] border-emerald-200'
+                    : 'bg-white text-[#475569] border-slate-200'
+                }`}
+              >
+                {lbl}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* STEP 1: Resume & Role Ingestion */}
+      {wizardStep === 1 && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
+                Step 1 &bull; Resume &amp; Role Context Ingestion
+              </h2>
+              <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                Questions automatically probe real claims in your CV and target role requirements.
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                isAtsVerified
+                  ? 'bg-emerald-50 text-[#16A34A] border-emerald-200'
+                  : 'bg-[#FEF3C7] text-[#1E293B] border-amber-200'
               }`}
             >
-              {lvl}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Question Card */}
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 sm:p-8 shadow-editorial space-y-6">
-        <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-          <div className="flex items-center gap-2">
-            <Badge variant="yellow">{currentQuestion.stage.replace('_', ' ')}</Badge>
-            <Badge variant="default">{difficulty}</Badge>
-            {currentQuestion.stage === 'FOLLOW_UP' && (
-              <Badge variant="rose">DYNAMIC FOLLOW-UP</Badge>
-            )}
-          </div>
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(currentQuestion.questionText);
-                window.speechSynthesis.speak(utterance);
-              }
-            }}
-            className="p-1.5 border border-brand-ink bg-brand-cream text-brand-ink hover:bg-brand-paper flex items-center gap-1 text-xs font-bold uppercase shadow-editorial-sm"
-          >
-            <Volume2 className="w-4 h-4 text-brand-orange" /> Listen Prompt
-          </button>
-        </div>
-
-        <h2 className="text-xl sm:text-2xl font-semibold text-brand-ink leading-relaxed">
-          &ldquo;{currentQuestion.questionText}&rdquo;
-        </h2>
-
-        {/* Expected Concepts */}
-        <div className="p-3 bg-brand-cream border border-brand-ink/20 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Evaluator Rubric Criteria:
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {currentQuestion.expectedConcepts.map((c) => (
-              <span key={c} className="text-[11px] font-semibold px-2 py-0.5 bg-brand-paper border border-brand-ink/30 text-brand-ink">
-                {c}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Response Box with Real Voice Input Component */}
-        <div className="space-y-3 pt-2">
-          <InterviewVoiceInput
-            currentText={candidateResponse}
-            onTranscriptChange={(updatedText) => {
-              setCandidateResponse(updatedText);
-              if (validationError && updatedText.trim().length >= 10) {
-                setValidationError(null);
-              }
-            }}
-            onVoiceStateChange={(listening) => setIsVoiceActive(listening)}
-            disabled={isEvaluating}
-          />
-
-          <textarea
-            rows={6}
-            value={candidateResponse}
-            onChange={(e) => {
-              setCandidateResponse(e.target.value);
-              if (validationError && e.target.value.trim().length >= 10) {
-                setValidationError(null);
-              }
-            }}
-            placeholder="Type your structured explanation here or use voice input to articulate your response..."
-            className="w-full p-4 bg-brand-cream border border-brand-ink text-xs font-medium text-brand-ink leading-relaxed focus:outline-none"
-          />
-
-          {validationError && (
-            <p className="text-xs font-bold text-brand-rose animate-in fade-in">
-              {validationError}
-            </p>
-          )}
-        </div>
-
-        <div className="pt-4 border-t border-brand-ink/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-brand-ink/60">
-            {isVoiceActive ? 'Stop voice input before submitting your response.' : 'Multi-factor scoring evaluates accuracy, clarity, and trade-offs.'}
-          </span>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handleEvaluateAnswer}
-            disabled={isEvaluating || isVoiceActive || candidateResponse.trim().length < 10}
-            className="w-full sm:w-auto justify-center"
-          >
-            {isEvaluating ? 'Analyzing Scorecard...' : 'Submit & Evaluate Answer →'}
-          </Button>
-        </div>
-      </div>
-
-      {/* Scorecard Feedback Section */}
-      {scorecard && (
-        <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 sm:p-8 shadow-editorial space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-            <div>
-              <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px] mb-1">
-                Rubric Scorecard
-              </span>
-              <h3 className="font-display text-2xl font-bold uppercase text-brand-ink">
-                Evaluation Verdict: {scorecard.overallScore}%
-              </h3>
-            </div>
-            <Badge variant="yellow">INTERVIEW READY</Badge>
+              {isAtsVerified
+                ? `ATS Verified CV Loaded (${state.resume.compatibilityScore}/100)`
+                : 'Using Active Profile / Draft CV'}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-3 bg-brand-cream border border-brand-ink/20 text-center">
-              <span className="text-[10px] font-extrabold uppercase text-brand-ink/60">Technical Accuracy</span>
-              <div className="font-display text-2xl font-bold text-brand-orange mt-1">
-                {scorecard.technicalAccuracy}%
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                Candidate Resume Context
+              </label>
+              <textarea
+                value={resumeText}
+                onChange={(e) => setResumeText(e.target.value)}
+                rows={8}
+                className="w-full p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-xs font-mono text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
+                placeholder="Your verified resume highlights load here automatically..."
+              />
+              {resumeHighlights.bullets.length > 0 && (
+                <p className="text-[11px] text-[#16A34A] font-semibold">
+                  &#10003; Extracted {resumeHighlights.bullets.length} CV claims for tailored probing.
+                </p>
+              )}
             </div>
-            <div className="p-3 bg-brand-cream border border-brand-ink/20 text-center">
-              <span className="text-[10px] font-extrabold uppercase text-brand-ink/60">Communication Clarity</span>
-              <div className="font-display text-2xl font-bold text-brand-ink mt-1">
-                {scorecard.communicationScore}%
-              </div>
-            </div>
-            <div className="p-3 bg-brand-cream border border-brand-ink/20 text-center">
-              <span className="text-[10px] font-extrabold uppercase text-brand-ink/60">Trade-Off Reasoning</span>
-              <div className="font-display text-2xl font-bold text-brand-yellow mt-1">
-                {scorecard.tradeoffReasoning}%
-              </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                Optional Target Job Description
+              </label>
+              <textarea
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                rows={8}
+                className="w-full p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-xs text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
+                placeholder="Paste a specific company Job Description (or launch via Application Tracker to pre-fill)..."
+              />
             </div>
           </div>
 
-          <div className="p-4 bg-brand-cream border border-brand-ink/20 space-y-2 text-xs">
-            <div className="font-bold text-brand-ink">Evaluator Summary:</div>
-            <p className="text-brand-ink/85 leading-relaxed">{scorecard.feedback}</p>
-          </div>
-
-          <div className="pt-4 border-t border-brand-ink/20 flex items-center justify-between">
-            <Link href={ROUTES.app.resume.builder}>
-              <Button variant="accent" size="md">
-                Proceed to Resume Optimizer →
-              </Button>
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <Link
+              href={ROUTES.app.resume.home}
+              className="text-xs font-bold text-[#4F46E5] hover:underline flex items-center gap-1"
+            >
+              <FileText className="w-3.5 h-3.5" /> Update CV in ATS Studio
             </Link>
-
-            <Button variant="outline" size="md" onClick={handleNextQuestion}>
-              {currentQIndex === questions.length - 1
-                ? 'Finish Simulation'
-                : scorecard.hasFollowUp
-                ? 'Address Follow-Up Question \u2192'
-                : 'Next Question \u2192'}
+            <Button
+              type="button"
+              variant="accent"
+              onClick={() => setWizardStep(2)}
+              className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold"
+            >
+              Configure Round &amp; Difficulty <ArrowRight className="w-4 h-4 ml-1.5" />
             </Button>
           </div>
         </div>
       )}
+
+      {/* STEP 2: Round & Difficulty Configuration */}
+      {wizardStep === 2 && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
+              Step 2 &bull; Select Interview Round &amp; Difficulty
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+              Choose which round to simulate and calibrate rigor to Beginner, Intermediate, or Advanced.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {ROUND_OPTIONS.map((rnd) => {
+              const selected = roundType === rnd.id;
+              return (
+                <button
+                  key={rnd.id}
+                  type="button"
+                  onClick={() => setRoundType(rnd.id)}
+                  className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1 ${
+                    selected
+                      ? 'border-[#4F46E5] bg-[#EEF2FF]'
+                      : 'border-slate-200 bg-white hover:border-[#4F46E5]/40'
+                  }`}
+                >
+                  <div className="font-display text-base font-bold uppercase text-[#1E293B]">
+                    {rnd.label}
+                  </div>
+                  <p className="text-xs text-[#475569]">{rnd.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+              Interview Rigor Tier
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              {DIFFICULTY_OPTIONS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setDifficulty(d.id)}
+                  className={`py-3 px-4 rounded-2xl border-2 text-xs font-bold uppercase transition-all ${
+                    difficulty === d.id
+                      ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                      : 'border-slate-200 bg-white text-[#475569]'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <Button type="button" variant="outline" onClick={() => setWizardStep(1)} className="rounded-xl">
+              &larr; Back
+            </Button>
+            <Button
+              type="button"
+              variant="accent"
+              onClick={handleLaunchRoom}
+              className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold"
+            >
+              <Play className="w-4 h-4 mr-1.5" /> Enter Live AI Room &rarr;
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: Live Adaptive AI Interview Room (Split-Pane) */}
+      {wizardStep === 3 && currentQuestion && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Pane: AI Interviewer Stage */}
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#4F46E5]">
+                Question {currentIdx + 1} of {questions.length}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#FEF3C7] text-[#1E293B]">
+                <Clock className="w-3.5 h-3.5" />
+                {formatTimer(elapsedSeconds)}
+              </span>
+            </div>
+
+            {currentQuestion.claimSource && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#475569]">
+                <strong className="text-[#1E293B]">Grounded Context:</strong> {currentQuestion.claimSource}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+                AI Interviewer Prompt
+              </div>
+              <p className="text-base font-semibold text-[#1E293B] leading-relaxed">
+                {currentQuestion.questionText}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => speakPrompt(currentQuestion.questionText)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#1E293B] hover:border-[#4F46E5] hover:text-[#4F46E5]"
+            >
+              <Volume2 className="w-4 h-4" />
+              Play Audio Prompt
+            </button>
+          </div>
+
+          {/* Right Pane: Voice Mic & Text Response Input */}
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold uppercase text-[#1E293B] flex items-center gap-2">
+                <Mic className="w-4 h-4 text-[#4F46E5]" /> Your Answer (Voice or Text)
+              </h2>
+              <span className="text-xs font-semibold text-[#475569]">
+                {candidateResponse.trim().split(/\s+/).filter(Boolean).length} words
+              </span>
+            </div>
+
+            <InterviewVoiceInput
+              currentText={candidateResponse}
+              onTranscriptChange={(text: string) => setCandidateResponse(text)}
+              onVoiceStateChange={(rec: boolean) => setIsVoiceActive(rec)}
+            />
+
+            <textarea
+              value={candidateResponse}
+              onChange={(e) => setCandidateResponse(e.target.value)}
+              rows={7}
+              placeholder="Speak into the mic above or type your structured STAR / technical response here..."
+              className="w-full p-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
+            />
+
+            {validationError && (
+              <p className="text-xs font-bold text-[#DC2626]">{validationError}</p>
+            )}
+
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <span className="text-xs text-[#475569]">
+                Adaptive engine listens for specific trade-offs and triggers live follow-up probes.
+              </span>
+              <Button
+                type="button"
+                variant="accent"
+                onClick={handleSubmitTurn}
+                className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold shrink-0"
+              >
+                <Send className="w-4 h-4 mr-1.5" />
+                {currentIdx === questions.length - 1 ? 'Finish & Score →' : 'Submit Answer →'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4: Instant AI Evaluation Report */}
+      {wizardStep === 4 && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+              <div>
+                <Badge variant="yellow" className="mb-2">
+                  Instant AI Evaluation Report
+                </Badge>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[#1E293B]">
+                  Performance Scorecard
+                </h2>
+                <p className="text-xs sm:text-sm text-[#475569] mt-1">
+                  Completed {completedTurns.length} adaptive turns in {formatTimer(elapsedSeconds)}.
+                </p>
+              </div>
+              <div className="px-5 py-3 rounded-2xl bg-[#EEF2FF] border border-[#4F46E5] text-center">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#4F46E5]">
+                  Overall Score
+                </div>
+                <div className="font-display text-3xl font-bold text-[#1E293B]">
+                  {summaryAverages.overall}%
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Exact Remasto Dimensions */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: 'Confidence & Fluency', score: summaryAverages.confidence },
+                { label: 'Answer Structure (STAR)', score: summaryAverages.star },
+                { label: 'Domain & Resume Relevance', score: summaryAverages.relevance },
+                { label: 'Communication Clarity', score: summaryAverages.clarity },
+              ].map((dim) => (
+                <div
+                  key={dim.label}
+                  className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5"
+                >
+                  <div className="text-xs font-bold text-[#475569]">{dim.label}</div>
+                  <div className="font-display text-2xl font-bold text-[#1E293B]">
+                    {dim.score}%
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Question-by-Question Improved Answers */}
+            <div className="space-y-4">
+              <h3 className="font-display text-lg font-bold uppercase text-[#1E293B]">
+                Question-by-Question Review &amp; Sample Improved Answers
+              </h3>
+              {completedTurns.map((rec, i) => (
+                <div
+                  key={rec.question.id}
+                  className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase text-[#4F46E5]">
+                      Turn {i + 1} &bull; Score {rec.evaluation.overallScore}%
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#1E293B]">
+                      {rec.question.stage}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-[#1E293B]">{rec.question.questionText}</p>
+                  <div className="p-3 rounded-xl bg-slate-50 text-xs text-[#475569]">
+                    <strong className="text-[#1E293B]">Your Response:</strong> {rec.answer}
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-[#1E293B] space-y-1">
+                    <div className="font-bold text-[#16A34A] flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5" /> Sample Improved Answer
+                    </div>
+                    <p>{rec.evaluation.sampleImprovedAnswer}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setWizardStep(2)}
+                className="rounded-xl"
+              >
+                <RotateCcw className="w-4 h-4 mr-1.5" /> Practice Another Round
+              </Button>
+              <Link href={ROUTES.app.opportunities.jobs}>
+                <Button variant="accent" className="rounded-xl bg-[#4F46E5] text-white font-bold">
+                  <CheckCircle2 className="w-4 h-4 mr-1.5" /> Apply to Matched Jobs &rarr;
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+export default function MockInterviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm text-[#475569]">
+          Loading Adaptive Interview Simulator...
+        </div>
+      }
+    >
+      <MockInterviewInner />
+    </Suspense>
   );
 }

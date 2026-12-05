@@ -1,131 +1,130 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Search, Clock, ArrowLeft, Bookmark } from 'lucide-react';
-import { CURATED_LEARNING_RESOURCES } from '@/lib/data/learning-data';
-import { LearningBookmarksStore } from '@/lib/data/activity-stores';
+import { ArrowLeft, BookOpen, ExternalLink, Search, Terminal } from 'lucide-react';
+import { CURATED_HUB_TUTORIALS } from '@/lib/data/learning-hub-curated';
+import { CAREER_CATEGORY_FILTERS, CareerCategoryFilter, getCareerBySlug } from '@/lib/data/careers-data';
+import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 
 export default function LearningResourcesCatalogPage() {
+  const { state } = useCandidateState();
+  const currentRole = getCareerBySlug(state.targetCareerSlug);
+
   const [query, setQuery] = useState('');
-  const [providerFilter, setProviderFilter] = useState('ALL');
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<CareerCategoryFilter>('All Roles');
 
-  useEffect(() => {
-    setBookmarkedIds(LearningBookmarksStore.getAll());
-  }, []);
-
-  const handleToggleBookmark = (id: string) => {
-    setBookmarkedIds(LearningBookmarksStore.toggle(id));
-  };
-
-  const filtered = CURATED_LEARNING_RESOURCES.filter((r) => {
-    const matchesQuery =
-      r.title.toLowerCase().includes(query.toLowerCase()) ||
-      r.skillName.toLowerCase().includes(query.toLowerCase()) ||
-      r.topic.toLowerCase().includes(query.toLowerCase());
-    const matchesProv = providerFilter === 'ALL' || r.provider === providerFilter;
-    return matchesQuery && matchesProv;
-  });
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CURATED_HUB_TUTORIALS.filter((item) => {
+      const catOk = categoryFilter === 'All Roles' || item.categoryGroup === categoryFilter;
+      const queryOk =
+        !q ||
+        item.topicTitle.toLowerCase().includes(q) ||
+        item.targetSkillTag.toLowerCase().includes(q) ||
+        item.sourceName.toLowerCase().includes(q);
+      return catOk && queryOk;
+    });
+  }, [query, categoryFilter]);
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-        <Link href={ROUTES.app.learning.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
+    <div className="space-y-8 animate-in fade-in">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <Link
+          href={ROUTES.app.learning.home}
+          className="text-xs font-bold uppercase text-[#1E293B] hover:text-[#4F46E5] flex items-center gap-1.5"
+        >
           <ArrowLeft className="w-4 h-4" /> Back to Learning Hub
         </Link>
-        <Link href={ROUTES.app.learning.bookmarks} className="text-xs font-bold text-brand-orange uppercase hover:underline">
-          Saved Bookmarks ({bookmarkedIds.length}) &rarr;
-        </Link>
+        {currentRole && (
+          <span className="text-xs font-bold text-[#4F46E5]">
+            Active Goal: {currentRole.title}
+          </span>
+        )}
       </div>
 
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-          Verified Open Educational Resources
+      <div className="border-b border-slate-200 pb-6">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#1E293B]">
+          Open Tutorial Directory
         </h1>
-        <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-          Catalog of verified free learning materials from freeCodeCamp, MDN Web Docs, Harvard CS50, MIT OCW, SWAYAM, and SQLBolt.
+        <p className="text-sm sm:text-base text-[#475569] max-w-2xl mt-1">
+          Free curated guides from W3Schools, GeeksforGeeks, Hugging Face, MDN Web Docs, Great Learning Academy, Atlassian, and Google PAIR / Skillshop.
         </p>
       </div>
 
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-4 shadow-editorial flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-brand-ink/60 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#475569] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by topic, skill, or keywords..."
-            className="w-full pl-9 pr-4 py-2 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
+            placeholder="Search tutorials by topic, source, or target skill..."
+            className="w-full h-11 pl-11 pr-4 bg-white border border-slate-300 rounded-xl text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto">
-          {['ALL', 'freeCodeCamp', 'MDN Web Docs', 'SQLBolt', 'Harvard CS50'].map((prov) => (
+        <div className="flex flex-wrap gap-2">
+          {CAREER_CATEGORY_FILTERS.map((cat) => (
             <button
-              key={prov}
-              onClick={() => setProviderFilter(prov)}
-              className={`px-3 py-1.5 text-xs font-bold uppercase border whitespace-nowrap ${
-                providerFilter === prov
-                  ? 'bg-brand-ink text-white border-brand-ink'
-                  : 'bg-brand-cream text-brand-ink border-brand-ink/40 hover:bg-brand-paper'
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                categoryFilter === cat
+                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50'
               }`}
             >
-              {prov}
+              {cat}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((item) => {
-          const saved = bookmarkedIds.includes(item.id);
-          return (
-            <Card key={item.id} hoverable accentBorder="yellow" className="flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <Badge variant="yellow">{item.provider}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleBookmark(item.id)}
-                    className={`p-1.5 border border-brand-ink ${
-                      saved ? 'bg-brand-yellow text-brand-ink' : 'bg-brand-cream text-brand-ink/60 hover:text-brand-orange'
-                    }`}
-                    aria-label={saved ? `Remove bookmark ${item.title}` : `Bookmark ${item.title}`}
-                  >
-                    <Bookmark className="w-3.5 h-3.5" fill={saved ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60">
-                  {item.skillName} &bull; {item.topic} &bull; {item.difficulty}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filtered.map((item) => (
+          <div
+            key={item.id}
+            className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-5"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#1E293B]">
+                  {item.sourceName}
                 </span>
-                <h3 className="font-display text-xl font-bold uppercase text-brand-ink mt-1 mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-brand-ink/80 font-medium line-clamp-3 mb-4 leading-relaxed">
-                  {item.description}
-                </p>
+                <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#1E293B] text-white">
+                  {item.targetSkillTag}
+                </span>
               </div>
+              <h2 className="font-display text-lg font-bold uppercase text-[#1E293B]">
+                {item.topicTitle}
+              </h2>
+            </div>
 
-              <div className="pt-4 border-t border-brand-ink/20 flex items-center justify-between">
-                <span className="text-xs font-semibold text-brand-ink/70 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" /> {item.durationHours} hrs
-                </span>
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1"
-                >
-                  Direct Link <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </Card>
-          );
-        })}
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2.5">
+              <a
+                href={item.guideUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#1E293B] hover:border-[#4F46E5] hover:text-[#4F46E5] flex-1"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Read Guide <ExternalLink className="w-3 h-3" />
+              </a>
+              <Link
+                href={`${ROUTES.app.practice.home}?challenge=${encodeURIComponent(
+                  item.practiceChallengeId
+                )}&topic=${encodeURIComponent(item.topicTitle)}`}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold flex-1"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                Practice Code &rarr;
+              </Link>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

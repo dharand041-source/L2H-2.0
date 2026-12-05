@@ -34,18 +34,18 @@ export default function EvidenceVaultPage() {
       </div>
 
       <div>
-        <h1 className="font-display text-4xl uppercase text-brand-ink">Cryptographic Evidence Vault</h1>
+        <h1 className="font-display text-4xl uppercase text-brand-ink">Verified Evidence Vault</h1>
         <p className="text-sm text-brand-ink/80 mt-1">
-          Auditable artifacts strictly derived from your actual assessments, passed practice runs, and submitted projects.
+          Auditable artifacts strictly derived from your actual assessments, Learning Hub completions, and passed Practice Arena I/O checks.
         </p>
       </div>
 
-      {demonstratedSkills.length === 0 && practiceAttempts.length === 0 && submissions.length === 0 ? (
+      {demonstratedSkills.length === 0 && practiceAttempts.length === 0 ? (
         <Card className="p-10 text-center space-y-4">
           <ShieldCheck className="w-10 h-10 text-brand-orange mx-auto" />
           <h2 className="font-display text-2xl uppercase text-brand-ink">Evidence Vault Empty</h2>
           <p className="text-xs text-brand-ink/75 max-w-md mx-auto">
-            Complete a diagnostic assessment, pass a coding/SQL practice challenge, or submit a project repository to log verified evidence.
+            Complete a diagnostic assessment or pass a coding/SQL practice challenge to log verified evidence.
           </p>
           <Link href={ROUTES.app.assessments.baseline}>
             <Button variant="primary">Start Baseline Assessment</Button>
@@ -53,19 +53,6 @@ export default function EvidenceVaultPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {submissions.map((sub) => (
-            <Card key={sub.id} accentBorder="orange" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <Badge variant="yellow" className="mb-1">PROJECT · {sub.status}</Badge>
-                <h2 className="font-display text-xl uppercase text-brand-ink">{sub.projectTitle}</h2>
-                <p className="text-xs text-brand-ink/70 font-mono">{sub.githubUrl}</p>
-              </div>
-              <a href={sub.githubUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1 shrink-0">
-                Inspect Repo <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </Card>
-          ))}
-
           {practiceAttempts.map((pa) => (
             <Card key={pa.id} accentBorder="yellow" className="flex items-center justify-between gap-4">
               <div>

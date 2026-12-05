@@ -140,23 +140,33 @@ export function buildAssessmentSession(
       q.questionType === 'VERBAL_REASONING'
   );
 
-  // Determine allowed difficulty envelope based on candidate calibration
+  // Determine strict allowed difficulty band per selected tier
   let targetDifficulties: AssessmentDifficulty[];
+  let strictTierPoolFilter: (diff: AssessmentDifficulty) => boolean;
   switch (entryLevel) {
     case 'BEGINNER':
-      // Novice learners start at L0 / L1 and progress up to L2
-      targetDifficulties = ['L0', 'L1', 'L2'];
+      // Beginner (Easy) stays strictly within L0 - L2
+      targetDifficulties = ['L1', 'L0', 'L2'];
+      strictTierPoolFilter = (diff) => diff === 'L0' || diff === 'L1' || diff === 'L2';
       break;
     case 'PROFESSIONAL':
-      // Experienced developers start at L3 / L4 and progress to L5
-      targetDifficulties = ['L3', 'L4', 'L5', 'L2'];
+      // Advanced (High) draws strictly from L4 - L5
+      targetDifficulties = ['L4', 'L5', 'L3'];
+      strictTierPoolFilter = (diff) => diff === 'L4' || diff === 'L5';
       break;
     case 'AMATEUR':
     default:
-      // Applied intermediate learners test L1 to L3
-      targetDifficulties = ['L1', 'L2', 'L3'];
+      // Intermediate (Medium) stays strictly within L2 - L3
+      targetDifficulties = ['L3', 'L2'];
+      strictTierPoolFilter = (diff) => diff === 'L2' || diff === 'L3';
       break;
   }
+
+  // Filter strictly to matching Role x Tier pool when dedicated tier items exist
+  const roleOnlyTiered = rolePool.filter(
+    (q) => q.careerRoleSlug === roleSlug && strictTierPoolFilter(q.difficulty)
+  );
+  const useStrictTierFilter = roleOnlyTiered.length >= 5;
 
   // 1. Process blueprint distributions with difficulty alignment
   for (const requirement of blueprint.distribution) {
@@ -174,14 +184,15 @@ export function buildAssessmentSession(
         return q.questionType === 'VERBAL_REASONING' || q.skillName === 'Verbal Reasoning';
       }
 
-      // Role-specific matching
+      // Role-specific matching restricted cleanly by selected Tier
       const roleMatches = q.careerRoleSlug === roleSlug;
+      const tierMatches = !useStrictTierFilter || strictTierPoolFilter(q.difficulty);
       const skillMatches =
         q.skillName.toLowerCase() === requirement.skillName.toLowerCase() ||
         q.competency.toLowerCase().includes(requirement.skillName.toLowerCase()) ||
         requirement.skillName.toLowerCase().includes(q.skillName.toLowerCase());
 
-      return roleMatches && skillMatches;
+      return roleMatches && tierMatches && skillMatches;
     });
 
     // Sort by preferred entry difficulty
@@ -202,9 +213,22 @@ export function buildAssessmentSession(
     sessionQuestions.push(...picked);
     needed -= picked.length;
 
-    // Fallback within same role pool if pool constrained
+    // Fallback within same role + tier pool first before universal pool
     if (needed > 0) {
-      const fallbackPool = rolePool.filter((q) => !sessionQuestions.some((sq) => sq.id === q.id));
+      const sameTierRoleFallback = rolePool.filter(
+        (q) =>
+          q.careerRoleSlug === roleSlug &&
+          (!useStrictTierFilter || strictTierPoolFilter(q.difficulty)) &&
+          !sessionQuestions.some((sq) => sq.id === q.id)
+      );
+      const fallbackPool =
+        sameTierRoleFallback.length > 0
+          ? sameTierRoleFallback
+          : rolePool.filter(
+              (q) =>
+                (q.careerRoleSlug === roleSlug || q.careerRoleSlug === 'universal') &&
+                !sessionQuestions.some((sq) => sq.id === q.id)
+            );
       const fallbackFilter = filterEligibleQuestions(fallbackPool, userHistory, sessionQuestions);
       const fallbackPicked = fallbackFilter.eligibleQuestions.slice(0, needed);
       sessionQuestions.push(...fallbackPicked);
@@ -281,13 +305,20 @@ export function evaluateAssessmentSession(
   const weightedScore = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : accuracy;
   const score = weightedScore;
 
-  // Determine overall demonstrated level
+  // Calibrate Readiness level from test performance aligned with selected tier:
+  // Beginner -> L1-L2, Intermediate (AMATEUR) -> L2-L3, Advanced (PROFESSIONAL) -> L3-L5
   let demonstratedLevel: AssessmentDifficulty = 'L1';
-  if (score >= 90) demonstratedLevel = 'L4';
-  else if (score >= 75) demonstratedLevel = 'L3';
-  else if (score >= 55) demonstratedLevel = 'L2';
-  else if (score >= 35) demonstratedLevel = 'L1';
-  else demonstratedLevel = 'L0';
+  if (entryLevel === 'BEGINNER') {
+    demonstratedLevel = score >= 65 ? 'L2' : 'L1';
+  } else if (entryLevel === 'PROFESSIONAL') {
+    if (score >= 85) demonstratedLevel = 'L5';
+    else if (score >= 60) demonstratedLevel = 'L4';
+    else demonstratedLevel = 'L3';
+  } else {
+    if (score >= 65) demonstratedLevel = 'L3';
+    else if (score >= 40) demonstratedLevel = 'L2';
+    else demonstratedLevel = 'L1';
+  }
 
   const strengths: string[] = [];
   const weaknesses: string[] = [];

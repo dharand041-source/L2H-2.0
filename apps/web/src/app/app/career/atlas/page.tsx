@@ -3,161 +3,166 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Search, ArrowRight, Scale, CheckCircle2 } from 'lucide-react';
-import { CAREER_ROLES_CATALOG } from '@/lib/data/careers-data';
+import {
+  CAREER_CATEGORY_FILTERS,
+  CareerCategoryFilter,
+  PRIMARY_CAREER_ROLES,
+} from '@/lib/data/careers-data';
 import { useCandidateState } from '@/lib/data/state-store';
 import { useSavedCareers } from '@/lib/data/saved-careers-store';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { TiltedCard } from '@/components/reactbits';
 
 export default function CareerAtlasPage() {
   const { state, setTargetRole } = useCandidateState();
   const { isSaved, toggleSaveCareer } = useSavedCareers();
   const [query, setQuery] = useState('');
-  const [track, setTrack] = useState<'ALL' | 'TECHNICAL' | 'NON_TECHNICAL' | 'HYBRID'>('ALL');
-  const [sortBy, setSortBy] = useState<'TITLE' | 'DEMAND' | 'ROLES'>('TITLE');
+  const [categoryFilter, setCategoryFilter] = useState<CareerCategoryFilter>('All Roles');
 
   const filtered = useMemo(() => {
-    const items = CAREER_ROLES_CATALOG.filter((r) => {
-      const q = query.toLowerCase();
-      const matchesQuery =
+    const q = query.trim().toLowerCase();
+    return PRIMARY_CAREER_ROLES.filter((r) => {
+      const catOk = categoryFilter === 'All Roles' || r.categoryGroup === categoryFilter;
+      const queryOk =
         !q ||
         r.title.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q) ||
-        r.requiredSkills.some((s) => s.name.toLowerCase().includes(q));
-      const matchesTrack = track === 'ALL' || r.track === track;
-      return matchesQuery && matchesTrack;
+        r.categoryGroup.toLowerCase().includes(q) ||
+        r.requiredSkills.some((s) => s.name.toLowerCase().includes(q)) ||
+        r.codingLanguages.some((l) => l.toLowerCase().includes(q));
+      return catOk && queryOk;
     });
-
-    return [...items].sort((a, b) => {
-      if (sortBy === 'ROLES') return b.openRolesCount - a.openRolesCount;
-      if (sortBy === 'DEMAND') return b.growthRate.localeCompare(a.growthRate);
-      return a.title.localeCompare(b.title);
-    });
-  }, [query, track, sortBy]);
+  }, [query, categoryFilter]);
 
   return (
-    <div className="space-y-8">
-      <div className="border-b-[1.5px] border-brand-ink pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="space-y-8 animate-in fade-in">
+      <div className="border-b border-slate-200 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="editorial-badge bg-brand-orange text-white mb-2">Career Atlas</span>
-          <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-            Occupational Blueprints
+          <Badge variant="yellow" className="mb-2">5-Category Role Directory</Badge>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#1E293B]">
+            Career Atlas ({PRIMARY_CAREER_ROLES.length} Roles)
           </h1>
-          <p className="text-sm sm:text-base text-brand-ink/80 max-w-2xl mt-1">
-            Search, bookmark, and compare verified career paths backed by ESCO &amp; O*NET competency maps.
+          <p className="text-sm text-[#475569] mt-1 max-w-2xl">
+            Filter all 17 verified career roles by industry category, compare skills, and set your active career target.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2">
           <Link href={ROUTES.app.career.saved}>
-            <Button variant="outline" size="sm">Saved Careers</Button>
+            <Button variant="outline" size="sm" className="rounded-xl">Saved Roles</Button>
           </Link>
           <Link href={ROUTES.app.career.compare}>
-            <Button variant="accent" size="sm">
-              <Scale className="w-3.5 h-3.5 mr-1.5" /> Compare Roles
+            <Button variant="primary" size="sm" className="rounded-xl">
+              <Scale className="w-3.5 h-3.5 mr-1.5" /> Compare
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-4 shadow-editorial flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-brand-ink/60 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Search & 6 Category Filter Pills */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#475569] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search career, category, or skill..."
-            className="w-full pl-9 pr-4 py-2 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
+            placeholder="Search role, skill, or language..."
+            className="w-full h-11 pl-11 pr-4 bg-white border border-slate-300 rounded-xl text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {(['ALL', 'TECHNICAL', 'NON_TECHNICAL', 'HYBRID'] as const).map((t) => (
+        <div className="flex flex-wrap gap-2">
+          {CAREER_CATEGORY_FILTERS.map((cat) => (
             <button
-              key={t}
+              key={cat}
               type="button"
-              onClick={() => setTrack(t)}
-              className={`px-3 py-1.5 text-xs font-bold uppercase border ${
-                track === t ? 'bg-brand-ink text-white border-brand-ink' : 'bg-brand-cream text-brand-ink border-brand-ink/40'
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                categoryFilter === cat
+                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50 hover:bg-[#EEF2FF]'
               }`}
             >
-              {t.replace(/_/g, ' ')}
+              {cat}
             </button>
           ))}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'TITLE' | 'DEMAND' | 'ROLES')}
-            className="px-3 py-1.5 bg-brand-cream border border-brand-ink text-xs font-bold uppercase text-brand-ink"
-            aria-label="Sort careers"
-          >
-            <option value="TITLE">Sort: A-Z</option>
-            <option value="ROLES">Sort: Open Roles</option>
-            <option value="DEMAND">Sort: Growth Rate</option>
-          </select>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Role Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((role) => {
-          const active = state.targetCareerSlug === role.slug;
+          const isCurrent = state.targetCareerSlug === role.slug;
           const saved = isSaved(role.slug);
           return (
-            <TiltedCard key={role.slug} accentBorder={role.track === 'TECHNICAL' ? 'orange' : 'yellow'} className="flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <Badge variant={role.track === 'TECHNICAL' ? 'default' : 'yellow'}>
-                    {role.track.replace(/_/g, ' ')}
-                  </Badge>
+            <div
+              key={role.slug}
+              className={`rounded-3xl border-2 p-6 flex flex-col justify-between gap-4 transition-all ${
+                isCurrent
+                  ? 'border-[#4F46E5] bg-[#EEF2FF] shadow-sm'
+                  : 'border-slate-200 bg-white hover:border-[#4F46E5]/40 shadow-sm'
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-[#475569]">
+                    {role.categoryGroup}
+                  </span>
                   <button
                     type="button"
                     onClick={() => toggleSaveCareer(role.slug)}
-                    className={`p-1.5 border border-brand-ink transition-colors ${
-                      saved ? 'bg-brand-yellow text-brand-ink' : 'bg-brand-cream text-brand-ink/60 hover:text-brand-orange'
+                    className={`p-1.5 rounded-lg border ${
+                      saved
+                        ? 'bg-[#FEF3C7] text-[#1E293B] border-amber-300'
+                        : 'bg-white text-slate-400 border-slate-200 hover:text-[#1E293B]'
                     }`}
-                    aria-label={saved ? `Unsave ${role.title}` : `Save ${role.title}`}
+                    title={saved ? 'Remove bookmark' : 'Save career'}
                   >
-                    <Bookmark className="w-3.5 h-3.5" fill={saved ? 'currentColor' : 'none'} />
+                    <Bookmark className="w-4 h-4" />
                   </button>
                 </div>
 
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/60">
-                  {role.category} &bull; {role.marketDemand.replace(/_/g, ' ')}
-                </span>
-                <h2 className="font-display text-2xl font-bold uppercase text-brand-ink mt-1 mb-2">
-                  {role.title}
-                </h2>
-                <p className="text-xs text-brand-ink/80 leading-relaxed mb-3 line-clamp-3">
-                  {role.description}
-                </p>
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {role.requiredSkills.slice(0, 4).map((s) => (
-                    <span key={s.name} className="text-[10px] font-semibold px-2 py-0.5 bg-brand-cream border border-brand-ink/30">
-                      {s.name} ({s.level})
+                <div>
+                  <h3 className="font-display text-lg font-bold uppercase text-[#1E293B]">
+                    {role.title}
+                  </h3>
+                  <p className="text-xs text-[#475569] mt-1">{role.shortDesc}</p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {role.requiredSkills.slice(0, 3).map((s) => (
+                    <span
+                      key={s.name}
+                      className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#1E293B] text-white"
+                    >
+                      {s.name}
                     </span>
                   ))}
                 </div>
-                <p className="text-[11px] text-brand-ink/65 font-semibold">
-                  Illustrative Benchmark ({role.category}): {role.averageSalary} &bull; {role.growthRate}
-                </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-brand-ink/15 flex items-center justify-between gap-2">
-                <Link href={ROUTES.app.career.detail(role.slug)} className="text-xs font-bold uppercase text-brand-ink hover:text-brand-orange">
-                  View Blueprint &rarr;
+              <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                <Link
+                  href={ROUTES.app.career.detail(role.slug)}
+                  className="text-xs font-bold uppercase text-[#475569] hover:text-[#4F46E5]"
+                >
+                  Details
                 </Link>
-                {active ? (
-                  <span className="text-[10px] font-extrabold uppercase text-brand-orange flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Active Goal
+                {isCurrent ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#16A34A]">
+                    <CheckCircle2 className="w-4 h-4" /> Active Goal
                   </span>
                 ) : (
-                  <Button variant="primary" size="sm" onClick={() => setTargetRole(role.slug)}>
-                    Set Target <ArrowRight className="w-3 h-3 ml-1 inline" />
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    onClick={() => setTargetRole(role.slug)}
+                    className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs"
+                  >
+                    Set Goal <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </Button>
                 )}
               </div>
-            </TiltedCard>
+            </div>
           );
         })}
       </div>

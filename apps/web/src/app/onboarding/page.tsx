@@ -1,329 +1,435 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
-  Compass,
-  ArrowRight,
   ArrowLeft,
-  CheckCircle2,
-  Cpu,
+  ArrowRight,
+  Check,
+  GraduationCap,
+  ShieldCheck,
   Target,
   User,
-  GraduationCap,
-  Briefcase,
-  Layers
+  X,
 } from 'lucide-react';
-import { CAREER_ROLES_CATALOG } from '@/lib/data/careers-data';
-import { useCandidateState } from '@/lib/data/state-store';
-import { ROUTES } from '@/lib/routes';
+import { EditorialNav } from '@/components/layout/editorial-nav';
+import { CareerRolePicker } from '@/components/career/career-role-picker';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { EDUCATION_OPTIONS, getCareerBySlug } from '@/lib/data/careers-data';
+import { useCandidateState } from '@/lib/data/state-store';
+import { ROUTES } from '@/lib/routes';
 import { supabase } from '@/lib/supabase';
 
-export default function OnboardingWizardPage() {
+const FULL_NAME_REGEX = /^[a-zA-Z\s.'-]{2,50}$/;
+
+const WORK_STYLE_OPTIONS = [
+  'Hands-on Coding & System Building',
+  'Data Modeling, SQL & Analytics',
+  'Visual Design, Media & User Experience',
+  'Product Strategy, Growth & Operations',
+  'Security Auditing, Testing & Embedded Hardware',
+];
+
+export default function OnboardingPage() {
   const router = useRouter();
-  const { state, updateState, setTargetRole } = useCandidateState();
+  const { state, isHydrated, updateState, setTargetRole } = useCandidateState();
 
   const [step, setStep] = useState(1);
+  const [candidateName, setCandidateName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [nameSubmittedAttempt, setNameSubmittedAttempt] = useState(false);
 
-  // Form Fields
-  const [candidateName, setCandidateName] = useState(state.user.name || '');
-  const [education, setEducation] = useState('B.Tech / B.S. in Computer Science');
-  const [experienceLevel, setExperienceLevel] = useState('0-2 Years (Junior / Entry Level)');
-  const [currentSkills, setCurrentSkills] = useState('JavaScript, HTML/CSS, Git');
-  const [workType, setWorkType] = useState('REMOTE_OR_HYBRID');
-  const [selectedRoleSlug, setSelectedRoleSlug] = useState('full-stack-developer');
+  const [education, setEducation] = useState<string>(EDUCATION_OPTIONS[0]);
+  const [experienceLevel, setExperienceLevel] = useState('Student / Entry-Level');
+  const [workStyle, setWorkStyle] = useState(WORK_STYLE_OPTIONS[0]);
+  const [selectedRoleSlug, setSelectedRoleSlug] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (state.user.name && state.user.name !== 'Candidate' && !candidateName) {
+      setCandidateName(state.user.name);
+    }
+    try {
+      const savedProfile = localStorage.getItem('l2h_onboarding_profile');
+      if (savedProfile) {
+        const parsed = JSON.parse(savedProfile);
+        if (parsed.education && EDUCATION_OPTIONS.includes(parsed.education)) {
+          setEducation(parsed.education);
+        }
+        if (parsed.workStyle) setWorkStyle(parsed.workStyle);
+        if (parsed.experienceLevel) setExperienceLevel(parsed.experienceLevel);
+      }
+    } catch {
+      // Ignore storage read issues
+    }
+  }, [isHydrated, state.user.name]);
+
+  const trimmedName = useMemo(() => candidateName.trim(), [candidateName]);
+  const isNameValid = useMemo(() => FULL_NAME_REGEX.test(trimmedName), [trimmedName]);
+
+  // Neutral until user types or blurs/submits
+  const showNameError = (nameTouched || nameSubmittedAttempt) && !isNameValid;
+  const showNameSuccess = (nameTouched || trimmedName.length > 0) && isNameValid;
+
+  const selectedRole = selectedRoleSlug ? getCareerBySlug(selectedRoleSlug) : undefined;
 
   const handleNext = async () => {
-    if (step < 3) {
-      setStep(step + 1);
-    } else {
-      // Final Step: Target Career Selection!
-      setTargetRole(selectedRoleSlug);
+    if (step === 1) {
+      setNameSubmittedAttempt(true);
+      setNameTouched(true);
+      if (!isNameValid) return;
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          'l2h_onboarding_profile',
+          JSON.stringify({
+            candidateName: trimmedName,
+            education,
+            experienceLevel,
+            workStyle,
+          })
+        );
+      }
+      setStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(
+          'l2h_onboarding_profile',
+          JSON.stringify({
+            candidateName: trimmedName,
+            education,
+            experienceLevel,
+            workStyle,
+          })
+        );
+      }
+      setStep(3);
+      return;
+    }
+
+    if (!selectedRoleSlug || isSaving) return;
+    setIsSaving(true);
+
+    try {
+      await setTargetRole(selectedRoleSlug);
+
+      const roleTitle = selectedRole?.title || 'Target Role';
       updateState((prev) => ({
         ...prev,
         user: {
           ...prev.user,
-          name: candidateName.trim() || prev.user.name,
+          name: trimmedName || prev.user.name,
+          headline: `${roleTitle} Track`,
         },
-        stage: 'CAREER_SELECTED',
       }));
 
-      try {
+      if (typeof window !== 'undefined') {
         localStorage.setItem(
-          'l2h_onboarding_profile_v1',
+          'l2h_onboarding_profile',
           JSON.stringify({
-            candidateName: candidateName.trim(),
+            candidateName: trimmedName,
             education,
             experienceLevel,
-            selfReportedSkills: currentSkills,
-            workType,
-            selectedRoleSlug,
+            workStyle,
+            targetCareerSlug: selectedRoleSlug,
             completedAt: new Date().toISOString(),
           })
         );
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: roleData } = await supabase
-            .from('career_roles')
-            .select('id')
-            .eq('slug', selectedRoleSlug)
-            .maybeSingle();
+      }
 
-          await supabase.from('profiles').upsert({
-            id: user.id,
-            full_name: candidateName.trim() || user.user_metadata?.full_name || 'Candidate',
-            target_role_id: roleData?.id || null,
-            preferred_work_modes: workType === 'REMOTE_ONLY' ? ['REMOTE'] : ['REMOTE', 'HYBRID'],
-          }, { onConflict: 'id' });
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          await supabase
+            .from('profiles')
+            .update({
+              full_name: trimmedName || user.user_metadata?.full_name || 'Candidate',
+              target_career_slug: selectedRoleSlug,
+              headline: `${roleTitle} Track`,
+              onboarding_completed: true,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', user.id);
         }
       } catch (err) {
         console.error('Failed to sync onboarding target role to Supabase profile:', err);
       }
 
       router.push(ROUTES.app.assessments.baseline);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-ink flex flex-col justify-between p-4 sm:p-6 lg:p-8 bg-grid-subtle">
-      {/* Brand Header */}
-      <div className="max-w-3xl w-full mx-auto">
-        <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
-          <Link href={ROUTES.public.home} className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-brand-orange border-[1.5px] border-brand-ink flex items-center justify-center font-display text-white text-xl sm:text-2xl shadow-editorial shrink-0">
-              L2H
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-display text-xl sm:text-2xl tracking-tight leading-none text-brand-ink whitespace-nowrap">
-                LEARN-2-HIRE
-              </span>
-              <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/75 mt-0.5 truncate">
-                Onboarding &bull; Step {step} of 3
-              </span>
-            </div>
-          </Link>
+    <div className="min-h-screen flex flex-col">
+      <EditorialNav />
 
-          <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px] sm:text-xs shrink-0 whitespace-nowrap">
-            Profile Setup
-          </span>
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Progress Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <Badge variant="yellow" className="mb-2">
+              Onboarding &bull; Step {step} of 3
+            </Badge>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#1E293B]">
+              Personalize Your Career Journey
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {[1, 2, 3].map((num) => (
+              <div
+                key={num}
+                className={`h-2.5 w-12 rounded-full transition-all ${
+                  step >= num ? 'bg-[#4F46E5]' : 'bg-slate-200'
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
-        {/* Multi-Step Wizard Card */}
-        <div className="bg-brand-paper border-[1.5px] border-brand-ink p-4 sm:p-8 md:p-10 shadow-editorial space-y-6">
-          {/* STEP 1: Basic Identity & Education */}
+        <Card className="p-6 sm:p-8 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          {/* STEP 1: Identity & Education */}
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <span className="editorial-badge bg-brand-cream text-brand-ink text-[10px] mb-2">
-                  Step 1 &bull; Identity &amp; Education
-                </span>
-                <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-tight text-brand-ink">
+                <div className="flex items-center gap-2 text-[#4F46E5] font-bold text-xs uppercase tracking-wider mb-1">
+                  <User className="w-4 h-4" /> Step 1 &bull; Identity &amp; Education
+                </div>
+                <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
                   Tell Us About Yourself
-                </h1>
-                <p className="text-xs text-brand-ink/70 font-medium mt-1">
-                  We use your education and experience to calibrate eligibility engines and question banks.
+                </h2>
+                <p className="text-sm text-[#475569] mt-1">
+                  We tailor role recommendations, diagnostics, and practice tracks to your background.
                 </p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-5 max-w-2xl">
+                {/* Full Name with Strict Neutral / Valid / Invalid States */}
                 <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-brand-ink/70 mb-1">
+                  <label
+                    htmlFor="candidate-full-name"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#1E293B] mb-2"
+                  >
                     Your Full Name
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={candidateName}
-                    onChange={(e) => setCandidateName(e.target.value)}
-                    placeholder="Alex Mercer"
-                    className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      id="candidate-full-name"
+                      type="text"
+                      value={candidateName}
+                      onChange={(e) => {
+                        setCandidateName(e.target.value);
+                        if (!nameTouched) setNameTouched(true);
+                      }}
+                      onBlur={() => setNameTouched(true)}
+                      placeholder="e.g. Aarav Sharma"
+                      aria-invalid={showNameError}
+                      className={`w-full h-12 px-4 pr-11 rounded-xl border-2 text-sm font-semibold text-[#1E293B] bg-white focus:outline-none transition-colors ${
+                        showNameError
+                          ? 'border-[#DC2626] focus:border-[#DC2626]'
+                          : showNameSuccess
+                          ? 'border-[#16A34A] focus:border-[#16A34A]'
+                          : 'border-slate-300 focus:border-[#4F46E5]'
+                      }`}
+                    />
+                    {showNameSuccess && (
+                      <span
+                        aria-label="Valid full name"
+                        className="w-6 h-6 rounded-full bg-[#16A34A] text-white flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2"
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+                    )}
+                    {showNameError && (
+                      <span
+                        aria-label="Invalid full name"
+                        className="w-6 h-6 rounded-full bg-[#DC2626] text-white flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2"
+                      >
+                        <X className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  {showNameError && (
+                    <p className="text-xs font-semibold text-[#DC2626] mt-1.5" role="alert">
+                      Enter a valid full name using letters only (min 2 characters)
+                    </p>
+                  )}
                 </div>
 
+                {/* Exact 9-Item Education & Degree Status Dropdown */}
                 <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-brand-ink/70 mb-1">
+                  <label
+                    htmlFor="education-status"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#1E293B] mb-2"
+                  >
                     Education &amp; Degree Status
                   </label>
-                  <select
-                    value={education}
-                    onChange={(e) => setEducation(e.target.value)}
-                    className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
-                  >
-                    <option value="B.Tech / B.S. in Computer Science">B.Tech / B.S. in Computer Science</option>
-                    <option value="Information Technology / Electrical Engineering">Information Technology / Electrical</option>
-                    <option value="Master of Science (M.S. / M.Tech)">Master of Science (M.S. / M.Tech)</option>
-                    <option value="Self-Taught / Bootcamp Graduate">Self-Taught / Bootcamp Graduate</option>
-                    <option value="Non-STEM Degree">Non-STEM Degree</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-brand-ink/70 mb-1">
-                    Professional Experience Level
-                  </label>
-                  <select
-                    value={experienceLevel}
-                    onChange={(e) => setExperienceLevel(e.target.value)}
-                    className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
-                  >
-                    <option value="0-2 Years (Junior / Entry Level)">0-2 Years (Junior / Entry Level)</option>
-                    <option value="2-4 Years (Mid-Level Developer)">2-4 Years (Mid-Level Developer)</option>
-                    <option value="5+ Years (Senior / Architect)">5+ Years (Senior / Architect)</option>
-                    <option value="Fresher / College Senior">Fresher / College Senior</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: Current Skills & Preferences */}
-          {step === 2 && (
-            <div className="space-y-6">
-              <div>
-                <span className="editorial-badge bg-brand-cream text-brand-ink text-[10px] mb-2">
-                  Step 2 &bull; Skills &amp; Work Style
-                </span>
-                <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-tight text-brand-ink">
-                  Current Skills &amp; Interests
-                </h1>
-                <p className="text-xs text-brand-ink/70 font-medium mt-1">
-                  List your known frameworks and preferred work format.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-brand-ink/70 mb-1">
-                    Current Skills (Comma Separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={currentSkills}
-                    onChange={(e) => setCurrentSkills(e.target.value)}
-                    placeholder="JavaScript, React, SQL, Git"
-                    className="w-full p-3 bg-brand-cream border border-brand-ink text-xs font-semibold text-brand-ink focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-brand-ink/70 mb-1">
-                    Preferred Work Type
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {[
-                      { id: 'REMOTE_OR_HYBRID', label: 'Remote / Hybrid' },
-                      { id: 'ON_SITE', label: 'On-Site Office' },
-                      { id: 'OPEN_TO_ANY', label: 'Any Format' },
-                    ].map((w) => (
-                      <button
-                        key={w.id}
-                        type="button"
-                        onClick={() => setWorkType(w.id)}
-                        className={`p-3 text-xs font-bold uppercase border transition-all text-center flex items-center justify-center ${
-                          workType === w.id
-                            ? 'bg-brand-ink text-white border-brand-ink'
-                            : 'bg-brand-cream text-brand-ink border-brand-ink/30 hover:bg-brand-paper'
-                        }`}
-                      >
-                        {w.label}
-                      </button>
-                    ))}
+                  <div className="relative">
+                    <GraduationCap className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      id="education-status"
+                      value={education}
+                      onChange={(e) => setEducation(e.target.value)}
+                      className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-300 bg-white text-sm font-medium text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
+                    >
+                      {EDUCATION_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 3: CHOOSE YOUR TARGET CAREER (MOST CRITICAL STEP) */}
-          {step === 3 && (
+          {/* STEP 2: Current Experience & Work Style */}
+          {step === 2 && (
             <div className="space-y-6">
               <div>
-                <span className="editorial-badge bg-brand-orange text-white text-[10px] mb-2">
-                  Step 3 &bull; Target Career Blueprint (Crucial)
-                </span>
-                <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-tight text-brand-ink">
-                  Choose Your Target Career
-                </h1>
-                <p className="text-xs text-brand-ink/70 font-medium mt-1">
-                  Select your exact target occupation. Your selection will instantly configure your role-specific baseline diagnostic test.
+                <div className="flex items-center gap-2 text-[#4F46E5] font-bold text-xs uppercase tracking-wider mb-1">
+                  <ShieldCheck className="w-4 h-4" /> Step 2 &bull; Experience &amp; Work Style
+                </div>
+                <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
+                  Where Are You Starting From?
+                </h2>
+                <p className="text-sm text-[#475569] mt-1">
+                  This helps highlight best-fit roles before your baseline diagnostic.
                 </p>
               </div>
 
-              {/* Roles Selection Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto p-1">
-                {CAREER_ROLES_CATALOG.map((r) => {
-                  const isSelected = selectedRoleSlug === r.slug;
-
-                  return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                    Current Experience Stage
+                  </label>
+                  {[
+                    'Student / Entry-Level',
+                    '0–2 Years Early Career',
+                    '2+ Years Switching Track',
+                    'Self-Taught / Returning to Work',
+                  ].map((lvl) => (
                     <button
-                      key={r.slug}
+                      key={lvl}
                       type="button"
-                      onClick={() => setSelectedRoleSlug(r.slug)}
-                      className={`p-4 text-left border-[1.5px] transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'bg-brand-orange text-white border-brand-ink shadow-editorial-sm -translate-y-0.5'
-                          : 'bg-brand-cream text-brand-ink border-brand-ink/40 hover:bg-brand-paper'
+                      onClick={() => setExperienceLevel(lvl)}
+                      className={`w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all flex items-center justify-between ${
+                        experienceLevel === lvl
+                          ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#1E293B]'
+                          : 'border-slate-200 bg-white text-[#475569] hover:border-[#4F46E5]/40'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className={`text-[10px] font-bold uppercase ${isSelected ? 'text-white/80' : 'text-brand-ink/60'}`}>
-                            {r.track}
-                          </span>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
-                        </div>
-                        <h4 className="font-display text-lg font-bold uppercase leading-tight">
-                          {r.title}
-                        </h4>
-                      </div>
-                      <div className={`text-[10px] font-semibold mt-2 ${isSelected ? 'text-white/80' : 'text-brand-ink/70'}`}>
-                        Avg Benchmark: {r.averageSalary}
-                      </div>
+                      <span>{lvl}</span>
+                      {experienceLevel === lvl && <Check className="w-4 h-4 text-[#4F46E5]" />}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                    Preferred Work Focus
+                  </label>
+                  {WORK_STYLE_OPTIONS.map((style) => (
+                    <button
+                      key={style}
+                      type="button"
+                      onClick={() => setWorkStyle(style)}
+                      className={`w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all flex items-center justify-between ${
+                        workStyle === style
+                          ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#1E293B]'
+                          : 'border-slate-200 bg-white text-[#475569] hover:border-[#4F46E5]/40'
+                      }`}
+                    >
+                      <span>{style}</span>
+                      {workStyle === style && <Check className="w-4 h-4 text-[#4F46E5]" />}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
 
-          {/* Navigation Controls */}
-          <div className="pt-6 border-t border-brand-ink/20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* STEP 3: Choose Career Goal */}
+          {step === 3 && (
+            <div className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-[#4F46E5] font-bold text-xs uppercase tracking-wider mb-1">
+                    <Target className="w-4 h-4" /> Step 3 &bull; Career Goal Selection
+                  </div>
+                  <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
+                    Choose Your Target Role
+                  </h2>
+                  <p className="text-sm text-[#475569] mt-1">
+                    Select one career path to synchronize diagnostics, learning modules, coding practice, ATS resume checks, and jobs.
+                  </p>
+                </div>
+
+                {selectedRole && (
+                  <div className="px-4 py-2 rounded-xl bg-[#EEF2FF] border border-[#4F46E5] text-xs font-bold text-[#1E293B] shrink-0">
+                    Selected: <span className="text-[#4F46E5]">{selectedRole.title}</span>
+                  </div>
+                )}
+              </div>
+
+              <CareerRolePicker
+                selectedSlug={selectedRoleSlug}
+                onSelect={setSelectedRoleSlug}
+                education={education}
+              />
+            </div>
+          )}
+
+          {/* Navigation Footer */}
+          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
             {step > 1 ? (
               <Button
+                type="button"
                 variant="outline"
-                size="md"
                 onClick={() => setStep(step - 1)}
-                className="w-full sm:w-auto justify-center"
+                className="rounded-xl"
               >
-                <ArrowLeft className="w-4 h-4 mr-1.5 inline shrink-0" /> Previous Step
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                Previous Step
               </Button>
             ) : (
-              <div className="hidden sm:block" />
+              <div />
             )}
 
             <Button
-              variant="primary"
-              size="md"
+              type="button"
               onClick={handleNext}
-              className="w-full sm:w-auto justify-center text-center"
+              disabled={(step === 1 && showNameError) || (step === 3 && (!selectedRoleSlug || isSaving))}
+              className={`rounded-xl px-6 font-bold ${
+                (step === 1 && showNameError) || (step === 3 && !selectedRoleSlug)
+                  ? 'opacity-50 cursor-not-allowed bg-[#4F46E5] text-white'
+                  : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'
+              }`}
             >
               {step === 3 ? (
-                <span className="text-xs sm:text-sm font-bold">Lock Target Role &amp; Start Diagnostic &rarr;</span>
+                <span>
+                  {isSaving ? 'Saving Career Goal...' : 'Save Career Goal →'}
+                </span>
               ) : (
-                <span>Next Step <ArrowRight className="w-4 h-4 ml-1.5 inline shrink-0" /></span>
+                <span className="inline-flex items-center gap-1.5">
+                  Next Step <ArrowRight className="w-4 h-4" />
+                </span>
               )}
             </Button>
           </div>
-        </div>
-      </div>
-
-      <footer className="text-center text-[11px] text-brand-ink/60 font-semibold py-4">
-        Automatic progression into Baseline Diagnostic on target role confirmation.
-      </footer>
+        </Card>
+      </main>
     </div>
   );
 }

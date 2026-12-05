@@ -510,11 +510,11 @@ export default function ValidationLabPage() {
     },
     {
       num: 12,
-      title: 'Projects & Milestone Proof',
-      subsystem: 'Projects & Portfolio Engine',
-      route: ROUTES.app.projects.home,
-      desc: 'Structured role-specific milestone projects requiring real repository URLs, architecture notes, and live demos.',
-      evidence: 'Rubric-evaluated project proofs converted directly into verified competency ledger entries.',
+      title: 'Practice I/O & Learning Completion Sync',
+      subsystem: 'Practice Arena & Learning Sync',
+      route: ROUTES.app.practice.home,
+      desc: 'Automated 5/5 test case I/O evaluation updating linked Learning Hub topics and readiness.',
+      evidence: 'Verified I/O pass records converted directly into skill evidence ledger entries.',
     },
     {
       num: 13,

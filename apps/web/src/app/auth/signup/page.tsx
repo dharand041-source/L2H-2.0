@@ -8,12 +8,20 @@ import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { GoogleOAuthButton } from '@/components/auth/google-oauth-button';
 import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
+import { isValidCareerSlug, savePendingRoleSlug } from '@/lib/data/state-store';
 
 function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams?.get('error');
   const urlMessage = searchParams?.get('message');
+  const roleParam = searchParams?.get('role');
+
+  React.useEffect(() => {
+    if (isValidCareerSlug(roleParam)) {
+      savePendingRoleSlug(roleParam);
+    }
+  }, [roleParam]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,7 +40,7 @@ function SignUpForm() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (isMounted && user) {
-          router.replace(ROUTES.app.dashboard);
+          router.replace(ROUTES.public.home);
         }
       } catch {}
     }
@@ -80,14 +88,19 @@ function SignUpForm() {
     setIsEmailSubmitting(true);
 
     try {
+      const onboardingDest = isValidCareerSlug(roleParam)
+        ? `${ROUTES.onboarding}?role=${encodeURIComponent(roleParam)}`
+        : ROUTES.onboarding;
+
       const { data, error: authError } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,
         options: {
           data: {
             full_name: trimmedName,
+            ...(isValidCareerSlug(roleParam) ? { target_career_slug: roleParam } : {}),
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback?mode=signup&next=/onboarding`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?mode=signup&next=${encodeURIComponent(onboardingDest)}`,
         },
       });
 
@@ -98,7 +111,7 @@ function SignUpForm() {
       }
 
       if (data.session) {
-        router.push(ROUTES.onboarding);
+        router.push(onboardingDest);
       } else if (data.user && !data.session) {
         setMessage('Registration successful! Please check your email to confirm your account before logging in.');
         setIsEmailSubmitting(false);

@@ -23,8 +23,7 @@ import {
   Award,
   ChevronDown,
   ChevronUp,
-  RefreshCw,
-  FolderGit2
+  RefreshCw
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
@@ -315,7 +314,7 @@ export default function LearningRoadmapPage() {
             )}
             {roadmap.userMode === 'PROFESSIONAL' && (
               <span className="text-brand-ink">
-                🏆 <strong>Professional Pathway:</strong> Core skills mastered. Focused on advanced scalability, capstone synthesis, and interview defense.
+                🏆 <strong>Professional Pathway:</strong> Core skills mastered. Focused on advanced scalability, Practice Arena I/O verification, and interview defense.
               </span>
             )}
           </span>
@@ -740,15 +739,15 @@ export default function LearningRoadmapPage() {
                                 )}
 
                                 {node.projectUrl && (
-                                  <Link href={node.projectUrl} className="w-full block">
+                                  <Link href={`${ROUTES.app.practice.home}?skill=${encodeURIComponent(node.skillName)}`} className="w-full block">
                                     <Button
                                       variant="outline"
                                       size="sm"
                                       fullWidth
-                                      className="text-xs border-brand-orange text-brand-orange font-bold hover:bg-brand-orange/10"
+                                      className="text-xs border-[#4F46E5] text-[#4F46E5] font-bold hover:bg-[#EEF2FF]"
                                       disabled={isLocked}
                                     >
-                                      <FolderGit2 className="mr-1 w-3.5 h-3.5 inline" /> Build Capstone
+                                      <Code2 className="mr-1 w-3.5 h-3.5 inline" /> Verify in Practice Arena
                                     </Button>
                                   </Link>
                                 )}

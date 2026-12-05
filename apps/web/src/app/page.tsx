@@ -159,22 +159,22 @@ export default function HomePage() {
         passRate: '12 / 12 Test Cases Passed',
         efficiencyScore: '42ms Execution (Top 10%)'
       },
-      nextAction: 'Transition into verified milestone-based portfolio project.'
+      nextAction: 'Unlock ATS Resume Enhancement & 75+ readiness gate.'
     },
     {
       step: '06',
-      title: 'BUILD & PROVE',
-      tag: 'Verified Skill Proof',
+      title: 'ENHANCE CV & INTERVIEW',
+      tag: 'ATS Gate & AI Prep',
       accentColor: 'border-t-brand-orange',
       bgTag: 'bg-brand-orange text-white',
-      lead: 'Develop real-world software with GitHub commits, live URL deployment, and rubric scoring.',
+      lead: 'Pass the 75+ ATS Resume compatibility gate and practice resume-tailored AI interviews.',
       exampleData: {
-        projectTitle: 'Distributed Event Booking Service',
-        verifiedArtifacts: 'GitHub Repository + Vercel Deployment',
-        rubricEvaluation: '94 / 100 (Architecture, Security, Test Coverage)',
-        skillEvidenceCreated: 'Node.js Level upgraded from L1 to L3 · Verified Proof'
+        projectTitle: 'ATS Resume Verified: 86 / 100',
+        verifiedArtifacts: 'Role Keywords + Quantified Bullet Impact + STAR Prep',
+        rubricEvaluation: 'Interview Readiness: 89 / 100',
+        skillEvidenceCreated: 'Node.js Level upgraded from L1 to L3 · Practice I/O Verified'
       },
-      nextAction: 'Simulate high-stakes enterprise interview rounds.'
+      nextAction: 'Unlock Wellfound-style matched jobs & direct apply.'
     },
     {
       step: '07',
@@ -501,20 +501,20 @@ export default function HomePage() {
                   {activeLoopIndex === 5 && (
                     <div className="space-y-3">
                       <div className="text-sm font-semibold">
-                        Milestone Deliverable: <span className="font-bold text-brand-orange">{loopStages[5].exampleData.projectTitle}</span>
+                        ATS &amp; Interview Check: <span className="font-bold text-brand-orange">{loopStages[5].exampleData.projectTitle}</span>
                       </div>
                       <div className="p-3 bg-brand-cream border border-brand-ink/30 text-xs space-y-1.5">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-brand-orange" />
-                          <span>GitHub Artifact Validated (PR #4 Merged)</span>
+                          <span>ATS Compatibility Verified (Score ≥ 75 Gate Passed)</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-brand-orange" />
-                          <span>Vercel Edge Deployment Verified</span>
+                          <span>Quantified Impact Bullets &amp; Role Keywords Matched</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-brand-orange" />
-                          <span>Rubric Score: 94% (Skill Evidence Logged to Database)</span>
+                          <span>Adaptive AI Interview Readiness Score: 89%</span>
                         </div>
                       </div>
                     </div>
@@ -780,16 +780,16 @@ export default function HomePage() {
               {[
                 {
                   title: 'Practice Arena',
-                  desc: 'Browser Web Worker JS coding & read-only SQL queries.',
+                  desc: 'Programiz-style editor with automated 5/5 I/O test checks.',
                   href: isAuthenticated ? ROUTES.app.practice.home : ROUTES.auth.login,
                   icon: Terminal,
                   bg: 'bg-[#FDE68A]/75',
                 },
                 {
-                  title: 'Projects & Skill Proof',
-                  desc: 'Build milestone deliverables & verifiable skill records.',
-                  href: isAuthenticated ? ROUTES.app.projects.home : ROUTES.auth.login,
-                  icon: FolderGit2,
+                  title: 'Skill Gap Analysis',
+                  desc: 'Calibrated readiness score from assessments & practice I/O.',
+                  href: isAuthenticated ? ROUTES.app.skills.analysis : ROUTES.auth.login,
+                  icon: BarChart3,
                   bg: 'bg-[#A7F3D0]/75',
                 },
                 {

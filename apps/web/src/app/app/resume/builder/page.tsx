@@ -178,24 +178,11 @@ export default function ResumeBuilderPage() {
 
         <div className="space-y-3">
           <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-            Submitted Project Deliverables ({submissions.length})
+            Verified Practice &amp; Skill Summary
           </span>
-          {submissions.length === 0 ? (
-            <p className="text-xs text-brand-ink/70 bg-brand-cream border border-brand-ink/20 p-4">
-              No project deliverables submitted yet. Submit a project in the Projects Hub to include verified portfolio entries here.
-            </p>
-          ) : (
-            submissions.map((sub) => (
-              <div key={sub.id} className="p-4 bg-brand-cream border border-brand-ink/30 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-xl font-bold uppercase text-brand-ink">{sub.projectTitle}</h3>
-                  <Badge variant="yellow">{sub.status.replace(/_/g, ' ')}</Badge>
-                </div>
-                <p className="text-xs text-brand-ink/80">{sub.notes}</p>
-                <div className="text-[11px] font-mono text-brand-ink/70">{sub.githubUrl}</div>
-              </div>
-            ))
-          )}
+          <p className="text-xs text-brand-ink/70 bg-brand-cream border border-brand-ink/20 p-4 rounded-2xl">
+            Passed challenges from Practice Arena &amp; calibrated skills from Assessments are automatically weighted inside your ATS Resume score.
+          </p>
         </div>
       </div>
     </div>

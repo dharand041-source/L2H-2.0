@@ -93,6 +93,13 @@ function evaluateWhere(row: Record<string, string | number>, whereClause: string
 }
 
 export function executeSqlQuery(query: string): SqlExecutionResult {
+  return executeSqlWithDataset(query, SQL_SANDBOX_TABLES as unknown as Record<string, Array<Record<string, string | number>>>);
+}
+
+export function executeSqlWithDataset(
+  query: string,
+  tables: Record<string, Array<Record<string, string | number>>> = SQL_SANDBOX_TABLES as unknown as Record<string, Array<Record<string, string | number>>>
+): SqlExecutionResult {
   const t0 = Date.now();
   const normalized = query.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
 
@@ -113,11 +120,11 @@ export function executeSqlQuery(query: string): SqlExecutionResult {
 
   try {
     const selectMatch = normalized.match(
-      /^SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+(?:AS\s+)?([a-zA-Z0-9_]+))?(?:\s+(?:INNER\s+)?JOIN\s+([a-zA-Z0-9_]+)(?:\s+(?:AS\s+)?([a-zA-Z0-9_]+))?\s+ON\s+([a-zA-Z0-9_.]+)\s*=\s*([a-zA-Z0-9_.]+))?(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i
+      /^SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+(?:AS\s+)?([a-zA-Z0-9_]+))?(?:\s+(?:INNER\s+)?JOIN\s+([a-zA-Z0-9_]+)(?:\s+(?:AS\s+)?([a-zA-Z0-9_]+))?\s+ON\s+([a-zA-Z0-9_.]+)\s*=\s*([a-zA-Z0-9_.]+))?(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(.+?))?(?:\s+HAVING\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i
     );
 
     if (!selectMatch) {
-      throw new Error('Could not parse SQL SELECT syntax. Supported clauses: SELECT, FROM, JOIN ... ON, WHERE, GROUP BY, ORDER BY, LIMIT.');
+      throw new Error('Could not parse SQL SELECT syntax. Supported clauses: SELECT, FROM, JOIN ... ON, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.');
     }
 
     const [
@@ -132,14 +139,15 @@ export function executeSqlQuery(query: string): SqlExecutionResult {
       joinRight,
       whereClause,
       groupByClause,
+      havingClause,
       orderByClause,
       limitRaw,
     ] = selectMatch;
 
-    const baseTableName = baseTableRaw.toLowerCase() as keyof SqlDataset;
-    const baseTable = SQL_SANDBOX_TABLES[baseTableName];
+    const baseTableName = baseTableRaw.toLowerCase();
+    const baseTable = tables[baseTableName];
     if (!baseTable) {
-      throw new Error(`Unknown table "${baseTableRaw}". Available tables: candidates, applications.`);
+      throw new Error(`Unknown table "${baseTableRaw}". Available tables: ${Object.keys(tables).join(', ')}.`);
     }
 
     let workingRows: Array<Record<string, string | number>> = baseTable.map((r) => {
@@ -152,7 +160,7 @@ export function executeSqlQuery(query: string): SqlExecutionResult {
     });
 
     if (joinTableRaw) {
-      const joinTable = SQL_SANDBOX_TABLES[joinTableRaw.toLowerCase() as keyof SqlDataset];
+      const joinTable = tables[joinTableRaw.toLowerCase()];
       if (!joinTable) {
         throw new Error(`Unknown JOIN table "${joinTableRaw}".`);
       }
@@ -222,6 +230,23 @@ export function executeSqlQuery(query: string): SqlExecutionResult {
         }
         resultRows.push(out);
       }
+      resultRows = resultRows.filter((row) => {
+        if (!havingClause) return true;
+        const hMatch = havingClause.trim().match(/^(COUNT\([^)]+\)|AVG\([^)]+\)|SUM\([^)]+\)|[a-zA-Z0-9_]+)\s*(>=|<=|>|<|=|!=)\s*(\d+(?:\.\d+)?)$/i);
+        if (!hMatch) return true;
+        const [, lhsRaw, op, numStr] = hMatch;
+        const target = Number(numStr);
+        const valKey = Object.keys(row).find((k) => k.toLowerCase() === lhsRaw.toLowerCase()) || Object.keys(row).find((k) => k.toLowerCase().includes('count') && lhsRaw.toLowerCase().startsWith('count'));
+        const cell = valKey ? Number(row[valKey]) : NaN;
+        if (Number.isNaN(cell)) return true;
+        if (op === '>=') return cell >= target;
+        if (op === '<=') return cell <= target;
+        if (op === '>') return cell > target;
+        if (op === '<') return cell < target;
+        if (op === '=') return cell === target;
+        if (op === '!=') return cell !== target;
+        return true;
+      });
       resultCols = Object.keys(resultRows[0] || {});
     } else {
       if (selectItems.length === 1 && selectItems[0] === '*') {

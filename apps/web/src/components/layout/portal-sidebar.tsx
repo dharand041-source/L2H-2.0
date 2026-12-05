@@ -96,12 +96,6 @@ export const PortalSidebar: React.FC = () => {
       isActive: pathname?.startsWith(ROUTES.app.practice.home),
     },
     {
-      label: 'Projects & Proof',
-      href: ROUTES.app.projects.home,
-      icon: <FolderGit2 className="h-full w-full" />,
-      isActive: pathname?.startsWith(ROUTES.app.projects.home),
-    },
-    {
       label: 'Interview Simulator',
       href: ROUTES.app.interview.home,
       icon: <Mic className="h-full w-full" />,

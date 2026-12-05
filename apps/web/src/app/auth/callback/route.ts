@@ -190,9 +190,19 @@ export async function GET(request: Request) {
             return redirectWithCookies(createRedirectUrl(origin, next));
           }
 
-          const shouldOnboard = !existingProfile || (mode === 'signup' && !existingProfile?.target_role_id);
+          const hasTargetRole = Boolean(
+            existingProfile?.target_role_id || user.user_metadata?.target_career_slug
+          );
+          const pendingRole = cookieStore.get('l2h_pending_role')?.value || null;
+          const shouldOnboard = !existingProfile || (mode === 'signup' && !hasTargetRole);
           const defaultDest = shouldOnboard ? '/onboarding' : '/';
-          return redirectWithCookies(createRedirectUrl(origin, defaultDest));
+          return redirectWithCookies(
+            createRedirectUrl(
+              origin,
+              defaultDest,
+              shouldOnboard && pendingRole ? { role: pendingRole } : undefined
+            )
+          );
         } catch (profileErr) {
           console.error('Profile verification or creation error:', profileErr);
           return redirectWithCookies(createRedirectUrl(origin, '/'));

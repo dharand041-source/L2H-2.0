@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Scale, ArrowLeft } from 'lucide-react';
 import { CAREER_ROLES_CATALOG, getCareerBySlug } from '@/lib/data/careers-data';
@@ -11,12 +11,23 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export default function CompareCareersPage() {
-  const { state, setTargetRole } = useCandidateState();
+  const { state, isHydrated, setTargetRole } = useCandidateState();
   const [leftSlug, setLeftSlug] = useState(state.targetCareerSlug || 'full-stack-developer');
   const [rightSlug, setRightSlug] = useState(
     CAREER_ROLES_CATALOG.find((r) => r.slug !== (state.targetCareerSlug || 'full-stack-developer'))?.slug ||
       'data-scientist'
   );
+  const [hasEditedLeft, setHasEditedLeft] = useState(false);
+
+  // Sync Role A selector with hydrated/active user targetCareerSlug when not manually overridden
+  useEffect(() => {
+    if (!isHydrated || hasEditedLeft || !state.targetCareerSlug) return;
+    setLeftSlug(state.targetCareerSlug);
+    if (rightSlug === state.targetCareerSlug) {
+      const alt = CAREER_ROLES_CATALOG.find((r) => r.slug !== state.targetCareerSlug)?.slug || 'data-scientist';
+      setRightSlug(alt);
+    }
+  }, [isHydrated, state.targetCareerSlug, hasEditedLeft, rightSlug]);
 
   const leftRole = getCareerBySlug(leftSlug);
   const rightRole = getCareerBySlug(rightSlug);
@@ -43,7 +54,15 @@ export default function CompareCareersPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {[
-          { role: leftRole, slug: leftSlug, onChange: setLeftSlug, label: 'Role A' },
+          {
+            role: leftRole,
+            slug: leftSlug,
+            onChange: (val: string) => {
+              setHasEditedLeft(true);
+              setLeftSlug(val);
+            },
+            label: 'Role A',
+          },
           { role: rightRole, slug: rightSlug, onChange: setRightSlug, label: 'Role B' },
         ].map(({ role, slug, onChange, label }) => (
           <Card key={label} accentBorder={label === 'Role A' ? 'orange' : 'yellow'} className="space-y-5">

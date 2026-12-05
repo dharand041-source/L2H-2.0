@@ -68,9 +68,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   // If no auth cookie exists on a protected path, redirect immediately to login
+  const fullRequestedPath = request.nextUrl.search ? `${pathname}${request.nextUrl.search}` : pathname;
   if (!hasAuthCookie) {
     if (isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
     return supabaseResponse;
   }
@@ -78,7 +79,7 @@ export async function updateSession(request: NextRequest) {
   // If Supabase is not configured, avoid calling an invalid/placeholder endpoint
   if (!isValidSupabaseConfig()) {
     if (isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
     return supabaseResponse;
   }
@@ -109,16 +110,16 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user && isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
 
     if (user && isAuthPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
     }
   } catch (err) {
     console.error('Supabase middleware auth error:', err);
     if (isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
   }
 

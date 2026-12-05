@@ -49,7 +49,6 @@ export const PortalMobileNav: React.FC = () => {
     { label: 'Career Goals', href: ROUTES.app.career.goals, icon: Target },
     { label: 'Skill Analysis', href: ROUTES.app.skills.analysis, icon: TrendingUp },
     { label: 'Assessments', href: ROUTES.app.assessments.home, icon: CheckSquare },
-    { label: 'Real-World Projects', href: ROUTES.app.projects.home, icon: FolderGit2 },
     { label: 'Interview Simulator', href: ROUTES.app.interview.home, icon: Mic },
     { label: 'Resume & ATS', href: ROUTES.app.resume.home, icon: FileText },
     { label: 'Application Tracker', href: ROUTES.app.applications.home, icon: Briefcase },

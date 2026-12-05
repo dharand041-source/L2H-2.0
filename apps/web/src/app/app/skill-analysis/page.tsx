@@ -281,18 +281,18 @@ export default function SkillAnalysisPage() {
                     </div>
 
                     <div className="bg-brand-paper border border-brand-ink/30 p-3 space-y-1">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange block">03 BUILD</span>
-                      <h4 className="text-xs font-bold text-brand-ink">Capstone Milestone</h4>
+                      <span className="text-[10px] font-mono font-bold text-brand-orange block">03 VERIFY I/O</span>
+                      <h4 className="text-xs font-bold text-brand-ink">5/5 Hidden Checks</h4>
                       <p className="text-[11px] text-brand-ink/70 leading-relaxed">
-                        Implement real production features in your active portfolio project.
+                        Pass all sample and hidden I/O tests inside the Practice Arena.
                       </p>
                     </div>
 
                     <div className="bg-brand-paper border border-brand-ink/30 p-3 space-y-1">
-                      <span className="text-[10px] font-mono font-bold text-brand-orange block">04 PROVE</span>
-                      <h4 className="text-xs font-bold text-brand-ink">Auditable Evidence</h4>
+                      <span className="text-[10px] font-mono font-bold text-brand-orange block">04 APPLY</span>
+                      <h4 className="text-xs font-bold text-brand-ink">ATS &amp; Interview Ready</h4>
                       <p className="text-[11px] text-brand-ink/70 leading-relaxed">
-                        GitHub commit and live deployment verification linked to passport.
+                        Sync verified skills directly into your ATS Resume &amp; Interview Simulator.
                       </p>
                     </div>
 

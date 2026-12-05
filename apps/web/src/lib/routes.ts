@@ -92,23 +92,12 @@ export const ROUTES = {
       history: '/app/practice/history',
     },
 
-    // Real-World Projects & Milestones
-    projects: {
-      home: '/app/projects',
-      recommended: '/app/projects/recommended',
-      myProjects: '/app/projects/my-projects',
-      detail: (id: string) => `/app/projects/${id}`,
-      workspace: (id: string) => `/app/projects/${id}/workspace`,
-      submit: (id: string) => `/app/projects/${id}/submit`,
-      evaluation: (id: string) => `/app/projects/${id}/evaluation`,
-    },
-
-    // Verifiable Skill Proof
+    // Real-World Practice & Problem Solving replaces removed Projects module
+    // Skill Proof (Skills, Evidence, Certificates, Achievements)
     skillProof: {
       home: '/app/skill-proof',
       skills: '/app/skill-proof/skills',
       evidence: '/app/skill-proof/evidence',
-      projects: '/app/skill-proof/projects',
       certificates: '/app/skill-proof/certificates',
       achievements: '/app/skill-proof/achievements',
       public: '/app/skill-proof/public',

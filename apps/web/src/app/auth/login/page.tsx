@@ -8,6 +8,7 @@ import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { GoogleOAuthButton } from '@/components/auth/google-oauth-button';
 import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
+import { isValidCareerSlug, savePendingRoleSlug } from '@/lib/data/state-store';
 
 function LoginForm() {
   const router = useRouter();
@@ -15,6 +16,13 @@ function LoginForm() {
   const urlError = searchParams.get('error');
   const urlMessage = searchParams.get('message');
   const next = searchParams.get('next');
+  const roleParam = searchParams.get('role');
+
+  React.useEffect(() => {
+    if (isValidCareerSlug(roleParam)) {
+      savePendingRoleSlug(roleParam);
+    }
+  }, [roleParam]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
