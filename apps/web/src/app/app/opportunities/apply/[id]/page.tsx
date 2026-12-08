@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { VERIFIED_OPPORTUNITIES, OpportunityItem } from '@/lib/opportunities';
 import { OPPORTUNITIES_CATALOG } from '@/lib/data/opportunities-data';
+import { useAllOpportunities } from '@/lib/opportunities/opportunity-utils';
 import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
@@ -39,10 +40,12 @@ export default function DirectApplyRoutePage() {
   const router = useRouter();
   const id = params?.id as string;
   const { state, applyToOpportunity, confirmSubmission } = useCandidateState();
+  const { findById } = useAllOpportunities();
   const [returnStatusResponse, setReturnStatusResponse] = useState<'IDLE' | 'NOT_YET' | 'NOT_SURE'>('IDLE');
 
-  // Find job from verified catalog or opportunities catalog
+  // Find job from merged catalog (including employer-posted jobs) or verified catalog
   const job: any =
+    findById(id) ||
     VERIFIED_OPPORTUNITIES.find((o) => o.id === id) ||
     OPPORTUNITIES_CATALOG.find((o) => o.id === id) ||
     VERIFIED_OPPORTUNITIES[0];

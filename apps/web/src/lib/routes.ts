@@ -142,6 +142,15 @@ export const ROUTES = {
       detail: (id: string) => `/app/opportunities/${id}`,
     },
 
+    // Company Profiles & Verified Employer Portal
+    companies: {
+      home: '/app/companies',
+      detail: (slug: string) => `/app/companies/${slug}`,
+    },
+    employer: {
+      home: '/app/employer',
+    },
+
     // Application Tracker
     applications: {
       home: '/app/applications',

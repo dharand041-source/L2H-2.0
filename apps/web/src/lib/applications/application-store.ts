@@ -154,6 +154,19 @@ export class ApplicationStore {
   }
 
   /**
+   * Removes an opportunity from saved records only if its status is still SAVED
+   */
+  public static removeSavedApplication(opportunityId: string): void {
+    const list = this.getApplications();
+    const filtered = list.filter(
+      (a) => !(a.opportunityId === opportunityId && a.status === 'SAVED')
+    );
+    if (filtered.length !== list.length) {
+      this.saveList(filtered);
+    }
+  }
+
+  /**
    * Phase: APPLICATION_STARTED
    * Triggered when user clicks "CONTINUE TO OFFICIAL APPLICATION".
    * STRICT PRINCIPLE: Does NOT mark APPLIED. Records APPLICATION_STARTED only.

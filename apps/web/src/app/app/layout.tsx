@@ -3,7 +3,6 @@
 import React from 'react';
 import { EditorialNav } from '@/components/layout/editorial-nav';
 
-import { useRouter, usePathname } from 'next/navigation';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
 
@@ -26,14 +25,15 @@ export default function PortalLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
+    const currentPath =
+      typeof window !== 'undefined' ? window.location.pathname : ROUTES.app.dashboard;
+
     if (!isSupabaseConfigured()) {
       setIsAuthenticated(false);
-      const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(pathname || ROUTES.app.dashboard)}`;
+      const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`;
       window.location.href = redirectUrl;
       return;
     }
@@ -47,7 +47,7 @@ export default function PortalLayout({
 
         if (error || !user) {
           setIsAuthenticated(false);
-          const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(pathname || ROUTES.app.dashboard)}`;
+          const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`;
           window.location.href = redirectUrl;
         } else {
           setIsAuthenticated(true);
@@ -75,7 +75,7 @@ export default function PortalLayout({
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, [pathname, router]);
+  }, []);
 
   // Loading state prevents auth flash
   if (isAuthenticated === null) {

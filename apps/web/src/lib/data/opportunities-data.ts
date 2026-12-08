@@ -1,3 +1,10 @@
+export interface ScreeningQuestion {
+  id: string;
+  prompt: string;
+  type: 'SHORT' | 'SINGLE';
+  options?: string[];
+}
+
 export interface OpportunityItem {
   id: string;
   externalId: string;
@@ -6,17 +13,27 @@ export interface OpportunityItem {
   applyUrl: string;
   companyName: string;
   companyLogoText: string;
+  companySlug?: string;
   title: string;
   roleSlug: string;
   description: string;
   location: string;
   isRemote: boolean;
+  workMode?: 'Remote' | 'Hybrid' | 'Onsite';
   employmentType: 'FULL_TIME' | 'INTERNSHIP' | 'STARTUP' | 'REMOTE';
   experienceLevelRequired: string;
   salary: string;
   requiredSkills: string[];
   postedAt: string;
   lastVerifiedAt: string;
+  verificationTier?: 'Verified Employer' | 'Official ATS' | 'Verified Feed';
+  expiresAtLabel?: string;
+  durationMonths?: number;
+  ppoAvailable?: boolean;
+  isPaid?: boolean;
+  isFresherEligible?: boolean;
+  minExperienceYears?: number;
+  screeningQuestions?: ScreeningQuestion[];
 }
 
 export const OPPORTUNITIES_CATALOG: OpportunityItem[] = [
@@ -951,26 +968,41 @@ export function getOpportunitiesByRole(
  */
 export function calculateExplainableMatch(
   opportunity: OpportunityItem,
-  userSkills: Array<{ name: string; currentLevel: string }>,
-  activeCareerSlug: string
+  userSkills: Array<{ name: string; currentLevel: string; evidenceCount?: number }>,
+  activeCareerSlug: string,
+  userContext?: {
+    yearsOfExperience?: number;
+    hasDegreeOrGraduateTrack?: boolean;
+    preferredLocation?: string;
+    preferRemote?: boolean;
+  }
 ) {
   const isExactRole = opportunity.roleSlug === activeCareerSlug;
   const roleScore = isExactRole ? 100 : 60;
 
-  const candidateSkillMap = new Map<string, string>();
+  const candidateSkillMap = new Map<string, { currentLevel: string; evidenceCount: number }>();
   userSkills.forEach((s) => {
-    candidateSkillMap.set(s.name.toLowerCase().trim(), s.currentLevel);
+    candidateSkillMap.set(s.name.toLowerCase().trim(), {
+      currentLevel: s.currentLevel,
+      evidenceCount: s.evidenceCount || 0,
+    });
   });
 
   const matchedSkills: string[] = [];
   const missingSkills: string[] = [];
+  let provenSkillUnits = 0;
 
   opportunity.requiredSkills.forEach((req) => {
     const key = req.toLowerCase().trim();
-    const lvl = candidateSkillMap.get(key);
+    const info = candidateSkillMap.get(key);
+    const lvlNum = info ? parseInt((info.currentLevel || '').replace('L', ''), 10) || 0 : 0;
     // Level L2 or above considered satisfied
-    if (lvl && lvl !== 'L0' && lvl !== 'L1') {
+    if (lvlNum >= 2) {
       matchedSkills.push(req);
+      provenSkillUnits += Math.min(1, lvlNum / 3);
+    } else if (lvlNum === 1) {
+      missingSkills.push(req);
+      provenSkillUnits += 0.35;
     } else {
       missingSkills.push(req);
     }
@@ -980,9 +1012,47 @@ export function calculateExplainableMatch(
     ? Math.round((matchedSkills.length / opportunity.requiredSkills.length) * 100)
     : 100;
 
-  const experienceScore = 90;
-  const locationScore = opportunity.isRemote ? 100 : 85;
-  const educationScore = 90;
+  // Dynamic Experience Score instead of hardcoded 90:
+  const expText = (opportunity.experienceLevelRequired || '').toLowerCase();
+  const isFresherRole =
+    Boolean(opportunity.isFresherEligible) ||
+    expText.includes('fresher') ||
+    expText.includes('0-') ||
+    expText.includes('0–') ||
+    opportunity.employmentType === 'INTERNSHIP';
+  const reqMinYears =
+    typeof opportunity.minExperienceYears === 'number'
+      ? opportunity.minExperienceYears
+      : isFresherRole
+      ? 0
+      : expText.includes('2')
+      ? 2
+      : 1;
+  const candidateYears = userContext?.yearsOfExperience ?? (provenSkillUnits >= 2.5 ? 1 : 0);
+  const experienceScore =
+    candidateYears >= reqMinYears
+      ? Math.min(100, 75 + Math.round((provenSkillUnits / Math.max(opportunity.requiredSkills.length, 1)) * 25))
+      : Math.max(40, 70 - (reqMinYears - candidateYears) * 20);
+
+  // Dynamic Location Score:
+  const prefLoc = (userContext?.preferredLocation || '').toLowerCase().trim();
+  const locationScore = opportunity.isRemote
+    ? 100
+    : prefLoc && opportunity.location.toLowerCase().includes(prefLoc)
+    ? 100
+    : 75;
+
+  // Dynamic Education / Track Alignment Score instead of hardcoded 90:
+  const verifiedSkillsCount = userSkills.filter((s) => s.currentLevel !== 'L0').length;
+  const educationScore =
+    userContext?.hasDegreeOrGraduateTrack === false
+      ? 60
+      : isFresherRole
+      ? 95
+      : verifiedSkillsCount >= 2
+      ? 85
+      : 65;
+
   const careerGoalScore = isExactRole ? 100 : 65;
 
   const totalScore = Math.min(

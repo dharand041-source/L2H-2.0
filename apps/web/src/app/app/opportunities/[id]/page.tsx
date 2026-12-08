@@ -1,60 +1,90 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  Briefcase,
-  Building2,
-  MapPin,
-  ExternalLink,
-  CheckCircle2,
   AlertTriangle,
   ArrowLeft,
+  ArrowUpRight,
   Bookmark,
+  Building2,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Flag,
+  MapPin,
   ShieldCheck,
-  TrendingUp,
-  Award,
-  Layers
+  Sparkles,
 } from 'lucide-react';
-import { OPPORTUNITIES_CATALOG, OpportunityItem } from '@/lib/data/opportunities-data';
+import { calculateExplainableMatch } from '@/lib/data/opportunities-data';
+import { OpportunityReportRecord } from '@/lib/data/activity-stores';
 import { useCandidateState } from '@/lib/data/state-store';
+import {
+  deriveWorkMode,
+  getExpiryLabel,
+  getInternshipMetaLabel,
+  getVerificationTier,
+  isFresherFriendly,
+  slugifyCompany,
+  useAllOpportunities,
+  useOpportunityReports,
+  useSavedOpportunities,
+} from '@/lib/opportunities/opportunity-utils';
+import { OpportunitiesSubTabs } from '@/components/opportunities/opportunities-subtabs';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ProgressRing } from '@/components/ui/progress-ring';
 
 export default function OpportunityDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
-  const { state, updateState, applyToOpportunity } = useCandidateState();
+  const { state, applyToOpportunity } = useCandidateState();
+  const { opportunities, findById } = useAllOpportunities();
+  const { isSaved, toggleSave } = useSavedOpportunities();
+  const { reportedSet, submitReport } = useOpportunityReports();
 
-  const job = OPPORTUNITIES_CATALOG.find((o) => o.id === id) || OPPORTUNITIES_CATALOG[0];
-  const [isSaved, setIsSaved] = useState(false);
+  const job = findById(id) || opportunities[0];
   const [applyModalOpen, setApplyModalOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<OpportunityReportRecord['reason']>('SCAM');
+  const [reportDetails, setReportDetails] = useState('');
 
-  // Resume Approval Gate check:
-  const isResumeReady = state.resume.status === 'READY';
+  const similarJobs = useMemo(
+    () =>
+      job
+        ? opportunities
+            .filter((o) => o.id !== job.id && (o.roleSlug === job.roleSlug || o.employmentType === job.employmentType))
+            .slice(0, 3)
+        : [],
+    [opportunities, job]
+  );
 
-  // Dynamic explainable match calculation based on real candidate verified skills
-  const activeCandidateSkills = new Set(
-    state.skills.filter((s) => s.currentLevel !== 'L0').map((s) => s.name.toLowerCase().trim())
-  );
-  const matchedRequiredCount = job.requiredSkills.filter((s) =>
-    activeCandidateSkills.has(s.toLowerCase().trim())
-  ).length;
-  const matchPct = job.requiredSkills.length > 0
-    ? Math.round((matchedRequiredCount / job.requiredSkills.length) * 100)
-    : 100;
-  const missingSkills = job.requiredSkills.filter(
-    (s) => !activeCandidateSkills.has(s.toLowerCase().trim())
-  );
+  if (!job) {
+    return (
+      <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4">
+        <h1 className="font-display text-2xl font-bold text-[#1E293B]">Opportunity Not Found</h1>
+        <Link href={ROUTES.app.opportunities.home}>
+          <Button variant="accent" size="sm">Back to Opportunities</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const isBookmarked = isSaved(job.id);
+  const isReported = reportedSet.has(job.id);
+  const isResumeReady = state.resume.status === 'READY' || (state.resume.compatibilityScore || 0) >= 75;
+  const companySlug = job.companySlug || slugifyCompany(job.companyName);
+  const workMode = deriveWorkMode(job);
+  const verificationTier = getVerificationTier(job);
+  const expiryLabel = getExpiryLabel(job);
+  const internshipMeta = getInternshipMetaLabel(job);
+  const fresherEligible = isFresherFriendly(job);
+
+  const match = calculateExplainableMatch(job, state.skills, state.targetCareerSlug || 'full-stack-developer');
 
   const handleApplyClick = () => {
     if (!isResumeReady) {
-      alert('Resume Approval Gate: Your resume must be marked READY before submitting direct employer applications. Please complete your resume optimization.');
       router.push(ROUTES.app.resume.builder);
       return;
     }
@@ -62,240 +92,399 @@ export default function OpportunityDetailPage() {
   };
 
   const handleConfirmDirectApply = () => {
-    // Add to applications state & persist to Supabase
     applyToOpportunity({
       id: job.id,
       companyName: job.companyName,
       title: job.title,
+      location: job.location,
+      workMode,
+      careerRoleSlug: job.roleSlug,
+      compatibilityScore: match.overallScore,
+      applyUrl: job.applyUrl,
+      source: job.source,
     });
-
     setApplyModalOpen(false);
-    // Open real external employer URL in new tab as strictly specified
-    window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
+    if (job.applyUrl) {
+      window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitReport(job.id, reportReason, reportDetails.trim() || 'Reported from opportunity detail page.');
+    setReportOpen(false);
+    setReportDetails('');
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-in fade-in">
       {/* Top Breadcrumb */}
-      <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-        <Link href={ROUTES.app.opportunities.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Opportunity Engine
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+        <Link
+          href={ROUTES.app.opportunities.home}
+          className="text-xs font-bold uppercase text-[#1E293B] hover:text-[#4F46E5] flex items-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Opportunities
         </Link>
         <div className="flex items-center gap-2">
-          <Badge variant={job.employmentType === 'FULL_TIME' ? 'default' : 'yellow'}>
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#4F46E5]">
             {job.employmentType.replace(/_/g, ' ')}
-          </Badge>
-          <span className="text-xs font-semibold text-brand-ink/60">ID: {job.id}</span>
+          </span>
+          <span className="text-xs font-mono text-[#64748B]">ID: {job.id}</span>
         </div>
       </div>
 
-      {/* Hero Opportunity Overview */}
-      <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 sm:p-8 shadow-editorial">
+      <OpportunitiesSubTabs activeTab="all" />
+
+      {/* Hero Bento Overview Card */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="editorial-badge bg-brand-cream text-brand-ink text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href={ROUTES.app.companies.detail(companySlug)}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EEF2FF] text-[#4F46E5] text-xs font-bold hover:bg-[#4F46E5] hover:text-white transition-colors"
+              >
+                <Building2 className="w-3.5 h-3.5" />
                 {job.companyName}
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-[#A7F3D0]/50 text-[#065F46] border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {verificationTier}
               </span>
-              <span className="text-xs font-semibold text-brand-ink/70 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" /> {job.location}
+
+              {fresherEligible && (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#FDE68A]/70 text-[#1E293B]">
+                  Fresher Eligible
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <Clock className="w-3.5 h-3.5" /> {expiryLabel}
               </span>
-              {job.isRemote && <Badge variant="rose">REMOTE</Badge>}
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#1E293B]">
               {job.title}
             </h1>
 
-            <p className="text-base text-brand-ink/90 font-medium leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed max-w-2xl">
               {job.description}
             </p>
-
-            <div className="flex flex-wrap gap-4 pt-2 text-xs font-semibold text-brand-ink/80 border-t border-brand-ink/10">
-              <div>Compensation: <strong className="text-brand-ink">{job.salary}</strong></div>
-              <div>&bull;</div>
-              <div>Experience: <strong className="text-brand-ink">{job.experienceLevelRequired}</strong></div>
-              <div>&bull;</div>
-              <div>Source: <strong className="text-brand-orange">{job.source}</strong></div>
-              <div>&bull;</div>
-              <div>Verified: <strong>{job.lastVerifiedAt}</strong></div>
-            </div>
           </div>
 
-          {/* Action CTAs */}
+          {/* Right Action Column */}
           <div className="lg:col-span-4 flex flex-col gap-3">
             <Link href={ROUTES.app.opportunities.apply(job.id)} className="w-full">
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                className="text-base"
-              >
+              <Button variant="accent" size="lg" fullWidth className="rounded-2xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-bold">
                 Direct Apply <ExternalLink className="w-4 h-4 ml-2 inline" />
               </Button>
             </Link>
 
             <Link href={ROUTES.app.opportunities.eligibility(job.id)} className="w-full">
-              <Button variant="outline" size="md" fullWidth>
-                Check Rule-Based Eligibility →
+              <Button variant="outline" size="md" fullWidth className="rounded-2xl text-xs font-bold border-slate-200">
+                Check Rule-Based Eligibility &rarr;
               </Button>
             </Link>
 
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={() => setIsSaved(!isSaved)}
+              <button
+                type="button"
+                onClick={() => toggleSave(job)}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold border transition-all ${
+                  isBookmarked
+                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                    : 'bg-white text-[#1E293B] border-slate-200 hover:border-[#4F46E5]'
+                }`}
               >
-                <Bookmark className="w-4 h-4 mr-1.5 inline" />
-                {isSaved ? 'Saved in Bookmarks' : 'Save Listing'}
-              </Button>
+                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                {isBookmarked ? 'Saved' : 'Save Listing'}
+              </button>
 
-              <Link href={ROUTES.app.skills.analysis} className="w-full">
-                <Button variant="ghost" size="sm" className="w-full text-xs">
-                  View Skill Gaps
-                </Button>
-              </Link>
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-xl text-xs font-bold border border-slate-200 text-[#64748B] hover:text-[#DC2626] hover:border-red-200 transition-colors"
+              >
+                <Flag className="w-4 h-4" />
+                {isReported ? 'Reported' : 'Report'}
+              </button>
             </div>
 
-            <p className="text-[10px] text-center text-brand-ink/60 font-medium">
-              Direct Apply opens verified employer destination. Applications are tracked in your Kanban pipeline.
-            </p>
+            <button
+              type="button"
+              onClick={handleApplyClick}
+              className="text-xs font-bold text-[#4F46E5] hover:underline text-center pt-1"
+            >
+              {isResumeReady ? 'Quick External Portal Handshake ->' : 'Enhance CV in Builder to Unlock ->'}
+            </button>
+          </div>
+        </div>
+
+        {/* Structured Facts Matrix (Wellfound-inspired clarity in L2H Bento cards) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-slate-100">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
+              Location &amp; Work Mode
+            </span>
+            <span className="text-sm font-bold text-[#1E293B] mt-1 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+              {workMode} &bull; {job.location}
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
+              Compensation {internshipMeta ? `& Duration` : ''}
+            </span>
+            <span className="text-sm font-bold text-[#1E293B] mt-1 block">
+              {job.salary}
+              {internshipMeta && <span className="text-xs text-[#4F46E5] ml-1.5">({internshipMeta})</span>}
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
+              Experience &amp; Track
+            </span>
+            <span className="text-sm font-bold text-[#1E293B] mt-1 block">
+              {job.experienceLevelRequired}
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
+              Source &amp; Verification
+            </span>
+            <span className="text-sm font-bold text-[#1E293B] mt-1 block">
+              {job.source} &bull; {job.lastVerifiedAt}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Grid: Explainable Match & Requirements */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: Requirements & Job Spec */}
+      {/* Main Content Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Skills & Responsibilities */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial space-y-4">
-            <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-brand-ink pb-2 border-b border-brand-ink/20">
-              Role Requirements &amp; Tech Stack
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <h2 className="font-display text-xl font-bold uppercase text-[#1E293B] pb-3 border-b border-slate-100">
+              Required Skills &amp; Fit Check
             </h2>
 
-            <div className="space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/70 block">
-                Required Technical Competencies:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {job.requiredSkills.map((skill) => (
+            <div className="flex flex-wrap gap-2">
+              {job.requiredSkills.map((skill) => {
+                const isMatched = match.matchedSkills.includes(skill);
+                return (
                   <span
                     key={skill}
-                    className="text-xs font-bold px-3 py-1 bg-brand-cream border border-brand-ink/30 text-brand-ink"
+                    className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border ${
+                      isMatched
+                        ? 'bg-emerald-50 text-[#16A34A] border-emerald-200'
+                        : 'bg-[#F8FAFC] text-[#1E293B] border-slate-200'
+                    }`}
                   >
+                    {isMatched && <CheckCircle2 className="w-3.5 h-3.5" />}
                     {skill}
                   </span>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
-            <div className="pt-4 border-t border-brand-ink/10 space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/70 block">
-                Key Responsibilities:
+            <div className="pt-4 border-t border-slate-100 space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#64748B] block">
+                Core Role Expectations
               </span>
-              <ul className="text-xs space-y-1.5 text-brand-ink/85 list-disc pl-4 leading-relaxed font-medium">
-                <li>Develop reliable backend services and REST APIs adhering to high test coverage standards</li>
-                <li>Design normalized relational database schemas with PostgreSQL and write performant queries</li>
-                <li>Participate in agile sprint ceremonies, code reviews, and architectural RFC discussions</li>
-                <li>Collaborate with product designers and frontend engineers to ship performant interfaces</li>
+              <ul className="text-xs sm:text-sm space-y-2 text-[#475569] list-disc pl-5 leading-relaxed">
+                <li>Build production-grade modules and APIs aligned with {job.companyName} architecture.</li>
+                <li>Collaborate with engineers in design reviews, PR feedback, and automated testing workflows.</li>
+                <li>Demonstrate clean fundamentals across {job.requiredSkills.slice(0, 3).join(', ')}.</li>
               </ul>
             </div>
-          </div>
-        </div>
 
-        {/* Right: Explainable Match Breakdown */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
-              <div>
-                <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px] mb-1">
-                  Explainable Match
+            {job.screeningQuestions && job.screeningQuestions.length > 0 && (
+              <div className="pt-4 border-t border-slate-100 space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#4F46E5] block">
+                  Employer Screening Questions ({job.screeningQuestions.length})
                 </span>
-                <h3 className="font-display text-2xl font-bold uppercase text-brand-ink">
-                  Compatibility Verdict
-                </h3>
-              </div>
-              <Badge variant="yellow">ELIGIBLE</Badge>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-brand-cream border border-brand-ink/20 flex justify-between items-center">
-                <span className="font-semibold text-brand-ink/70">Role Alignment:</span>
-                <strong className="text-brand-orange">{job.roleSlug === state.targetCareerSlug ? 'Target Match' : 'Adjacent Discipline'}</strong>
-              </div>
-              <div className="p-3 bg-brand-cream border border-brand-ink/20 flex justify-between items-center">
-                <span className="font-semibold text-brand-ink/70">Core Competencies:</span>
-                <strong className="text-brand-ink">
-                  {matchedRequiredCount} / {job.requiredSkills.length} Matched ({matchPct}%)
-                </strong>
-              </div>
-              <div className="p-3 bg-brand-cream border border-brand-ink/20 flex justify-between items-center">
-                <span className="font-semibold text-brand-ink/70">Experience Level:</span>
-                <strong className="text-brand-ink">{job.experienceLevelRequired}</strong>
-              </div>
-              <div className="p-3 bg-brand-cream border border-brand-ink/20 flex justify-between items-center">
-                <span className="font-semibold text-brand-ink/70">Location / Work Type:</span>
-                <strong className="text-brand-ink">{job.isRemote ? 'Remote Permitted' : job.location}</strong>
-              </div>
-            </div>
-
-            {missingSkills.length > 0 && (
-              <div className="p-4 bg-brand-cream border border-brand-ink/20 space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-rose block">
-                  Missing Requirements:
-                </span>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {missingSkills.map((ms) => (
-                    <span
-                      key={ms}
-                      className="text-xs text-brand-ink font-semibold flex items-center gap-1 bg-white border border-brand-ink/20 px-2 py-0.5"
-                    >
-                      <AlertTriangle className="w-3 h-3 text-brand-rose" /> {ms}
-                    </span>
+                <ul className="text-xs space-y-1.5 text-[#1E293B] list-decimal pl-5">
+                  {job.screeningQuestions.map((q) => (
+                    <li key={q.id}>{q.prompt}</li>
                   ))}
-                </div>
-                <p className="text-[11px] text-brand-ink/70 font-medium">
-                  Bridge these requirements in your Personalized Roadmap to maximize interview conversion.
-                </p>
+                </ul>
               </div>
             )}
           </div>
         </div>
+
+        {/* Right: Explainable Match Breakdown & Company Card */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F46E5]">
+                  Real Profile Match
+                </span>
+                <h3 className="font-display text-xl font-bold text-[#1E293B]">
+                  Compatibility Verdict
+                </h3>
+              </div>
+              <span className="px-3 py-1 rounded-full text-sm font-bold bg-[#EEF2FF] text-[#4F46E5]">
+                {match.overallScore}%
+              </span>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/70 flex justify-between">
+                <span className="font-semibold text-[#475569]">Role Alignment (30%)</span>
+                <strong className="text-[#4F46E5]">{match.breakdown.roleScore}%</strong>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/70 flex justify-between">
+                <span className="font-semibold text-[#475569]">Skills Matched (35%)</span>
+                <strong className="text-[#1E293B]">
+                  {match.matchedSkills.length} / {job.requiredSkills.length} ({match.breakdown.skillScore}%)
+                </strong>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/70 flex justify-between">
+                <span className="font-semibold text-[#475569]">Experience Alignment (15%)</span>
+                <strong className="text-[#1E293B]">{match.breakdown.experienceScore}%</strong>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/70 flex justify-between">
+                <span className="font-semibold text-[#475569]">Location / Mode Fit</span>
+                <strong className="text-[#1E293B]">{match.breakdown.locationScore}%</strong>
+              </div>
+            </div>
+
+            {match.missingSkills.length > 0 && (
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <span className="text-[11px] font-bold uppercase text-amber-900 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#EC4899]" />
+                  Skills to Bridge ({match.missingSkills.length})
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {match.missingSkills.map((ms) => (
+                    <span
+                      key={ms}
+                      className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-[#1E293B]"
+                    >
+                      {ms}
+                    </span>
+                  ))}
+                </div>
+                <Link href={ROUTES.app.improve.home} className="inline-flex items-center gap-1 text-xs font-bold text-[#4F46E5] hover:underline pt-1">
+                  <Sparkles className="w-3.5 h-3.5" /> Close Gaps in Improve Studio &rarr;
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-[#64748B]">Hiring Company</span>
+              <h4 className="font-display text-base font-bold text-[#1E293B]">{job.companyName}</h4>
+              <p className="text-xs text-[#475569]">Explore company profile &amp; open roles</p>
+            </div>
+            <Link href={ROUTES.app.companies.detail(companySlug)}>
+              <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold">
+                Company Hub &rarr;
+              </Button>
+            </Link>
+          </div>
+        </div>
       </div>
 
-      {/* Confirmation Modal for Direct Application */}
+      {/* Similar Opportunities */}
+      {similarJobs.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="font-display text-lg font-bold uppercase text-[#1E293B]">
+            Similar Verified Opportunities
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {similarJobs.map((sim) => (
+              <Link
+                key={sim.id}
+                href={ROUTES.app.opportunities.detail(sim.id)}
+                className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm hover:border-[#4F46E5] transition-all flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-[#4F46E5]">{sim.companyName}</span>
+                  <h3 className="font-display text-base font-bold text-[#1E293B]">{sim.title}</h3>
+                  <p className="text-xs text-[#475569]">{sim.location} &bull; {sim.salary}</p>
+                </div>
+                <span className="text-xs font-bold text-[#4F46E5]">View Details &rarr;</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
       {applyModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-brand-cream border-[1.5px] border-brand-ink max-w-lg w-full p-6 sm:p-8 shadow-editorial space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-brand-orange border border-brand-ink flex items-center justify-center font-display text-white text-xl">
-                L2H
-              </div>
-              <div>
-                <h3 className="font-display text-2xl uppercase font-bold text-brand-ink">
-                  Direct Employer Application
-                </h3>
-                <span className="text-xs text-brand-ink/70 font-semibold">{job.companyName} &bull; {job.title}</span>
-              </div>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 space-y-5 shadow-xl">
+            <div>
+              <span className="text-xs font-bold uppercase text-[#4F46E5]">External Portal Handshake</span>
+              <h3 className="font-display text-xl font-bold text-[#1E293B] mt-0.5">
+                {job.title} &bull; {job.companyName}
+              </h3>
             </div>
-
-            <div className="p-4 bg-brand-paper border border-brand-ink/20 space-y-2 text-xs">
-              <div className="font-bold text-brand-ink">Zero-Scraping / Direct Apply Notice:</div>
-              <p className="text-brand-ink/80 leading-relaxed">
-                Clicking confirm will register this application in your Learn-2-Hire Kanban tracker and open the verified official employer application page ({job.source}) in a new browser tab.
-              </p>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              This will record <strong>Application Started</strong> in your Application Tracker and open the verified employer link ({job.source}) in a new tab.
+            </p>
+            <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setApplyModalOpen(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" onClick={handleConfirmDirectApply}>
-                Confirm &amp; Open Official Portal <ExternalLink className="w-3.5 h-3.5 ml-1 inline" />
+              <Button
+                variant="accent"
+                size="sm"
+                className="rounded-xl bg-[#4F46E5] text-white"
+                onClick={handleConfirmDirectApply}
+              >
+                Open Official Portal <ExternalLink className="w-3.5 h-3.5 ml-1 inline" />
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Report Modal */}
+      {reportOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 className="font-display text-lg font-bold text-[#1E293B]">
+              Report Suspicious or Expired Listing
+            </h3>
+            <form onSubmit={handleReportSubmit} className="space-y-3">
+              <select
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value as OpportunityReportRecord['reason'])}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-[#1E293B]"
+              >
+                <option value="SCAM">Asking for registration/training fee (Scam)</option>
+                <option value="EXPIRED">Link closed / Expired position</option>
+                <option value="MISLEADING_PAY">Misleading stipend or salary details</option>
+                <option value="DUPLICATE">Duplicate posting</option>
+                <option value="SPAM">Spam / Irrelevant</option>
+              </select>
+              <textarea
+                rows={3}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                placeholder="Optional details..."
+                className="w-full p-3 rounded-xl border border-slate-200 text-xs text-[#1E293B]"
+              />
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setReportOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="accent" size="sm" className="rounded-xl bg-[#DC2626] text-white">
+                  Submit Report
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

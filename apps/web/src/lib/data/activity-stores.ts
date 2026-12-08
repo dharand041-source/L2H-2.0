@@ -90,15 +90,81 @@ export const LearningBookmarksStore = {
   },
 };
 
+export const SAVED_OPPS_CHANGED_EVENT = 'l2h:saved-opps-changed';
+export const CUSTOM_OPPS_CHANGED_EVENT = 'l2h:custom-opps-changed';
+export const OPP_REPORTS_CHANGED_EVENT = 'l2h:opp-reports-changed';
+
+const CUSTOM_OPPS_KEY = 'l2h_employer_opportunities_v1';
+const OPP_REPORTS_KEY = 'l2h_opportunity_reports_v1';
+
+export interface OpportunityReportRecord {
+  id: string;
+  opportunityId: string;
+  reason: 'SCAM' | 'EXPIRED' | 'MISLEADING_PAY' | 'DUPLICATE' | 'SPAM';
+  details: string;
+  reportedAt: string;
+}
+
 export const SavedOpportunitiesStore = {
   getAll(): string[] {
     return readArray<string>(SAVED_OPPS_KEY);
+  },
+  isSaved(oppId: string): boolean {
+    return this.getAll().includes(oppId);
   },
   toggle(oppId: string): string[] {
     const current = this.getAll();
     const next = current.includes(oppId) ? current.filter((id) => id !== oppId) : [...current, oppId];
     writeArray(SAVED_OPPS_KEY, next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SAVED_OPPS_CHANGED_EVENT, { detail: next }));
+    }
     return next;
+  },
+  remove(oppId: string): string[] {
+    const next = this.getAll().filter((id) => id !== oppId);
+    writeArray(SAVED_OPPS_KEY, next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SAVED_OPPS_CHANGED_EVENT, { detail: next }));
+    }
+    return next;
+  },
+};
+
+export const EmployerOpportunitiesStore = {
+  getAll<T = any>(): T[] {
+    return readArray<T>(CUSTOM_OPPS_KEY);
+  },
+  add<T = any>(item: T): T[] {
+    const current = this.getAll<T>();
+    const next = [item, ...current];
+    writeArray(CUSTOM_OPPS_KEY, next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(CUSTOM_OPPS_CHANGED_EVENT, { detail: next }));
+    }
+    return next;
+  },
+};
+
+export const OpportunityReportsStore = {
+  getAll(): OpportunityReportRecord[] {
+    return readArray<OpportunityReportRecord>(OPP_REPORTS_KEY);
+  },
+  hasReported(opportunityId: string): boolean {
+    return this.getAll().some((r) => r.opportunityId === opportunityId);
+  },
+  submit(report: Omit<OpportunityReportRecord, 'id' | 'reportedAt'>): OpportunityReportRecord {
+    const record: OpportunityReportRecord = {
+      ...report,
+      id: `REP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      reportedAt: new Date().toISOString(),
+    };
+    const next = [record, ...this.getAll()];
+    writeArray(OPP_REPORTS_KEY, next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(OPP_REPORTS_CHANGED_EVENT, { detail: next }));
+    }
+    return record;
   },
 };
 

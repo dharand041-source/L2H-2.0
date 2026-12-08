@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Query
+from pydantic import BaseModel
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
+from hashlib import sha256
 from app.schemas.domain_schemas import OpportunityRead, OpportunityType, EligibilityReport
 from app.providers.job import RemotiveJobAdapter, AdzunaJobAdapter
 from app.providers.ai import compute_deterministic_eligibility
@@ -9,10 +11,17 @@ from app.providers.ai import compute_deterministic_eligibility
 router = APIRouter(prefix="/opportunities", tags=["Opportunities & Jobs"])
 
 
+class OpportunityReportCreate(BaseModel):
+    opportunity_id: str
+    reason: str
+    details: Optional[str] = ""
+
+
 @router.get("", response_model=List[OpportunityRead])
 async def list_opportunities(
     employment_type: Optional[OpportunityType] = None,
     is_remote: Optional[bool] = None,
+    location: Optional[str] = None,
     q: Optional[str] = None,
     live: bool = Query(default=False, description="Fetch live listings from Remotive / Adzuna"),
 ):
@@ -87,11 +96,34 @@ async def list_opportunities(
         listings = [l for l in listings if l.employment_type == employment_type]
     if is_remote is not None:
         listings = [l for l in listings if l.is_remote == is_remote]
+    if location:
+        loc_l = location.lower()
+        listings = [l for l in listings if loc_l in l.location.lower() or (loc_l == "remote" and l.is_remote)]
     if q:
         ql = q.lower()
         listings = [l for l in listings if ql in l.title.lower() or ql in l.company_name.lower() or ql in l.description.lower()]
 
-    return listings
+    # Deduplicate by normalized (company_name, title, location) hash
+    seen_hashes = set()
+    deduped: List[OpportunityRead] = []
+    for item in listings:
+        h = sha256(f"{item.company_name.lower().strip()}::{item.title.lower().strip()}::{item.location.lower().strip()}".encode("utf-8")).hexdigest()
+        if h not in seen_hashes:
+            seen_hashes.add(h)
+            deduped.append(item)
+
+    return deduped
+
+
+@router.post("/reports")
+async def report_opportunity(payload: OpportunityReportCreate):
+    """Accept student scam, expiry, or misleading-compensation reports."""
+    return {
+        "status": "RECEIVED",
+        "opportunity_id": payload.opportunity_id,
+        "reason": payload.reason,
+        "received_at": datetime.utcnow().isoformat(),
+    }
 
 
 @router.get("/eligibility/{opportunity_id}/{user_id}", response_model=EligibilityReport)

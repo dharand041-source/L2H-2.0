@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { OPPORTUNITIES_CATALOG, calculateExplainableMatch } from '@/lib/data/opportunities-data';
+import { useAllOpportunities } from '@/lib/opportunities/opportunity-utils';
 import { ResumeStore, evaluateEligibility, EligibilityEvaluation, parseJobDescription } from '@/lib/resume';
 import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
@@ -15,7 +16,8 @@ export default function OpportunityEligibilityPage() {
   const params = useParams();
   const id = (params?.id as string) || '';
   const { state } = useCandidateState();
-  const job = OPPORTUNITIES_CATALOG.find((o) => o.id === id);
+  const { findById } = useAllOpportunities();
+  const job = findById(id) || OPPORTUNITIES_CATALOG.find((o) => o.id === id);
   const [verdict, setVerdict] = useState<EligibilityEvaluation | null>(null);
 
   useEffect(() => {

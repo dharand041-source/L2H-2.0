@@ -2,40 +2,33 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Briefcase, Lock, Search, Sparkles } from 'lucide-react';
-import {
-  OPPORTUNITIES_CATALOG,
-  calculateExplainableMatch,
-} from '@/lib/data/opportunities-data';
+import { Briefcase, Building2, Lock, Sparkles } from 'lucide-react';
+import { calculateExplainableMatch } from '@/lib/data/opportunities-data';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
+import {
+  filterAndSortOpportunities,
+  useAllOpportunities,
+} from '@/lib/opportunities/opportunity-utils';
+import { OpportunitiesSubTabs } from '@/components/opportunities/opportunities-subtabs';
+import {
+  DEFAULT_OPPORTUNITY_FILTERS,
+  OpportunityFilterBar,
+  OpportunityFilterState,
+} from '@/components/opportunities/opportunity-filter-bar';
 import { WellfoundJobCard } from '@/components/opportunities/wellfound-job-card';
 import { ROUTES } from '@/lib/routes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-type FilterChip =
-  | 'All Roles'
-  | 'Internships'
-  | 'Fresher / Entry-Level'
-  | 'Remote'
-  | 'High Readiness Match';
-
-const FILTER_CHIPS: FilterChip[] = [
-  'All Roles',
-  'Internships',
-  'Fresher / Entry-Level',
-  'Remote',
-  'High Readiness Match',
-];
-
 export default function OpportunitiesHubPage() {
   const { state } = useCandidateState();
+  const { opportunities } = useAllOpportunities();
   const activeRoleSlug = state.targetCareerSlug || 'full-stack-developer';
   const currentRole = getCareerBySlug(activeRoleSlug);
 
-  const [selectedChip, setSelectedChip] = useState<FilterChip>('All Roles');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [filters, setFilters] = useState<OpportunityFilterState>(DEFAULT_OPPORTUNITY_FILTERS);
+  const [highMatchOnly, setHighMatchOnly] = useState(false);
 
   const appliedIds = useMemo(
     () => new Set((state.applications || []).map((a) => a.opportunityId)),
@@ -47,41 +40,13 @@ export default function OpportunitiesHubPage() {
   const isAtsVerified = state.resume.status === 'READY' && atsScore >= 75;
 
   const rankedJobs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return OPPORTUNITIES_CATALOG.filter((job) => {
-      const matchesQ =
-        !q ||
-        job.title.toLowerCase().includes(q) ||
-        job.companyName.toLowerCase().includes(q) ||
-        job.requiredSkills.some((s) => s.toLowerCase().includes(q));
-      if (!matchesQ) return false;
-
-      if (selectedChip === 'Internships') return job.employmentType === 'INTERNSHIP';
-      if (selectedChip === 'Fresher / Entry-Level') {
-        return /fresher|0-|intern|campus|entry/i.test(
-          `${job.experienceLevelRequired} ${job.title}`
-        );
-      }
-      if (selectedChip === 'Remote') return job.isRemote || job.employmentType === 'REMOTE';
-      return true;
-    })
-      .map((job) => ({
-        job,
-        match: calculateExplainableMatch(job, state.skills, activeRoleSlug),
-      }))
-      .filter(({ match }) => {
-        if (selectedChip === 'High Readiness Match') {
-          return match.overallScore >= 70;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const aExact = a.match.isExactRole ? 1 : 0;
-        const bExact = b.match.isExactRole ? 1 : 0;
-        if (aExact !== bExact) return bExact - aExact;
-        return b.match.overallScore - a.match.overallScore;
-      });
-  }, [searchQuery, selectedChip, state.skills, activeRoleSlug]);
+    const scored = opportunities.map((job) => ({
+      job,
+      match: calculateExplainableMatch(job, state.skills, activeRoleSlug),
+    }));
+    const sorted = filterAndSortOpportunities(scored, filters);
+    return highMatchOnly ? sorted.filter(({ match }) => match.overallScore >= 70) : sorted;
+  }, [opportunities, filters, highMatchOnly, state.skills, activeRoleSlug]);
 
   const readyToApply = rankedJobs.filter(
     ({ job, match }) =>
@@ -101,20 +66,13 @@ export default function OpportunitiesHubPage() {
     ({ job }) => job.employmentType === 'INTERNSHIP'
   );
 
-  const oppTabs = [
-    { label: 'All Feeds', href: ROUTES.app.opportunities.home, active: true },
-    { label: 'Full-Time Jobs', href: ROUTES.app.opportunities.jobs, active: false },
-    { label: 'Internships', href: ROUTES.app.opportunities.internships, active: false },
-    { label: 'Application Tracker', href: ROUTES.app.applications.home, active: false },
-  ];
-
   return (
     <div className="space-y-8 animate-in fade-in">
       {/* Header */}
       <div className="border-b border-slate-200 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="yellow">Wellfound-Style Role Matching</Badge>
+            <Badge variant="yellow">Role Matching &amp; Verified Feeds</Badge>
             <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#4F46E5]">
               Goal: {currentRole?.title || activeRoleSlug}
             </span>
@@ -127,7 +85,13 @@ export default function OpportunitiesHubPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href={ROUTES.app.employer.home}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#4F46E5] hover:bg-[#EEF2FF] border border-[#4F46E5]/20 bg-white transition-colors"
+          >
+            <Building2 className="w-3.5 h-3.5" /> Employer Portal
+          </Link>
           {!isAtsVerified && (
             <Link href={ROUTES.app.resume.home}>
               <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold border-red-200 text-[#DC2626]">
@@ -143,53 +107,49 @@ export default function OpportunitiesHubPage() {
         </div>
       </div>
 
-      {/* Sub-Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {oppTabs.map((t) => (
-          <Link
-            key={t.label}
-            href={t.href}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${
-              t.active
+      {/* Unified Sub-Tabs */}
+      <OpportunitiesSubTabs activeTab="all" />
+
+      {/* Upgraded Search + Location + Sort + Facet Pills */}
+      <OpportunityFilterBar
+        filters={filters}
+        onChange={setFilters}
+        extraChipSlot={
+          <button
+            type="button"
+            onClick={() => setHighMatchOnly(!highMatchOnly)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
+              highMatchOnly
                 ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
                 : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50'
             }`}
           >
-            {t.label}
-          </Link>
-        ))}
-      </div>
+            High Match (70%+)
+          </button>
+        }
+      />
 
-      {/* Search + 5 Filter Strip Chips */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#475569] absolute left-4 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search job titles, companies, or skills..."
-            className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 bg-white text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
-          />
+      {rankedJobs.length === 0 && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-sm">
+          <h3 className="font-display text-lg font-bold text-[#1E293B]">
+            No Opportunities Match Your Current Filters
+          </h3>
+          <p className="text-xs text-[#475569]">
+            Clear location or work-mode filters to browse all verified jobs and campus internships.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setFilters(DEFAULT_OPPORTUNITY_FILTERS);
+              setHighMatchOnly(false);
+            }}
+          >
+            Reset All Filters
+          </Button>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          {FILTER_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => setSelectedChip(chip)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                selectedChip === chip
-                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#4F46E5]/50'
-              }`}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* SECTION 1: Ready to Apply */}
       {readyToApply.length > 0 && (

@@ -105,6 +105,24 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
+    // Fast-path for internal Next.js RSC navigations & link prefetches when auth cookie exists:
+    // Use local session check (<1ms) unless near expiry, avoiding remote getUser() latency on every click.
+    if (isRSC) {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session?.user) {
+        const expiresAt = session.expires_at ? session.expires_at * 1000 : Infinity;
+        if (expiresAt - Date.now() > 60_000) {
+          if (isAuthPath) {
+            return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
+          }
+          return supabaseResponse;
+        }
+      }
+    }
+
     const {
       data: { user },
     } = await supabase.auth.getUser();
