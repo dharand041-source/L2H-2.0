@@ -92,23 +92,12 @@ export const ROUTES = {
       history: '/app/practice/history',
     },
 
-    // Real-World Projects & Milestones
-    projects: {
-      home: '/app/projects',
-      recommended: '/app/projects/recommended',
-      myProjects: '/app/projects/my-projects',
-      detail: (id: string) => `/app/projects/${id}`,
-      workspace: (id: string) => `/app/projects/${id}/workspace`,
-      submit: (id: string) => `/app/projects/${id}/submit`,
-      evaluation: (id: string) => `/app/projects/${id}/evaluation`,
-    },
-
-    // Verifiable Skill Proof
+    // Real-World Practice & Problem Solving replaces removed Projects module
+    // Skill Proof (Skills, Evidence, Certificates, Achievements)
     skillProof: {
       home: '/app/skill-proof',
       skills: '/app/skill-proof/skills',
       evidence: '/app/skill-proof/evidence',
-      projects: '/app/skill-proof/projects',
       certificates: '/app/skill-proof/certificates',
       achievements: '/app/skill-proof/achievements',
       public: '/app/skill-proof/public',
@@ -153,6 +142,15 @@ export const ROUTES = {
       detail: (id: string) => `/app/opportunities/${id}`,
     },
 
+    // Company Profiles & Verified Employer Portal
+    companies: {
+      home: '/app/companies',
+      detail: (slug: string) => `/app/companies/${slug}`,
+    },
+    employer: {
+      home: '/app/employer',
+    },
+
     // Application Tracker
     applications: {
       home: '/app/applications',
@@ -182,6 +180,9 @@ export const ROUTES = {
     },
 
     // System Administration, Validation & Profile
+    coach: '/app/coach',
+    leaderboard: '/app/leaderboard',
+    admin: '/app/admin',
     validation: '/app/validation',
     notifications: '/app/notifications',
     profile: '/app/profile',

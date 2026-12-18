@@ -7,6 +7,7 @@ import {
   Upload,
   Trash2,
   CheckCircle2,
+  AlertTriangle,
   User,
   Target,
   Briefcase,
@@ -33,23 +34,47 @@ export default function CandidateProfilePage() {
   const { state, updateState, setTargetRole } = useCandidateState();
   const currentRole = getCareerBySlug(state.targetCareerSlug);
 
+  const PROFILE_BIO_KEY = 'l2h_profile_bio_v1';
   const [name, setName] = useState(state.user.name);
   const [headline, setHeadline] = useState(state.user.headline);
-  const [about, setAbout] = useState(
-    'Software engineer focused on scalable web architectures, verifiable code quality, and hands-on system deliverable milestones.'
-  );
+  const [about, setAbout] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(state.user.avatarUrl);
   const [activeResume, setActiveResume] = useState<ResumeVersion | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync state if candidate state updates externally & fetch active real resume
+  // Sync state if candidate state updates externally & load bio + active resume
   useEffect(() => {
     setName(state.user.name);
     setHeadline(state.user.headline);
     setAvatarUrl(state.user.avatarUrl);
     setActiveResume(ResumeStore.getActiveVersion());
+
+    if (typeof window !== 'undefined') {
+      const cachedBio = window.localStorage.getItem(PROFILE_BIO_KEY);
+      if (cachedBio !== null) {
+        setAbout(cachedBio);
+      }
+    }
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
+      supabase
+        .from('profiles')
+        .select('bio')
+        .eq('id', user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.bio) {
+            setAbout(data.bio);
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(PROFILE_BIO_KEY, data.bio);
+            }
+          }
+        });
+    });
   }, [state.user.name, state.user.headline, state.user.avatarUrl]);
 
   // Profile completion calculator (Phase 32)
@@ -139,6 +164,7 @@ export default function CandidateProfilePage() {
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveError(null);
     updateState({
       user: {
         ...state.user,
@@ -148,10 +174,15 @@ export default function CandidateProfilePage() {
       },
     });
 
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PROFILE_BIO_KEY, about);
+    }
+
+    let failed = false;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase
+        const { error: upsertError } = await supabase
           .from('profiles')
           .upsert(
             {
@@ -164,13 +195,24 @@ export default function CandidateProfilePage() {
             },
             { onConflict: 'id' }
           );
+        if (upsertError) {
+          failed = true;
+          setSaveError(`Saved locally, but cloud sync failed: ${upsertError.message}`);
+        }
       }
     } catch (err) {
-      console.warn('Profile persistence warning:', err);
+      failed = true;
+      setSaveError(
+        err instanceof Error
+          ? `Saved locally, but could not reach Supabase: ${err.message}`
+          : 'Saved locally, but cloud sync could not complete.'
+      );
     }
 
     setIsSaving(false);
-    triggerSaveIndicator();
+    if (!failed) {
+      triggerSaveIndicator();
+    }
   };
 
   const verifiedSkills = state.skills.filter((s) => s.currentLevel !== 'L0');
@@ -199,10 +241,10 @@ export default function CandidateProfilePage() {
             </span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-            Candidate Career Profile
+            Your Profile
           </h1>
           <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-            Single canonical record of your verified competencies, active target career, authentic resume versions, and employer visibility preferences.
+            Keep your personal summary, target career, verified skills, and active resume up to date.
           </p>
         </div>
 
@@ -213,12 +255,19 @@ export default function CandidateProfilePage() {
         </div>
       </div>
 
+      {saveError && (
+        <div className="p-3 bg-red-50 border border-red-400 text-xs font-semibold text-red-900 flex items-center gap-2 shadow-editorial-sm">
+          <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+          <span>{saveError}</span>
+        </div>
+      )}
+
       {saved && (
         <div className="p-3 bg-brand-yellow border border-brand-ink text-xs font-bold text-brand-ink flex items-center justify-between shadow-editorial-sm">
           <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-brand-ink" /> Profile updated and persisted successfully!
+            <CheckCircle2 className="w-4 h-4 text-brand-ink" /> Profile saved successfully!
           </span>
-          <span className="uppercase text-[10px] font-mono">Status: Synced</span>
+          <span className="uppercase text-[10px] font-mono">Saved</span>
         </div>
       )}
 

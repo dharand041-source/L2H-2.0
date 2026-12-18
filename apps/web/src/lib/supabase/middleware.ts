@@ -1,6 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getSupabaseEnv, isValidSupabaseConfig } from './config';
 
+/**
+ * Builds a safe redirect URL on the current site, preventing open redirects
+ * and keeping localhost development on http://localhost instead of production.
+ */
 function getSafeRedirectUrl(request: NextRequest, targetPath: string, searchParams?: Record<string, string>): URL {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
@@ -24,12 +29,23 @@ function getSafeRedirectUrl(request: NextRequest, targetPath: string, searchPara
   return url;
 }
 
+/**
+ * Refreshes the Supabase auth session on incoming requests and protects
+ * private routes (/app/* and /onboarding) by redirecting signed-out users to /auth/login.
+ */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
   const pathname = request.nextUrl.pathname;
+
+  // Forward root OAuth PKCE callbacks (if Supabase fell back to Site URL) to /auth/callback
+  if (pathname === '/' && (request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('error'))) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = '/auth/callback';
+    return NextResponse.redirect(callbackUrl);
+  }
   
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some(
@@ -52,17 +68,24 @@ export async function updateSession(request: NextRequest) {
   }
 
   // If no auth cookie exists on a protected path, redirect immediately to login
+  const fullRequestedPath = request.nextUrl.search ? `${pathname}${request.nextUrl.search}` : pathname;
   if (!hasAuthCookie) {
     if (isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
+    }
+    return supabaseResponse;
+  }
+
+  // If Supabase is not configured, avoid calling an invalid/placeholder endpoint
+  if (!isValidSupabaseConfig()) {
+    if (isProtectedPath) {
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
     return supabaseResponse;
   }
 
   // Active auth cookie exists: verify session with Supabase
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseEnv();
 
   try {
     const supabase = createServerClient(supabaseUrl, supabaseKey, {
@@ -82,21 +105,39 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
+    // Fast-path for internal Next.js RSC navigations & link prefetches when auth cookie exists:
+    // Use local session check (<1ms) unless near expiry, avoiding remote getUser() latency on every click.
+    if (isRSC) {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session?.user) {
+        const expiresAt = session.expires_at ? session.expires_at * 1000 : Infinity;
+        if (expiresAt - Date.now() > 60_000) {
+          if (isAuthPath) {
+            return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
+          }
+          return supabaseResponse;
+        }
+      }
+    }
+
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user && isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
 
     if (user && isAuthPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
     }
   } catch (err) {
     console.error('Supabase middleware auth error:', err);
     if (isProtectedPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: pathname }));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
     }
   }
 

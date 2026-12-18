@@ -49,7 +49,6 @@ export const PortalMobileNav: React.FC = () => {
     { label: 'Career Goals', href: ROUTES.app.career.goals, icon: Target },
     { label: 'Skill Analysis', href: ROUTES.app.skills.analysis, icon: TrendingUp },
     { label: 'Assessments', href: ROUTES.app.assessments.home, icon: CheckSquare },
-    { label: 'Real-World Projects', href: ROUTES.app.projects.home, icon: FolderGit2 },
     { label: 'Interview Simulator', href: ROUTES.app.interview.home, icon: Mic },
     { label: 'Resume & ATS', href: ROUTES.app.resume.home, icon: FileText },
     { label: 'Application Tracker', href: ROUTES.app.applications.home, icon: Briefcase },
@@ -68,7 +67,7 @@ export const PortalMobileNav: React.FC = () => {
           onClick={() => setDrawerOpen(false)}
         >
           <div
-            className="w-80 bg-brand-cream border-l-[1.5px] border-brand-ink h-full p-6 flex flex-col justify-between overflow-y-auto"
+            className="w-80 bg-white/95 backdrop-blur-md border-l border-slate-900/10 h-full p-6 flex flex-col justify-between overflow-y-auto rounded-l-3xl shadow-editorial-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div>

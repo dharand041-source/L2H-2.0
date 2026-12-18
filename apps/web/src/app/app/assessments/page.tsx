@@ -120,7 +120,9 @@ export default function AssessmentsHubPage() {
               {currentRole?.title} Baseline Diagnostic
             </h2>
             <p className="text-sm text-brand-ink/85 max-w-2xl leading-relaxed">
-              15 calibrated questions evaluating your proficiency in JavaScript, React, Node.js, SQL, and Git. Completing this test updates your skill gap analysis and builds your custom learning roadmap.
+              15 calibrated questions evaluating your proficiency in{' '}
+              {(currentRole?.requiredSkills.slice(0, 5).map((s) => s.name).join(', ')) || 'core role skills'}.{' '}
+              Completing this test updates your skill gap analysis and builds your custom learning roadmap.
             </p>
             <div className="flex flex-wrap gap-4 text-xs font-semibold text-brand-ink/70 pt-1">
               <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-brand-orange" /> 25 Minutes</span>

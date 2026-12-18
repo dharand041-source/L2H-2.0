@@ -2,87 +2,65 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
-export default function LearningWeakTopicsPage() {
+export default function WeakTopicsPage() {
   const { state } = useCandidateState();
-
-  const weakTopics = [
-    {
-      topic: 'Node.js Event Loop Streams & Buffers',
-      skill: 'Node.js',
-      severity: 'CRITICAL',
-      missedIn: 'Baseline Diagnostic (Question 3)',
-      recommendedDoc: 'https://nodejs.org/en/docs/guides/event-loop-timers-and-nexttick/',
-      docTitle: 'Node.js Official Guide: Event Loop, Timers, and process.nextTick()',
-    },
-    {
-      topic: 'React Asynchronous State Batching Closures',
-      skill: 'React',
-      severity: 'HIGH',
-      missedIn: 'Baseline Diagnostic (Question 2)',
-      recommendedDoc: 'https://react.dev/reference/react/useState#updating-state-based-on-the-previous-state',
-      docTitle: 'React Docs: Updating State Based on the Previous State',
-    },
-  ];
+  const weakSkills = state.skills
+    .filter((s) => s.gap > 0)
+    .sort((a, b) => b.gap - a.gap);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.learning.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Learning Hub
+          <ArrowLeft className="w-4 h-4" /> Learning Hub
         </Link>
-        <span className="text-xs font-bold text-brand-rose uppercase">Weak Topics Remediation</span>
+        <Badge variant="rose">{weakSkills.length} Active Skill Gap(s)</Badge>
       </div>
 
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-          Diagnostic Weak Topic Remediation
-        </h1>
-        <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-          Identified specifically from incorrect or low-confidence responses during calibrated diagnostic assessments.
+      <div>
+        <h1 className="font-display text-4xl uppercase text-brand-ink">Weak Topics &amp; Gap Remediation</h1>
+        <p className="text-sm text-brand-ink/80 mt-1">
+          Derived dynamically from your calibrated levels vs target role requirements.
         </p>
       </div>
 
-      <div className="space-y-4">
-        {weakTopics.map((item) => (
-          <div key={item.topic} className="bg-brand-paper border-[1.5px] border-brand-ink p-6 shadow-editorial space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Badge variant="rose">{item.severity} GAP</Badge>
-                <span className="text-xs font-bold text-brand-ink">{item.skill}</span>
+      {weakSkills.length === 0 ? (
+        <Card className="p-8 text-center space-y-3">
+          <CheckCircle2 className="w-10 h-10 text-brand-orange mx-auto" />
+          <h2 className="font-display text-2xl uppercase text-brand-ink">Zero Unresolved Skill Gaps</h2>
+          <p className="text-xs text-brand-ink/75">All tracked skills meet or exceed target role thresholds.</p>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {weakSkills.map((t) => (
+            <Card key={t.name} accentBorder={t.priority === 'CRITICAL' ? 'rose' : 'orange'} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge variant={t.priority === 'CRITICAL' ? 'rose' : 'yellow'}>{t.priority} GAP</Badge>
+                  <span className="text-xs font-mono text-brand-ink/70">
+                    Current {t.currentLevel} &rarr; Target {t.requiredLevel} ({t.gap} level step{t.gap > 1 ? 's' : ''})
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-bold uppercase text-brand-ink flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-brand-rose" /> {t.name}
+                </h2>
               </div>
-              <span className="text-xs text-brand-ink/60 font-semibold">{item.missedIn}</span>
-            </div>
-
-            <h3 className="font-display text-2xl font-bold uppercase text-brand-ink">
-              {item.topic}
-            </h3>
-
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <a
-                href={item.recommendedDoc}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1"
-              >
-                Read Official Specification: {item.docTitle} <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-
-              <Link href={ROUTES.app.practice.debugging}>
-                <Button variant="outline" size="sm">
-                  Practice Debugging Scenario →
-                </Button>
-              </Link>
-            </div>
-          </div>
-        ))}
-      </div>
+              <div className="flex gap-2 shrink-0">
+                <Link href={`${ROUTES.app.practice.coding}?skill=${encodeURIComponent(t.name)}`}>
+                  <Button variant="primary" size="sm">Practice {t.name} &rarr;</Button>
+                </Link>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

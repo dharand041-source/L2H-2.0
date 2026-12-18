@@ -20,6 +20,7 @@ import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { CountUp } from '@/components/reactbits';
 
 export default function AnalyticsCockpitPage() {
   const { state, nextAction } = useCandidateState();
@@ -39,17 +40,17 @@ export default function AnalyticsCockpitPage() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="editorial-badge bg-brand-yellow text-brand-ink">
-                Longitudinal Telemetry
+                Progress Over Time
               </span>
               <span className="text-xs font-mono text-brand-ink/70 font-bold uppercase tracking-wider">
                 Target Role: {currentRole?.title || 'Full-Stack Developer'}
               </span>
             </div>
             <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-              Candidate Analytics Cockpit
+              Your Progress Analytics
             </h1>
             <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-              Objective growth curves tracking diagnostic evaluations, study hours, code execution accuracy, and application conversion.
+              Track how your test scores, practice consistency, and application responses improve over time.
             </p>
           </div>
 
@@ -68,7 +69,7 @@ export default function AnalyticsCockpitPage() {
             Role Readiness
           </span>
           <div className="font-display text-4xl font-bold text-brand-orange mt-1">
-            {isAssessed ? `${state.readinessScore}%` : 'NOT ASSESSED'}
+            {isAssessed ? <CountUp to={state.readinessScore} suffix="%" /> : 'NOT ASSESSED'}
           </div>
           <div className="text-xs text-brand-ink/70 mt-1 font-semibold">
             {isAssessed ? 'Calibrated baseline evidence' : 'Diagnostic assessment pending'}

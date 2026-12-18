@@ -1,15 +1,9 @@
 import { createClient } from './supabase/client';
+import { isValidSupabaseConfig, SUPABASE_CONFIG_ERROR } from './supabase/config';
 
-export const isSupabaseConfigured = () => {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return Boolean(
-    url &&
-    url !== 'https://placeholder.supabase.co' &&
-    key &&
-    key !== 'placeholder-anon-key'
-  );
-};
+export { SUPABASE_CONFIG_ERROR };
+
+export const isSupabaseConfigured = () => isValidSupabaseConfig();
 
 /**
  * Universal browser and client-side safe Supabase Client.

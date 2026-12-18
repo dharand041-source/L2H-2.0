@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCandidateState } from '@/lib/data/state-store';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { EditorialTabs } from '@/components/ui/editorial-tabs';
 import { ROUTES } from '@/lib/routes';
 import {
   SettingsStore,
@@ -27,9 +30,14 @@ import {
 } from '@/lib/settings';
 
 export default function SettingsPage() {
+  const router = useRouter();
+  const { signOut } = useCandidateState();
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [activeTab, setActiveTab] = useState<'PRIVACY' | 'CAREER' | 'ASSESSMENT' | 'NOTIFICATIONS' | 'ACCOUNT'>('PRIVACY');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [cacheNotice, setCacheNotice] = useState<string | null>(null);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
 
   useEffect(() => {
     setSettings(SettingsStore.getSettings());
@@ -89,21 +97,11 @@ export default function SettingsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-brand-ink/20">
-        {tabs.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => setActiveTab(tab.value)}
-            className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider whitespace-nowrap border transition-all shadow-editorial-sm ${
-              activeTab === tab.value
-                ? 'bg-brand-ink text-white border-brand-ink'
-                : 'bg-brand-paper text-brand-ink border-brand-ink hover:bg-brand-orange hover:text-white'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <EditorialTabs
+        tabs={tabs}
+        value={activeTab}
+        onChange={(val) => setActiveTab(val)}
+      />
 
       {/* Content Panels */}
       <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 sm:p-8 shadow-editorial space-y-6">
@@ -384,28 +382,87 @@ export default function SettingsPage() {
           <div className="space-y-6">
             <div className="border-b border-brand-ink/15 pb-3">
               <h2 className="font-display text-2xl font-bold uppercase text-brand-ink">
-                Security &amp; Account Identity
+                Security &amp; Account Session
               </h2>
               <p className="text-xs text-brand-ink/70 mt-0.5">
-                Canonical identity authenticated via Supabase session encryption.
+                Your account and saved progress stay private to your signed-in profile.
               </p>
             </div>
 
             <div className="p-4 bg-brand-cream border border-brand-ink/30 space-y-3">
               <div className="text-xs font-semibold text-brand-ink">
-                Identity Status: <strong className="text-green-700">Authenticated Session (Active)</strong>
+                Session Status: <strong className="text-green-700">Signed In (Active)</strong>
               </div>
               <p className="text-[11px] text-brand-ink/70 leading-relaxed">
-                All personal assessment records, private resume iterations, and application tracker items are protected by database Row-Level Security (RLS) bound strictly to your authenticated UID.
+                Your assessment scores, resume drafts, saved careers, and application notes are protected by Row-Level Security so only your account can view or update them.
               </p>
             </div>
 
-            <div className="pt-2 flex flex-wrap gap-3">
+            {cacheNotice && (
+              <div className="p-3 bg-brand-yellow border border-brand-ink text-xs font-bold text-brand-ink flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{cacheNotice}</span>
+              </div>
+            )}
+
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link href={ROUTES.app.profile}>
                 <Button variant="outline" size="sm">
-                  Edit Professional Profile →
+                  Edit Your Profile →
                 </Button>
               </Link>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isSigningOut}
+                onClick={async () => {
+                  setIsSigningOut(true);
+                  await signOut();
+                  router.push(ROUTES.auth.login);
+                }}
+              >
+                <LogOut className="w-3.5 h-3.5 mr-1.5" />
+                {isSigningOut ? 'Signing Out...' : 'Sign Out'}
+              </Button>
+
+              {!confirmClearCache ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmClearCache(true)}
+                  className="text-brand-rose hover:text-brand-orange"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                  Clear Local Browser Cache
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2 p-2 bg-red-50 border border-red-300">
+                  <span className="text-[11px] font-semibold text-red-900">
+                    Clear cached drafts on this browser?
+                  </span>
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        Object.keys(window.localStorage).forEach((key) => {
+                          if (key.startsWith('l2h_')) {
+                            window.localStorage.removeItem(key);
+                          }
+                        });
+                      }
+                      setConfirmClearCache(false);
+                      setCacheNotice('Local browser cache cleared. Database records in your Supabase account were not deleted.');
+                    }}
+                  >
+                    Confirm Clear
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmClearCache(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )}

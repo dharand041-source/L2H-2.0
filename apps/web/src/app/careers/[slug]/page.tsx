@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { getCareerBySlug } from '@/lib/data/careers-data';
+import { savePendingRoleSlug, useCandidateState } from '@/lib/data/state-store';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
 import { EditorialNav } from '@/components/layout/editorial-nav';
 import { Button } from '@/components/ui/button';
@@ -13,8 +15,28 @@ import { Badge } from '@/components/ui/badge';
 
 export default function PublicCareerDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const slug = params?.slug as string;
   const role = getCareerBySlug(slug);
+  const { setTargetRole } = useCandidateState();
+  const [isSelecting, setIsSelecting] = useState(false);
+
+  const handleStartRoleJourney = async () => {
+    if (!role || isSelecting) return;
+    setIsSelecting(true);
+    savePendingRoleSlug(role.slug);
+    try {
+      if (isSupabaseConfigured()) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await setTargetRole(role.slug);
+          router.push(ROUTES.app.dashboard);
+          return;
+        }
+      }
+    } catch {}
+    router.push(`${ROUTES.auth.signup}?role=${encodeURIComponent(role.slug)}`);
+  };
 
   if (!role) {
     return (
@@ -64,11 +86,9 @@ export default function PublicCareerDetailPage() {
             </div>
 
             <div className="pt-4 flex gap-3">
-              <Link href={ROUTES.auth.signup}>
-                <Button variant="primary" size="lg">
-                  Start Your Journey into {role.title} →
-                </Button>
-              </Link>
+              <Button variant="primary" size="lg" onClick={handleStartRoleJourney} disabled={isSelecting}>
+                {isSelecting ? 'Saving Role...' : `Start Your Journey into ${role.title} →`}
+              </Button>
             </div>
           </div>
 

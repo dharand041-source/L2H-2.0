@@ -22,19 +22,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-bold uppercase tracking-wider transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-ink focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:translate-x-[1px] active:translate-y-[1px]';
+      'inline-flex items-center justify-center rounded-2xl font-semibold tracking-normal transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-orange/40 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]';
 
     const variants = {
       primary:
-        'bg-brand-orange text-white border-[1.5px] border-brand-ink shadow-editorial hover:shadow-editorial-hover hover:-translate-x-[2px] hover:-translate-y-[2px]',
+        'bg-brand-orange text-white border border-brand-orange/20 shadow-editorial-sm hover:shadow-editorial hover:-translate-y-0.5 hover:bg-brand-orange/95',
       secondary:
-        'bg-brand-rose text-white border-[1.5px] border-brand-ink shadow-editorial hover:shadow-editorial-hover hover:-translate-x-[2px] hover:-translate-y-[2px]',
+        'bg-brand-rose text-white border border-brand-rose/20 shadow-editorial-sm hover:shadow-editorial hover:-translate-y-0.5 hover:bg-brand-rose/95',
       accent:
-        'bg-brand-yellow text-brand-ink border-[1.5px] border-brand-ink shadow-editorial hover:shadow-editorial-hover hover:-translate-x-[2px] hover:-translate-y-[2px]',
+        'bg-brand-yellow text-brand-ink border border-slate-900/10 shadow-editorial-sm hover:shadow-editorial hover:-translate-y-0.5',
       outline:
-        'bg-brand-paper text-brand-ink border-[1.5px] border-brand-ink shadow-editorial hover:bg-brand-cream hover:shadow-editorial-hover hover:-translate-x-[2px] hover:-translate-y-[2px]',
+        'bg-white text-brand-ink border border-slate-200 shadow-editorial-sm hover:bg-brand-cream/50 hover:border-slate-300 hover:shadow-editorial hover:-translate-y-0.5',
       ghost:
-        'bg-transparent text-brand-ink hover:bg-black/5 border border-transparent',
+        'bg-transparent text-brand-ink hover:bg-white/70 border border-transparent',
     };
 
     const sizes = {

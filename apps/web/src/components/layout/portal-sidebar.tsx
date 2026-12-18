@@ -23,6 +23,9 @@ import {
   LogOut,
   Target,
   ShieldCheck,
+  Sparkles,
+  Trophy,
+  Lock,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { useCandidateState } from '@/lib/data/state-store';
@@ -93,12 +96,6 @@ export const PortalSidebar: React.FC = () => {
       isActive: pathname?.startsWith(ROUTES.app.practice.home),
     },
     {
-      label: 'Projects & Proof',
-      href: ROUTES.app.projects.home,
-      icon: <FolderGit2 className="h-full w-full" />,
-      isActive: pathname?.startsWith(ROUTES.app.projects.home),
-    },
-    {
       label: 'Interview Simulator',
       href: ROUTES.app.interview.home,
       icon: <Mic className="h-full w-full" />,
@@ -142,7 +139,25 @@ export const PortalSidebar: React.FC = () => {
       isActive: pathname?.startsWith(ROUTES.app.analytics.home),
     },
     {
-      label: 'Validation Lab',
+      label: 'AI Career Coach',
+      href: ROUTES.app.coach,
+      icon: <Sparkles className="h-full w-full" />,
+      isActive: pathname?.startsWith(ROUTES.app.coach),
+    },
+    {
+      label: 'Leaderboard',
+      href: ROUTES.app.leaderboard,
+      icon: <Trophy className="h-full w-full" />,
+      isActive: pathname?.startsWith(ROUTES.app.leaderboard),
+    },
+    {
+      label: 'Admin Governance',
+      href: ROUTES.app.admin,
+      icon: <Lock className="h-full w-full" />,
+      isActive: pathname?.startsWith(ROUTES.app.admin),
+    },
+    {
+      label: 'System Diagnostics',
       href: ROUTES.app.validation,
       icon: <ShieldCheck className="h-full w-full" />,
       isActive: pathname?.startsWith(ROUTES.app.validation),
@@ -180,7 +195,7 @@ export const PortalSidebar: React.FC = () => {
       navItems={navItems}
       logoutItem={logoutItem}
       onClose={close}
-      className="h-full w-full rounded-none border-y-0 border-l-0 border-r-[1.5px] border-brand-ink bg-brand-cream shadow-none max-w-none"
+      className="h-full w-full rounded-none border-y-0 border-l-0 border-r border-slate-900/10 bg-white/75 backdrop-blur-md shadow-none max-w-none"
     />
   );
 };

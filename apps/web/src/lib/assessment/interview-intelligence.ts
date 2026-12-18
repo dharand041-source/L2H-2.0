@@ -307,3 +307,236 @@ export function evaluateInterviewResponse(
     growthAreas,
   };
 }
+
+export type RemastoRoundType =
+  | 'WARM_UP'
+  | 'ROLE_TECHNICAL'
+  | 'BEHAVIORAL_STAR'
+  | 'LIVE_CODING_CASE';
+
+export type RemastoDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+
+export interface RemastoQuestionItem extends InterviewTurn {
+  claimSource?: string;
+  sampleImprovedAnswer: string;
+}
+
+export interface RemastoTurnScore {
+  confidenceFluency: number;
+  starStructure: number;
+  domainResumeRelevance: number;
+  communicationClarity: number;
+  overallScore: number;
+  feedbackText: string;
+  sampleImprovedAnswer: string;
+}
+
+export function extractResumeHighlights(resumeText: string): {
+  bullets: string[];
+  keywordsFound: string[];
+} {
+  const lines = (resumeText || '')
+    .split('\n')
+    .map((l) => l.replace(/^[-*•]\s*/, '').trim())
+    .filter((l) => l.length >= 20 && l.length <= 180 && !l.includes('@'));
+
+  const keywords = (resumeText || '')
+    .split(/[\s,;|/]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 3 && /^[a-zA-Z0-9.+#-]+$/.test(w));
+
+  return {
+    bullets: lines.slice(0, 4),
+    keywordsFound: Array.from(new Set(keywords)).slice(0, 12),
+  };
+}
+
+export function generateRemastoInterviewSet(
+  roleSlug: string,
+  roundType: RemastoRoundType,
+  difficulty: RemastoDifficulty,
+  resumeText: string,
+  jobDescription?: string
+): RemastoQuestionItem[] {
+  const role = getCareerBySlug(roleSlug);
+  const roleTitle = role?.title || 'Full-Stack Web Developer';
+  const topics = role?.interviewTopics || ['Core Workflows', 'Trade-offs', 'Debugging'];
+  const skills = role?.requiredSkills.map((s) => s.name) || ['Core Skills'];
+  const langs = role?.codingLanguages || ['Core Tooling'];
+  const { bullets } = extractResumeHighlights(resumeText);
+
+  const primaryClaim = bullets[0] || `your recent ${skills[0]} work`;
+  const jdSnippet = (jobDescription || '').trim().split('\n')[0]?.slice(0, 90);
+  const jdContext = jdSnippet ? ` for "${jdSnippet}"` : '';
+
+  const levelAdjective =
+    difficulty === 'BEGINNER'
+      ? 'foundational'
+      : difficulty === 'ADVANCED'
+      ? 'senior production-scale'
+      : 'practical applied';
+
+  if (roundType === 'WARM_UP') {
+    return [
+      {
+        id: `rem-warm-1-${roleSlug}`,
+        stage: 'BEHAVIORAL',
+        claimSource: primaryClaim,
+        questionText: `Welcome! Looking at your resume for ${roleTitle}${jdContext}, walk me through "${primaryClaim}" and why this role excites you right now.`,
+        expectedConcepts: [skills[0] || 'Motivation', roleTitle, 'Impact metric', 'Goal alignment'],
+        sampleImprovedAnswer: `In my recent project (${primaryClaim}), I focused directly on ${skills[0]} using ${langs[0]}. By breaking the problem into measurable milestones and validating outcomes cleanly, I lifted reliability by ~25% — which directly aligns with what I want to bring as a ${roleTitle}.`,
+      },
+      {
+        id: `rem-warm-2-${roleSlug}`,
+        stage: 'TECHNICAL',
+        claimSource: `Resume Skill: ${skills[0]}`,
+        questionText: `At a ${levelAdjective} level, which ${langs[0]} or ${skills[0]} concept on your CV do you feel strongest in, and what is one edge case you always double-check?`,
+        expectedConcepts: [langs[0] || 'Tooling', skills[0] || 'Edge cases', 'Verification'],
+        sampleImprovedAnswer: `I am most confident working with ${langs[0]} on ${skills[0]}. Before shipping, I always double-check input validation, boundary conditions, and performance metrics so failures never happen silently in production.`,
+      },
+      {
+        id: `rem-warm-3-${roleSlug}`,
+        stage: 'BEHAVIORAL',
+        questionText: `When stepping into an unfamiliar codebase or workflow in week one as a ${roleTitle}, how do you ramp up quickly without slowing your team down?`,
+        expectedConcepts: ['Documentation review', 'Small starter deliverables', 'Clarifying questions', 'Telemetry'],
+        sampleImprovedAnswer: `First I map existing workflows and tests locally, reproduce an open low-risk bug to understand end-to-end conventions, and prepare batched clarifying questions for onboarding check-ins so I contribute value within days.`,
+      },
+    ];
+  }
+
+  if (roundType === 'BEHAVIORAL_STAR') {
+    return [
+      {
+        id: `rem-star-1-${roleSlug}`,
+        stage: 'BEHAVIORAL',
+        claimSource: primaryClaim,
+        questionText: `Tell me about the toughest blocker behind "${primaryClaim}" using the STAR structure (Situation, Task, Action, Result). What trade-off did you make?`,
+        expectedConcepts: ['Situation', 'Task', 'Action', 'Quantified Result'],
+        sampleImprovedAnswer: `Situation: A recurring bottleneck threatened launch quality. Task: I owned diagnosing and resolving it within two days. Action: I isolated root causes with structured logs, tested a targeted fix with ${langs[0]}, and added validation guards. Result: Reduced failure rates by 35% ahead of deadline.`,
+      },
+      {
+        id: `rem-star-2-${roleSlug}`,
+        stage: 'BEHAVIORAL',
+        questionText: `Describe a time a stakeholder or teammate disagreed with your recommendation around ${skills[1] || skills[0]}. How did you resolve it constructively?`,
+        expectedConcepts: ['Empathy', 'Data/evidence', 'Alignment', 'Measured outcome'],
+        sampleImprovedAnswer: `I listened to their constraints first, benchmarked both options side-by-side against our shared KPIs, and proposed a small time-boxed test to decide objectively with evidence rather than opinion.`,
+      },
+      {
+        id: `rem-star-3-${roleSlug}`,
+        stage: 'BEHAVIORAL',
+        questionText: `Share a mistake or missed detail you caught after shipping in ${roleTitle} work. How did you prevent it from happening again?`,
+        expectedConcepts: ['Ownership', 'Immediate mitigation', 'Root cause', 'Preventive safeguard'],
+        sampleImprovedAnswer: `Once a validation edge case slipped into review. I owned it immediately, communicated timeline clearly, shipped the fix cleanly, and added an automated regression check to our checklist so it never recurred.`,
+      },
+    ];
+  }
+
+  if (roundType === 'LIVE_CODING_CASE') {
+    return [
+      {
+        id: `rem-case-1-${roleSlug}`,
+        stage: 'SYSTEM_DESIGN',
+        claimSource: `Languages: ${langs.join(', ')}`,
+        questionText: `Live ${levelAdjective} Case for ${roleTitle}${jdContext}: Using ${langs[0]}, walk step-by-step through how you handle dirty edge inputs, time/space trade-offs, and test verification for "${topics[0]}".`,
+        expectedConcepts: [topics[0], langs[0], 'Edge cases', 'Complexity/verification'],
+        sampleImprovedAnswer: `I start by clarifying input bounds and empty/null edge cases, outline a clean linear pass avoiding nested bottlenecks, trace two sample inputs by hand, and verify both normal and boundary edge cases systematically.`,
+      },
+      {
+        id: `rem-case-2-${roleSlug}`,
+        stage: 'TECHNICAL',
+        questionText: `In a ${roleTitle} scenario involving "${topics[1] || skills[1] || skills[0]}", if performance degrades 5x under peak traffic, walk through your exact step-by-step triage plan.`,
+        expectedConcepts: ['Profiling/telemetry', 'Bottleneck isolation', 'Caching/indexing', 'Validation'],
+        sampleImprovedAnswer: `First isolate whether latency sits in compute, network, or query plans using metrics; inspect slowest paths, eliminate redundant N+1 work or unindexed lookups, benchmark before/after p95, and monitor alerting thresholds.`,
+      },
+      {
+        id: `rem-case-3-${roleSlug}`,
+        stage: 'SYSTEM_DESIGN',
+        questionText: `How would you design 5 visible + edge-case tests to guarantee zero regressions before deploying changes in ${skills[0]}?`,
+        expectedConcepts: ['Happy path', 'Boundary edges', 'Invalid/null input', 'Automated regression'],
+        sampleImprovedAnswer: `Cover standard happy-path baseline, exact inclusive lower/upper edges, empty or null inputs, duplicate/concurrent bursts, and expected schema/type contracts cleanly in automated CI checks.`,
+      },
+    ];
+  }
+
+  // Default: ROLE_TECHNICAL (verifies CV claims + JD + role topics)
+  return [
+    {
+      id: `rem-tech-1-${roleSlug}`,
+      stage: 'TECHNICAL',
+      claimSource: primaryClaim,
+      questionText: `Your resume highlights "${primaryClaim}". At a ${levelAdjective} ${roleTitle} bar${jdContext}, explain the underlying architecture or mechanics behind "${topics[0] || skills[0]}" and key trade-offs you balanced.`,
+      expectedConcepts: [topics[0] || skills[0] || 'Architecture', skills[0] || 'Core Competency', 'Trade-offs', 'Reliability'],
+      sampleImprovedAnswer: `When working on ${topics[0] || skills[0]}, I balance simplicity, maintainability, and latency. Choosing explicit contracts and validated boundaries ensures ${skills[0]} components scale safely without fragile assumptions.`,
+    },
+    {
+      id: `rem-tech-2-${roleSlug}`,
+      stage: 'SYSTEM_DESIGN',
+      claimSource: `Core Skill: ${skills[1] || skills[0]}`,
+      questionText: `Walking deeper into "${topics[1] || topics[0]}", how does ${langs[0]} / ${skills[1] || skills[0]} behave under unexpected partial failure or malformed inputs?`,
+      expectedConcepts: [skills[1] || skills[0], 'Error boundaries', 'Recovery/idempotency', 'Observability'],
+      sampleImprovedAnswer: `Instead of failing silently, I enforce strict schema guards at entry boundaries, apply structured retries or graceful fallbacks, and log actionable telemetry so anomalies surface immediately.`,
+    },
+    {
+      id: `rem-tech-3-${roleSlug}`,
+      stage: 'BEHAVIORAL',
+      questionText: `If hired as a ${roleTitle}, how would your verified experience in ${skills.slice(0, 2).join(' and ')} let you deliver measurable value within your first 30 days?`,
+      expectedConcepts: ['30-day execution', 'Metrics focus', 'Collaboration', skills[0]],
+      sampleImprovedAnswer: `In the first 30 days I would align on core team KPIs, audit quick wins in ${skills[0]}, deliver cleanly tested increments with peers, and establish repeatable metrics tracking measurable impact.`,
+    },
+  ];
+}
+
+export function evaluateRemastoTurn(
+  question: RemastoQuestionItem,
+  candidateAnswer: string,
+  resumeText: string
+): RemastoTurnScore {
+  const base = evaluateInterviewResponse(question, candidateAnswer);
+  const lower = (candidateAnswer || '').toLowerCase();
+  const wordCount = lower.split(/\s+/).filter(Boolean).length;
+
+  const hasStarMarkers =
+    ['situation', 'task', 'action', 'result', 'because', 'therefore', 'first', 'then'].filter((m) =>
+      lower.includes(m)
+    ).length;
+  const hasMetrics = /\d+(%|\+|x|ms|s|hrs?|k)?/i.test(candidateAnswer);
+
+  const starStructure =
+    wordCount < 10
+      ? 42
+      : Math.min(96, 62 + hasStarMarkers * 9 + (hasMetrics ? 10 : 0));
+
+  const confidenceFluency =
+    wordCount < 10
+      ? 44
+      : Math.min(
+          95,
+          Math.round(
+            base.communication * 0.75 +
+              (lower.includes('um ') || lower.includes('maybe') ? 10 : 22)
+          )
+        );
+
+  // Check CV / Domain term overlap
+  const { keywordsFound } = extractResumeHighlights(resumeText);
+  const cvMatches = keywordsFound.filter((k) => lower.includes(k.toLowerCase())).length;
+  const domainResumeRelevance =
+    wordCount < 10
+      ? 40
+      : Math.min(97, Math.round(base.technicalCorrectness * 0.8 + Math.min(cvMatches * 5, 18)));
+
+  const communicationClarity = base.structuralClarity;
+  const overallScore = Math.round(
+    (confidenceFluency + starStructure + domainResumeRelevance + communicationClarity) / 4
+  );
+
+  return {
+    confidenceFluency,
+    starStructure,
+    domainResumeRelevance,
+    communicationClarity,
+    overallScore,
+    feedbackText: base.detailedReport || base.feedbackText || 'Structured answer evaluated.',
+    sampleImprovedAnswer: question.sampleImprovedAnswer,
+  };
+}

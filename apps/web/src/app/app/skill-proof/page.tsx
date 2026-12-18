@@ -24,7 +24,7 @@ export default function SkillProofHubPage() {
   const proofTabs = [
     { label: 'Verified Skills Ledger', href: ROUTES.app.skillProof.skills },
     { label: 'Artifact Evidence', href: ROUTES.app.skillProof.evidence },
-    { label: 'Rubric Projects', href: ROUTES.app.skillProof.projects },
+    { label: 'Practice Arena', href: ROUTES.app.practice.home },
     { label: 'Open Certifications', href: ROUTES.app.skillProof.certificates },
     { label: 'Achievements', href: ROUTES.app.skillProof.achievements },
   ];

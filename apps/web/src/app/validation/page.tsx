@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/lib/routes';
 
 export const metadata = {
-  title: 'Technology Validation Lab (TRL 4) | Learn-2-Hire',
-  description: 'SEVA TRL 4 Software Component Integration and Laboratory Validation Dossier for Learn-2-Hire 2.0.',
+  title: 'Platform System Diagnostics | Learn2Hire 2.0',
+  description: 'Component integration checks and quality assurance overview for Learn2Hire 2.0.',
 };
 
 export default function PublicValidationPage() {
@@ -18,19 +18,19 @@ export default function PublicValidationPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-brand-ink/15 pb-4">
             <div>
               <span className="editorial-badge bg-brand-orange text-white text-[10px]">
-                SEVA TRL 4 VALIDATION DOSSIER
+                SYSTEM DIAGNOSTICS
               </span>
               <h1 className="font-display text-3xl md:text-4xl font-bold uppercase mt-2">
-                Innovation Validation Lab
+                Platform Quality &amp; Test Suite
               </h1>
             </div>
             <div className="text-right">
-              <div className="text-xs font-mono font-bold text-brand-ink/60 uppercase">Target Readiness Level</div>
-              <div className="font-display text-xl font-bold text-brand-ink">TRL 4 (Validated in Laboratory)</div>
+              <div className="text-xs font-mono font-bold text-brand-ink/60 uppercase">Verification Status</div>
+              <div className="font-display text-xl font-bold text-brand-ink">Module Checks Active</div>
             </div>
           </div>
           <p className="text-sm text-brand-ink/80 leading-relaxed max-w-3xl">
-            This dossier provides evaluators and judges with verifiable documentation of system component integration across the Learn-2-Hire 2.0 platform. Per SEVA specifications, TRL 4 represents software components functionally integrated and tested in a laboratory environment before multi-institutional deployment.
+            Inspect how core Learn2Hire 2.0 modules work together across career mapping, adaptive assessments, browser-sandboxed coding practice, and opportunity tracking.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <Link href={ROUTES.app.validation}>
@@ -57,7 +57,7 @@ export default function PublicValidationPage() {
               { title: 'Adaptive Assessment Engine', status: 'VALIDATED', desc: 'Multi-tier calibration (Beginner, Amateur, Professional) with bounded streak adaptation.' },
               { title: 'Skill Analysis Engine', status: 'VALIDATED', desc: 'Calibrated readiness %, constructive non-judgmental diagnostic labels, zero fake scores.' },
               { title: 'Learning Recommendation Engine', status: 'VALIDATED', desc: 'Targeted free curricula (W3Schools, MDN, CS50) addressing verified skill gaps.' },
-              { title: 'Practice Sandbox Engine', status: 'VALIDATED', desc: 'Node VM AST sandbox execution with static security analyzer blocking forbidden system calls.' },
+              { title: 'Practice Sandbox Engine', status: 'VALIDATED', desc: 'Isolated browser Web Worker execution for JavaScript plus an in-memory read-only SQL evaluator and static guard.' },
               { title: 'Interview Simulation Engine', status: 'VALIDATED', desc: 'Microphone speech recognition with editable interim transcripts and text fallback.' },
               { title: 'Resume ATS Engine', status: 'VALIDATED', desc: 'Role-specific keyword density and experience qualification analyzer.' },
               { title: 'Opportunity Matching Engine', status: 'VALIDATED', desc: 'Explainable factor-based qualification matching against verified skill evidence.' },

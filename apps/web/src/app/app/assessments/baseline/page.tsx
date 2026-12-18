@@ -59,16 +59,24 @@ export default function BaselineAssessmentRunnerPage() {
   });
 
   const [calibratedEntryLevel, setCalibratedEntryLevel] = useState<CandidateEntryLevel>('BEGINNER');
+  const [selectedTier, setSelectedTier] = useState<CandidateEntryLevel | null>(null);
 
-  // Load saved calibration state from session if available
+  // Load saved calibration state and reset local session UI cleanly whenever target role changes
   useEffect(() => {
+    setCurrentIndex(0);
+    setSelectedAnswers({});
+    setRevealedExplanation(null);
     try {
       const savedLevel = sessionStorage.getItem(`l2h_calibrated_level_${roleSlug}`) as CandidateEntryLevel;
       if (savedLevel && ['BEGINNER', 'AMATEUR', 'PROFESSIONAL'].includes(savedLevel)) {
         setCalibratedEntryLevel(savedLevel);
         setFlowStage('ASSESSMENT');
+      } else {
+        setFlowStage('ROLE_INTRO');
       }
-    } catch {}
+    } catch {
+      setFlowStage('ROLE_INTRO');
+    }
   }, [roleSlug]);
 
   // Build dynamic blueprint and session dynamically for the current career role and entry level
@@ -140,7 +148,16 @@ export default function BaselineAssessmentRunnerPage() {
   const totalQuestions = testQuestions.length;
 
   const handleStartCalibration = () => {
-    setFlowStage('CALIBRATION');
+    if (!selectedTier) return;
+    setCalibratedEntryLevel(selectedTier);
+    setCurrentIndex(0);
+    setSelectedAnswers({});
+    try {
+      sessionStorage.removeItem(`l2h_baseline_answers_${roleSlug}`);
+      sessionStorage.removeItem(`l2h_baseline_idx_${roleSlug}`);
+      sessionStorage.setItem(`l2h_calibrated_level_${roleSlug}`, selectedTier);
+    } catch {}
+    setFlowStage('ASSESSMENT');
   };
 
   const handleCompleteCalibration = () => {
@@ -276,84 +293,135 @@ export default function BaselineAssessmentRunnerPage() {
   };
 
   // =========================================================================
-  // VIEW 1: ROLE INTRODUCTION (Step 12)
+  // VIEW 1: MINIMALIZED DIAGNOSTIC INTRO + MANDATORY TIER GATE
   // =========================================================================
   if (flowStage === 'ROLE_INTRO') {
+    const tierOptions: Array<{
+      id: CandidateEntryLevel;
+      label: string;
+      difficultyLabel: string;
+      desc: string;
+    }> = [
+      {
+        id: 'BEGINNER',
+        label: 'Beginner',
+        difficultyLabel: 'Easy • L1–L2',
+        desc: 'Foundational concepts, syntax, and core workflows',
+      },
+      {
+        id: 'AMATEUR',
+        label: 'Intermediate',
+        difficultyLabel: 'Medium • L3',
+        desc: 'Applied debugging, integration, and practical trade-offs',
+      },
+      {
+        id: 'PROFESSIONAL',
+        label: 'Advanced',
+        difficultyLabel: 'High • L4–L5',
+        desc: 'System architecture, optimization, security, and edge cases',
+      },
+    ];
+
     return (
       <div className="max-w-3xl mx-auto space-y-6">
-        <div className="bg-brand-paper border-[1.5px] border-brand-ink p-6 sm:p-8 shadow-editorial space-y-6">
-          <div className="flex items-center gap-2">
-            <span className="editorial-badge bg-brand-orange text-white text-xs">
-              Adaptive Baseline Assessment
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          {/* Single Pill + Role Title + 1-Line Tagline */}
+          <div className="space-y-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#4F46E5] text-white">
+              ADAPTIVE DIAGNOSTIC
             </span>
-            <span className="text-xs font-mono text-brand-ink/70 font-bold uppercase tracking-wider">
-              Diagnostic Mode
-            </span>
-          </div>
-
-          <div>
-            <span className="text-xs font-extrabold uppercase tracking-widest text-brand-ink/60 block">
-              Your Selected Career
-            </span>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase text-brand-ink mt-1">
-              {currentRole?.title || 'Full-Stack Developer'}
+            <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase text-[#1E293B] pt-1">
+              {currentRole?.title || 'Full-Stack Web Developer'}
             </h1>
-            <p className="text-sm text-brand-ink/80 mt-2 leading-relaxed">
-              {currentRole?.shortDesc || currentRole?.description}
+            <p className="text-sm text-[#475569]">
+              {currentRole?.shortDesc || 'Calibrated technical and applied role diagnostic.'}
             </p>
           </div>
 
-          {/* Tested competencies */}
-          <div className="p-4 bg-brand-cream border border-brand-ink/30 space-y-3">
-            <h2 className="text-xs font-extrabold uppercase tracking-widest text-brand-ink">
-              What You Will Be Tested On
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {currentRole?.requiredSkills.map((s) => (
-                <Badge key={s.name} variant="default" className="text-xs">
-                  {s.name} ({s.level})
-                </Badge>
-              ))}
-              <Badge variant="paper" className="text-xs">Aptitude &amp; Reasoning</Badge>
+          {/* 3-4 Clean Core Skill Pills Without (L3)/(L4) Clutter */}
+          <div className="flex flex-wrap gap-2">
+            {(currentRole?.requiredSkills || []).slice(0, 4).map((s) => (
+              <span
+                key={s.name}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E293B] text-white"
+              >
+                {s.name}
+              </span>
+            ))}
+          </div>
+
+          {/* Subtle Muted Line */}
+          <p className="text-xs sm:text-sm text-[#475569]">
+            &#10024; Adapts to your current level—no prior experience required.
+          </p>
+
+          {/* Mandatory Pre-Assessment Level Selector */}
+          <div className="space-y-3 pt-1">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
+                Select Assessment Level (Required)
+              </h2>
+              {selectedTier && (
+                <span className="text-xs font-semibold text-[#16A34A]">
+                  Level selected
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {tierOptions.map((tier) => {
+                const isSelected = selectedTier === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => setSelectedTier(tier.id)}
+                    className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1.5 ${
+                      isSelected
+                        ? 'border-[#4F46E5] bg-[#EEF2FF]'
+                        : 'border-slate-200 bg-white hover:border-[#4F46E5]/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-base font-bold uppercase text-[#1E293B]">
+                        {tier.label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#1E293B]">
+                        {tier.difficultyLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#475569] leading-relaxed">
+                      {tier.desc}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Beginner reassurance */}
-          <div className="p-4 border-[1.5px] border-brand-ink bg-brand-yellow/20 space-y-1">
-            <div className="flex items-center gap-2 text-sm font-bold text-brand-ink">
-              <Sparkles className="w-4 h-4 text-brand-orange shrink-0" />
-              <span>No Prior Experience? That&apos;s Completely Okay.</span>
-            </div>
-            <p className="text-xs text-brand-ink/80 leading-relaxed">
-              This diagnostic assessment begins from the fundamentals and adapts to your current level.
-              Your score is not a judgment or a pass/fail test—it is your baseline starting map.
-            </p>
+          {/* Single Inline Stat Strip */}
+          <div className="text-xs font-semibold text-[#475569] py-2 border-y border-slate-100 flex flex-wrap items-center gap-3">
+            <span>&#9201; 20–30 mins</span>
+            <span>&bull;</span>
+            <span>&#9889; Adaptive ladder</span>
+            <span>&bull;</span>
+            <span>&#127919; Level-calibrated</span>
           </div>
 
-          {/* Assessment attributes */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono text-brand-ink/80">
-            <div className="p-3 border border-brand-ink/20 bg-brand-paper">
-              <span className="text-[10px] uppercase text-brand-ink/50 block">Estimated Time</span>
-              <span className="font-bold">20-30 Minutes</span>
-            </div>
-            <div className="p-3 border border-brand-ink/20 bg-brand-paper">
-              <span className="text-[10px] uppercase text-brand-ink/50 block">Question Delivery</span>
-              <span className="font-bold">Adaptive Ladder</span>
-            </div>
-            <div className="p-3 border border-brand-ink/20 bg-brand-paper">
-              <span className="text-[10px] uppercase text-brand-ink/50 block">Practical/Coding</span>
-              <span className="font-bold">Level-Calibrated</span>
-            </div>
-          </div>
-
-          <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-brand-ink/10">
-            <Link href={ROUTES.app.career.discover}>
-              <Button variant="outline" size="md">
-                &larr; Change Career Role
+          {/* Concise Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <Link href={ROUTES.app.career.goals}>
+              <Button variant="outline" size="md" className="rounded-xl w-full sm:w-auto">
+                &larr; Change Role
               </Button>
             </Link>
-            <Button variant="primary" size="lg" onClick={handleStartCalibration}>
-              Let&apos;s Find Your Starting Point &rarr;
+            <Button
+              variant="accent"
+              size="lg"
+              disabled={!selectedTier}
+              onClick={handleStartCalibration}
+              className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white disabled:opacity-50"
+            >
+              Start Assessment &rarr;
             </Button>
           </div>
         </div>

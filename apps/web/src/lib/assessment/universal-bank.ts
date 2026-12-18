@@ -1,5 +1,6 @@
 import { computeNormalizedHash } from './normalization';
 import { AssessmentQuestion } from './question-types';
+import { TIERED_ROLE_QUESTIONS } from './tiered-role-bank';
 
 /**
  * Helper to build an AssessmentQuestion with automatic SHA-256 normalized hash calculation.
@@ -15,7 +16,7 @@ function createQ(raw: Omit<AssessmentQuestion, 'normalizedHash'>): AssessmentQue
   };
 }
 
-export const UNIVERSAL_QUESTION_BANK: AssessmentQuestion[] = [
+const UNIVERSAL_QUESTION_BANK_BASE: AssessmentQuestion[] = [
   createQ({
       "id": "fs-l0-web-001",
       "careerRoleSlug": "full-stack-developer",
@@ -2099,6 +2100,17 @@ export const UNIVERSAL_QUESTION_BANK: AssessmentQuestion[] = [
       "originalityStatus": "ORIGINAL_L2H"
   }),
 ];
+
+const seenHashes = new Set<string>();
+const combinedBank: AssessmentQuestion[] = [];
+for (const q of [...TIERED_ROLE_QUESTIONS, ...UNIVERSAL_QUESTION_BANK_BASE]) {
+  if (!seenHashes.has(q.normalizedHash)) {
+    seenHashes.add(q.normalizedHash);
+    combinedBank.push(q);
+  }
+}
+
+export const UNIVERSAL_QUESTION_BANK: AssessmentQuestion[] = combinedBank;
 
 export function getUniversalRoleQuestions(roleSlug: string): AssessmentQuestion[] {
   return UNIVERSAL_QUESTION_BANK.filter(

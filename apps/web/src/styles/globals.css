@@ -1,102 +1,101 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Mandatory 5 Brand Colors */
-  --color-orange: #E43D12;
-  --color-rose: #D6536D;
-  --color-pink: #FFA2B6;
-  --color-yellow: #EFB11D;
-  --color-cream: #EBE9E1;
+  /* Modern Pastel Lavender Bento SaaS Palette */
+  --color-orange: #4F46E5;
+  --color-rose: #EC4899;
+  --color-pink: #F9A8D4;
+  --color-yellow: #FDE68A;
+  --color-mint: #A7F3D0;
+  --color-blush: #FBCFE8;
+  --color-cream: #EAEAFB;
 
   /* Supporting Neutrals */
-  --color-ink: #171714;
-  --color-paper: #F7F5EF;
+  --color-ink: #1E293B;
+  --color-paper: #FFFFFF;
 
   /* Typography */
-  --font-display: 'Anton', 'Bebas Neue', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
   background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(249, 168, 212, 0.22), transparent 38%),
+    radial-gradient(circle at 88% 24%, rgba(167, 243, 208, 0.22), transparent 42%),
+    radial-gradient(circle at 70% 85%, rgba(253, 230, 138, 0.18), transparent 45%);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-body);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: 0.025em;
+  letter-spacing: -0.005em;
   line-height: 1.65;
-  word-spacing: 0.04em;
 }
 
-/* Ensure all typography across the full website has clear letter spacing and line spacing */
+/* Clean geometric sans-serif headings */
 h1, h2, h3, h4, h5, h6 {
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  word-spacing: 0.08em;
+  font-family: var(--font-display);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 p {
-  line-height: 1.7;
-  letter-spacing: 0.02em;
-  word-spacing: 0.035em;
+  line-height: 1.68;
 }
 
-/* Headings with font-display (Anton/Bebas Neue) need clear letter spacing so condensed glyphs read clearly */
 .font-display,
 [class*="font-display"] {
-  letter-spacing: 0.05em;
-  word-spacing: 0.1em;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
 }
 
 .font-display.tracking-tight,
 .font-display.tracking-tighter,
 [class*="font-display"].tracking-tight,
 [class*="font-display"].tracking-tighter {
-  letter-spacing: 0.045em !important;
-  word-spacing: 0.08em !important;
+  letter-spacing: -0.025em !important;
 }
 
-/* Swiss Editorial Typography Scale with Responsive Clamps */
+/* SaaS Bento Typography Scale with Responsive Clamps */
 .font-display-hero {
   font-family: var(--font-display);
-  font-size: clamp(3.4rem, 8.5vw, 8.5rem);
-  line-height: 1.15;
-  letter-spacing: 0.05em;
-  word-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 800;
+  font-size: clamp(2.65rem, 6vw, 5.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .font-display-h1 {
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 5.5vw, 5.5rem);
-  line-height: 1.2;
-  letter-spacing: 0.05em;
-  word-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 800;
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 
 .font-display-h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 3.6vw, 3.4rem);
-  line-height: 1.25;
-  letter-spacing: 0.045em;
-  word-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
 
 .font-display-h3 {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.2vw, 2.1rem);
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  word-spacing: 0.07em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 button,
@@ -105,83 +104,158 @@ input,
 textarea,
 select,
 nav a {
-  letter-spacing: 0.03em;
+  letter-spacing: 0em;
   line-height: 1.45;
 }
 
-.uppercase {
-  letter-spacing: 0.05em;
-  word-spacing: 0.06em;
+input,
+textarea,
+select {
+  border-radius: 0.875rem;
 }
 
-/* Swiss Editorial Utilities & Borders */
+.uppercase {
+  letter-spacing: 0.04em;
+}
+
+/* Soft Bento Card, Border, Badge & Elevation System */
 .editorial-border {
-  border: 1.5px solid var(--color-ink);
+  border: 1px solid rgba(30, 41, 59, 0.1);
 }
 
 .editorial-border-b {
-  border-bottom: 1.5px solid var(--color-ink);
+  border-bottom: 1px solid rgba(30, 41, 59, 0.08);
 }
 
 .editorial-border-t {
-  border-top: 1.5px solid var(--color-ink);
+  border-top: 1px solid rgba(30, 41, 59, 0.08);
 }
 
 .editorial-border-r {
-  border-right: 1.5px solid var(--color-ink);
+  border-right: 1px solid rgba(30, 41, 59, 0.08);
 }
 
 .editorial-border-l {
-  border-left: 1.5px solid var(--color-ink);
+  border-left: 1px solid rgba(30, 41, 59, 0.08);
 }
 
 .editorial-shadow-sm {
-  box-shadow: 2px 2px 0px var(--color-ink);
+  box-shadow: 0 4px 14px -2px rgba(30, 41, 59, 0.06), 0 2px 6px -1px rgba(30, 41, 59, 0.04);
 }
 
 .editorial-shadow {
-  box-shadow: 3.5px 3.5px 0px var(--color-ink);
+  box-shadow: 0 12px 32px -8px rgba(30, 41, 59, 0.08), 0 4px 12px -2px rgba(30, 41, 59, 0.04);
 }
 
 .editorial-shadow-lg {
-  box-shadow: 6px 6px 0px var(--color-ink);
+  box-shadow: 0 24px 56px -12px rgba(30, 41, 59, 0.12);
 }
 
 .editorial-card {
   background-color: var(--color-paper);
-  border: 1.5px solid var(--color-ink);
-  box-shadow: 3.5px 3.5px 0px var(--color-ink);
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px -8px rgba(30, 41, 59, 0.08), 0 4px 12px -2px rgba(30, 41, 59, 0.04);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .editorial-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5.5px 5.5px 0px var(--color-ink);
+  transform: translateY(-3px);
+  box-shadow: 0 20px 40px -10px rgba(30, 41, 59, 0.12), 0 8px 16px -4px rgba(30, 41, 59, 0.06);
 }
 
 .editorial-card:active {
-  transform: translate(1px, 1px);
-  box-shadow: 2px 2px 0px var(--color-ink);
+  transform: translateY(0px);
+  box-shadow: 0 6px 16px -4px rgba(30, 41, 59, 0.08);
 }
 
 .editorial-badge {
   display: inline-flex;
   align-items: center;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0.25rem 0.65rem;
-  border: 1.5px solid var(--color-ink);
-  box-shadow: 2px 2px 0px var(--color-ink);
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  box-shadow: 0 2px 8px rgba(30, 41, 59, 0.05);
 }
 
-/* Subtle architectural grid background accent */
+/* Harmonize existing portal cards globally with soft 24px corners & subtle slate hairlines */
+div.shadow-editorial,
+section.shadow-editorial,
+article.shadow-editorial,
+aside.shadow-editorial {
+  border-radius: 24px;
+  border-color: rgba(30, 41, 59, 0.08);
+}
+
+div.shadow-editorial-sm,
+a.shadow-editorial-sm,
+button.shadow-editorial-sm {
+  border-radius: 16px;
+  border-color: rgba(30, 41, 59, 0.09);
+}
+
+/* Eliminate sharp 90-degree rectangular inner boxes, list rows, and inline tags across all sections */
+:where(div, section, article, aside, form, a, li):is(.border, .border-\[1\.5px\], .border-\[2px\], .border-2):not([class*="rounded-"]) {
+  border-radius: 1.25rem;
+}
+
+:where(span):is(.border, .border-\[1\.5px\], .border-2):not([class*="rounded-"]) {
+  border-radius: 9999px;
+}
+
+:where(button):is(.border, .border-\[1\.5px\], .border-2):not([class*="rounded-"]) {
+  border-radius: 0.9rem;
+}
+
+[class*="border-brand-ink"]:is(.border, .border-\[1\.5px\], .border-\[2px\], .border-2) {
+  border-color: rgba(30, 41, 59, 0.09);
+}
+
+/* Soft ambient pastel canvas */
 .bg-grid-subtle {
-  background-image: 
-    linear-gradient(to right, rgba(23, 23, 20, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 23, 20, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+  background-image:
+    radial-gradient(rgba(79, 70, 229, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Pastel Bento Helpers */
+.bento-surface {
+  background-color: #FFFFFF;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.07);
+  box-shadow: 0 16px 40px -12px rgba(30, 41, 59, 0.08);
+}
+
+.bento-pink {
+  background-color: #F9A8D4;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.06);
+  box-shadow: 0 12px 28px -8px rgba(236, 72, 153, 0.22);
+}
+
+.bento-blush {
+  background-color: #FBCFE8;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.06);
+  box-shadow: 0 12px 28px -8px rgba(244, 114, 182, 0.18);
+}
+
+.bento-yellow {
+  background-color: #FDE68A;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.06);
+  box-shadow: 0 12px 28px -8px rgba(245, 158, 11, 0.16);
+}
+
+.bento-mint {
+  background-color: #A7F3D0;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 41, 59, 0.06);
+  box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.16);
 }
 
 /* Accessibility: Respect Reduced Motion */

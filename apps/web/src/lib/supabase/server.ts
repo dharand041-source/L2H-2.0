@@ -1,11 +1,19 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { getSupabaseEnv, isValidSupabaseConfig, SUPABASE_CONFIG_ERROR } from './config';
 
+/**
+ * Creates a request-scoped Supabase client for Next.js Server Components
+ * and Route Handlers, reading and writing session cookies via next/headers.
+ */
 export function createClient() {
+  // Fail fast with a readable message instead of passing undefined values to Supabase.
+  if (!isValidSupabaseConfig()) {
+    throw new Error(SUPABASE_CONFIG_ERROR);
+  }
+
   const cookieStore = cookies();
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseEnv();
 
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
@@ -18,8 +26,8 @@ export function createClient() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // The `setAll` method was called from a Server Component.
-          // This can be ignored if you have middleware refreshing user sessions.
+          // Next.js throws when setting cookies inside a read-only Server Component;
+          // the middleware handles refreshing cookies on normal page navigations.
         }
       },
     },

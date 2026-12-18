@@ -1,62 +1,73 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { History, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, FileText } from 'lucide-react';
+import { ResumeStore, ATSAnalysisResult } from '@/lib/resume';
 import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export default function ResumeHistoryPage() {
-  const scans = [
-    { title: 'Apex Media Junior Full Stack Job Spec Scan', date: 'Today, 5:10 PM', score: 92, keywordsMatched: 8, keywordsMissing: 2 },
-    { title: 'CloudScale Infrastructure Spec Scan', date: 'Yesterday', score: 88, keywordsMatched: 7, keywordsMissing: 3 },
-    { title: 'TCS Digital Software Engineer Spec Scan', date: '3 days ago', score: 84, keywordsMatched: 6, keywordsMissing: 4 }
-  ];
+  const [analyses, setAnalyses] = useState<ATSAnalysisResult[]>([]);
+
+  useEffect(() => {
+    setAnalyses(ResumeStore.getAnalyses());
+  }, []);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.resume.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
           <ArrowLeft className="w-4 h-4" /> Back to Resume Hub
         </Link>
-        <span className="text-xs font-bold text-brand-orange uppercase">Audit Log</span>
+        <Badge variant="yellow">{analyses.length} Recorded Scan(s)</Badge>
       </div>
 
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-          ATS Scan History &amp; Audit Trail
-        </h1>
-        <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-          Historical record of compatibility scans, token evaluations, and keyword match scores.
+      <div>
+        <h1 className="font-display text-4xl uppercase text-brand-ink">ATS Scan History</h1>
+        <p className="text-sm text-brand-ink/80 mt-1">
+          Historical compatibility analyses run against your resume versions.
         </p>
       </div>
 
-      <div className="space-y-3">
-        {scans.map((s) => (
-          <div key={s.title} className="bg-brand-paper border-[1.5px] border-brand-ink p-5 shadow-editorial flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs text-brand-ink/60 font-semibold">{s.date}</span>
-                <Badge variant="yellow">{s.score}% Compatibility</Badge>
+      {analyses.length === 0 ? (
+        <Card className="p-10 text-center space-y-4">
+          <FileText className="w-10 h-10 text-brand-orange mx-auto" />
+          <h2 className="font-display text-2xl uppercase text-brand-ink">No ATS Scans Recorded Yet</h2>
+          <p className="text-xs text-brand-ink/75 max-w-md mx-auto">
+            Run a job specification scan in the Resume Analyzer to record compatibility history here.
+          </p>
+          <Link href={ROUTES.app.resume.analyzer}>
+            <Button variant="primary">Open ATS Analyzer &rarr;</Button>
+          </Link>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {analyses.map((a) => (
+            <Card key={a.id} accentBorder={a.compatibilityScore >= 70 ? 'orange' : 'rose'} className="flex items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge variant="default">{a.scoringModelVersion}</Badge>
+                  <span className="text-xs font-mono text-brand-ink/60">
+                    {new Date(a.analyzedAt).toLocaleString()}
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-brand-ink">
+                  Matched: {a.matchedRequiredSkills.join(', ') || 'None'}
+                </p>
+                <p className="text-xs text-brand-ink/70">
+                  Missing: {a.missingRequiredSkills.join(', ') || 'None'}
+                </p>
               </div>
-              <h3 className="font-display text-xl font-bold uppercase text-brand-ink">
-                {s.title}
-              </h3>
-              <div className="text-xs text-brand-ink/70 mt-1">
-                Matched: {s.keywordsMatched} keywords &bull; Missing: {s.keywordsMissing} keywords
+              <div className="font-display text-3xl text-brand-orange shrink-0">
+                {a.compatibilityScore}%
               </div>
-            </div>
-
-            <Link href={ROUTES.app.resume.analyzer}>
-              <Button variant="outline" size="sm">
-                View Detailed Scan →
-              </Button>
-            </Link>
-          </div>
-        ))}
-      </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

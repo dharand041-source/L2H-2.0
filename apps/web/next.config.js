@@ -2,7 +2,19 @@
 const nextConfig = {
   reactStrictMode: false,
   experimental: {
-    optimizePackageImports: ['lucide-react', 'framer-motion'],
+    optimizePackageImports: ['lucide-react', 'framer-motion', '@supabase/supabase-js', '@supabase/ssr'],
+  },
+  async redirects() {
+    return [
+      { source: '/projects', destination: '/app/practice', permanent: false },
+      { source: '/projects/:path*', destination: '/app/practice', permanent: false },
+      { source: '/projects-proof', destination: '/app/practice', permanent: false },
+      { source: '/projects-proof/:path*', destination: '/app/practice', permanent: false },
+      { source: '/app/projects', destination: '/app/practice', permanent: false },
+      { source: '/app/projects/:path*', destination: '/app/practice', permanent: false },
+      { source: '/app/skill-proof/projects', destination: '/app/practice', permanent: false },
+      { source: '/practice', destination: '/app/practice', permanent: false },
+    ];
   },
 };
 

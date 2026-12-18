@@ -2,68 +2,64 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Award, ArrowLeft, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Award, ShieldCheck } from 'lucide-react';
+import { useCandidateState } from '@/lib/data/state-store';
+import { getCareerBySlug } from '@/lib/data/careers-data';
 import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export default function SkillProofCertificatesPage() {
-  const certs = [
-    {
-      title: 'JavaScript Algorithms and Data Structures Certification',
-      issuer: 'freeCodeCamp',
-      issuedDate: 'September 2024',
-      credentialId: 'FCC-JS-90142',
-      url: 'https://www.freecodecamp.org/certification/'
-    },
-    {
-      title: 'Relational Database Queries & Aggregate Foundations',
-      issuer: 'SQLBolt Interactive',
-      issuedDate: 'August 2024',
-      credentialId: 'SQLB-REL-4412',
-      url: 'https://sqlbolt.com/'
-    }
-  ];
+  const { state } = useCandidateState();
+  const role = getCareerBySlug(state.targetCareerSlug);
+  const qualified = state.assessmentScore !== undefined && state.assessmentScore >= 70;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.skillProof.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Proof Hub
+          <ArrowLeft className="w-4 h-4" /> Skill Proof Hub
         </Link>
-        <span className="text-xs font-bold text-brand-orange uppercase">Open Certifications</span>
+        <Badge variant={qualified ? 'yellow' : 'default'}>
+          {qualified ? '1 Earned Credential' : '0 Earned Credentials'}
+        </Badge>
       </div>
 
-      <div className="border-b-[1.5px] border-brand-ink pb-6">
-        <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-tight text-brand-ink">
-          Verified Open Course Certifications
-        </h1>
-        <p className="text-base text-brand-ink/80 max-w-2xl mt-1">
-          Certificates issued by freeCodeCamp, CS50, NPTEL, and accredited open institutions.
+      <div>
+        <h1 className="font-display text-4xl uppercase text-brand-ink">Earned Skill Certificates</h1>
+        <p className="text-sm text-brand-ink/80 mt-1">
+          Certificates are issued only after passing a calibrated diagnostic assessment (&ge; 70% score).
         </p>
       </div>
 
-      <div className="space-y-3">
-        {certs.map((c) => (
-          <div key={c.credentialId} className="bg-brand-paper border-[1.5px] border-brand-ink p-5 shadow-editorial flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Badge variant="yellow">{c.issuer}</Badge>
-                <span className="text-xs text-brand-ink/60">{c.issuedDate}</span>
-              </div>
-              <h3 className="font-display text-xl font-bold uppercase text-brand-ink">
-                {c.title}
-              </h3>
-              <div className="text-xs text-brand-ink/70">ID: {c.credentialId}</div>
-            </div>
-
-            <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-brand-orange hover:underline flex items-center gap-1">
-              Verify Credential <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+      {!qualified ? (
+        <Card className="p-10 text-center space-y-4">
+          <Award className="w-10 h-10 text-brand-orange mx-auto" />
+          <h2 className="font-display text-2xl uppercase text-brand-ink">No Certificates Earned Yet</h2>
+          <p className="text-xs text-brand-ink/75 max-w-md mx-auto">
+            Score 70% or higher on your target career baseline or specialty assessment to unlock a verifiable Skill Proof certificate.
+          </p>
+          <Link href={ROUTES.app.assessments.baseline}>
+            <Button variant="primary">Take Assessment &rarr;</Button>
+          </Link>
+        </Card>
+      ) : (
+        <Card accentBorder="orange" className="p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <Badge variant="yellow">
+              <ShieldCheck className="w-3 h-3 mr-1 inline" /> Verified Diagnostic Credential
+            </Badge>
+            <span className="text-xs font-mono text-brand-ink/70">Score: {state.assessmentScore}%</span>
           </div>
-        ))}
-      </div>
+          <h2 className="font-display text-2xl uppercase text-brand-ink">
+            {role?.title || state.targetCareerSlug} — Calibrated Readiness Certificate
+          </h2>
+          <p className="text-xs text-brand-ink/80">
+            Awarded to <strong>{state.user.name || 'Candidate'}</strong> based on recorded assessment performance ({state.seenQuestionIds.length} calibrated items).
+          </p>
+        </Card>
+      )}
     </div>
   );
 }

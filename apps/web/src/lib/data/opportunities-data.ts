@@ -1,3 +1,10 @@
+export interface ScreeningQuestion {
+  id: string;
+  prompt: string;
+  type: 'SHORT' | 'SINGLE';
+  options?: string[];
+}
+
 export interface OpportunityItem {
   id: string;
   externalId: string;
@@ -6,17 +13,27 @@ export interface OpportunityItem {
   applyUrl: string;
   companyName: string;
   companyLogoText: string;
+  companySlug?: string;
   title: string;
   roleSlug: string;
   description: string;
   location: string;
   isRemote: boolean;
+  workMode?: 'Remote' | 'Hybrid' | 'Onsite';
   employmentType: 'FULL_TIME' | 'INTERNSHIP' | 'STARTUP' | 'REMOTE';
   experienceLevelRequired: string;
   salary: string;
   requiredSkills: string[];
   postedAt: string;
   lastVerifiedAt: string;
+  verificationTier?: 'Verified Employer' | 'Official ATS' | 'Verified Feed';
+  expiresAtLabel?: string;
+  durationMonths?: number;
+  ppoAvailable?: boolean;
+  isPaid?: boolean;
+  isFresherEligible?: boolean;
+  minExperienceYears?: number;
+  screeningQuestions?: ScreeningQuestion[];
 }
 
 export const OPPORTUNITIES_CATALOG: OpportunityItem[] = [
@@ -660,6 +677,247 @@ export const OPPORTUNITIES_CATALOG: OpportunityItem[] = [
     requiredSkills: ['Talent Sourcing & Boolean Search', 'ATS & Pipeline Management'],
     postedAt: '4 days ago',
     lastVerifiedAt: 'Verified 2 days ago'
+  },
+  // Additional 17-Role Coverage (Jobs & Campus Internships)
+  {
+    id: 'opp-101',
+    externalId: 'wf-da-101',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Razorpay Analytics Labs',
+    companyLogoText: 'RZP',
+    title: 'Data & BI Analyst (SQL / Python)',
+    roleSlug: 'data-analyst',
+    description: 'Analyze fintech payment funnels using SQL window functions, build automated Python Pandas cleaning flows, and publish revenue cohort dashboards.',
+    location: 'Bengaluru / Hybrid',
+    isRemote: false,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-2 Years',
+    salary: '₹9L - ₹14L / yr',
+    requiredSkills: ['SQL', 'Data Cleaning', 'Exploratory Analysis', 'Dashboard Storytelling'],
+    postedAt: '1 day ago',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-102',
+    externalId: 'wf-da-int-102',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Meesho Growth BI',
+    companyLogoText: 'MSH',
+    title: 'Business Intelligence Intern (Campus Track)',
+    roleSlug: 'data-analyst',
+    description: 'Clean marketplace catalog data, slice cohort retention tables in SQL, and present weekly KPI variance decks.',
+    location: 'Remote / Bengaluru',
+    isRemote: true,
+    employmentType: 'INTERNSHIP',
+    experienceLevelRequired: 'Fresher / Final Year',
+    salary: '₹35,000 / month',
+    requiredSkills: ['SQL', 'Data Cleaning', 'Statistical Modeling'],
+    postedAt: 'Today',
+    lastVerifiedAt: 'Recruiter Recently Active'
+  },
+  {
+    id: 'opp-103',
+    externalId: 'wf-genai-103',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Sarvam Workflows AI',
+    companyLogoText: 'SRV',
+    title: 'GenAI & Automation Engineer',
+    roleSlug: 'genai-automation-specialist',
+    description: 'Build reliable RAG document retrieval pipelines, enforce JSON schema function calls with Python/TypeScript, and automate SaaS webhooks.',
+    location: 'Remote',
+    isRemote: true,
+    employmentType: 'STARTUP',
+    experienceLevelRequired: '0-2 Years',
+    salary: '$90,000 - $125,000 / yr',
+    requiredSkills: ['Prompt Engineering', 'RAG Pipelines', 'LLM API Integration', 'Workflow Automation'],
+    postedAt: 'Today',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-104',
+    externalId: 'wf-genai-int-104',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Krutrim Agent Studio',
+    companyLogoText: 'KRT',
+    title: 'GenAI Workflow Automation Intern',
+    roleSlug: 'genai-automation-specialist',
+    description: 'Prototype structured JSON LLM prompts and vector chunking tests in Python.',
+    location: 'Hybrid / Bengaluru',
+    isRemote: false,
+    employmentType: 'INTERNSHIP',
+    experienceLevelRequired: 'Fresher',
+    salary: '₹40,000 / month',
+    requiredSkills: ['Prompt Engineering', 'RAG Pipelines', 'Workflow Automation'],
+    postedAt: '2 days ago',
+    lastVerifiedAt: 'Recruiter Recently Active'
+  },
+  {
+    id: 'opp-105',
+    externalId: 'wf-brand-105',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'CRED Creative Studio',
+    companyLogoText: 'CRD',
+    title: 'Graphic & Brand Identity Designer',
+    roleSlug: 'graphic-brand-designer',
+    description: 'Shape cohesive visual hierarchy, crisp typographic scales, SVG iconography, and clean web brand assets.',
+    location: 'Bengaluru / Remote',
+    isRemote: true,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-2 Years',
+    salary: '₹10L - ₹15L / yr',
+    requiredSkills: ['Typography', 'Visual Hierarchy', 'Color Theory', 'Brand Identity & Layout Systems'],
+    postedAt: '2 days ago',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-106',
+    externalId: 'wf-creator-106',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'GrowthSchool Media Lab',
+    companyLogoText: 'GSL',
+    title: 'Short-Form Video Editor & Creator Strategist',
+    roleSlug: 'content-creator-video-editor',
+    description: 'Edit high-retention short-form creator reels with punchy 3-second hooks, crisp audio mixing, high-CTR thumbnails, and Markdown show notes.',
+    location: 'Remote',
+    isRemote: true,
+    employmentType: 'INTERNSHIP',
+    experienceLevelRequired: 'Fresher / Portfolio',
+    salary: '₹30,000 / month',
+    requiredSkills: ['Short-Form Storytelling', 'Pacing & Retention Hooks', 'Audio Mixing', 'Thumbnail Design'],
+    postedAt: '1 day ago',
+    lastVerifiedAt: 'Recruiter Recently Active'
+  },
+  {
+    id: 'opp-107',
+    externalId: 'wf-bpa-107',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Swiggy Product Analytics',
+    companyLogoText: 'SWG',
+    title: 'Business / Product Analyst',
+    roleSlug: 'business-product-analyst',
+    description: 'Translate stakeholder PRDs into funnel SQL telemetry, measure A/B pricing lift, and eliminate fulfillment bottlenecks.',
+    location: 'Bengaluru / Hybrid',
+    isRemote: false,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-2 Years',
+    salary: '₹11L - ₹16L / yr',
+    requiredSkills: ['Requirement Gathering', 'KPI & Funnel Metrics', 'A/B Testing', 'Process Mapping'],
+    postedAt: 'Today',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-108',
+    externalId: 'wf-ops-108',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Zepto Growth Ops',
+    companyLogoText: 'ZPT',
+    title: 'Growth & Lifecycle Operations Associate',
+    roleSlug: 'growth-operations-associate',
+    description: 'Automate CRM lifecycle workflows in Google Apps Script and SQL while optimizing unit economics and onboarding SLAs.',
+    location: 'Mumbai / Remote',
+    isRemote: true,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-1 Years',
+    salary: '₹7L - ₹11L / yr',
+    requiredSkills: ['Lifecycle Funnels', 'CRM Automation', 'SOP Optimization', 'Unit Economics'],
+    postedAt: '3 days ago',
+    lastVerifiedAt: 'Recruiter Recently Active'
+  },
+  {
+    id: 'opp-109',
+    externalId: 'wf-qa-109',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'BrowserStack Quality Cloud',
+    companyLogoText: 'BSK',
+    title: 'QA & Automation Testing Engineer',
+    roleSlug: 'qa-automation-tester',
+    description: 'Build flaky-free Playwright and Python API test suites, verify boundary cases, and wire quality checks into CI.',
+    location: 'Remote / Mumbai',
+    isRemote: true,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-2 Years',
+    salary: '₹9L - ₹14L / yr',
+    requiredSkills: ['Test Case Design', 'API & End-to-End Automation', 'Bug Lifecycle', 'CI Test Integration'],
+    postedAt: 'Today',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-110',
+    externalId: 'wf-qa-int-110',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Postman Test Engineering',
+    companyLogoText: 'PMN',
+    title: 'SDET / QA Automation Intern',
+    roleSlug: 'qa-automation-tester',
+    description: 'Write Java/JS contract assertions and SQL verification tests for REST workflows.',
+    location: 'Remote',
+    isRemote: true,
+    employmentType: 'INTERNSHIP',
+    experienceLevelRequired: 'Fresher',
+    salary: '₹45,000 / month',
+    requiredSkills: ['Test Case Design', 'API & End-to-End Automation', 'CI Test Integration'],
+    postedAt: '1 day ago',
+    lastVerifiedAt: 'Recruiter Recently Active'
+  },
+  {
+    id: 'opp-111',
+    externalId: 'wf-iot-111',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Ather Energy Embedded',
+    companyLogoText: 'ATH',
+    title: 'IoT & Embedded Systems Firmware Engineer',
+    roleSlug: 'iot-embedded-engineer',
+    description: 'Write deterministic C and C++ microcontroller firmware over I2C/SPI/UART sensor buses and stream edge MQTT telemetry.',
+    location: 'Bengaluru / On-Site',
+    isRemote: false,
+    employmentType: 'FULL_TIME',
+    experienceLevelRequired: '0-2 Years',
+    salary: '₹10L - ₹16L / yr',
+    requiredSkills: ['Microcontroller Interfacing', 'Sensor Protocols (I2C/SPI/UART)', 'Edge Telemetry', 'Embedded C / C++ Optimization'],
+    postedAt: '2 days ago',
+    lastVerifiedAt: 'Actively Hiring'
+  },
+  {
+    id: 'opp-112',
+    externalId: 'wf-iot-int-112',
+    source: 'EMPLOYER_PORTAL',
+    sourceUrl: 'https://wellfound.com',
+    applyUrl: 'https://wellfound.com',
+    companyName: 'Agnikul Edge Systems',
+    companyLogoText: 'AGN',
+    title: 'Embedded Telemetry Intern (C / MicroPython)',
+    roleSlug: 'iot-embedded-engineer',
+    description: 'Implement register bitmask drivers in C and sensor moving-average filters in C++ / MicroPython.',
+    location: 'Chennai / On-Site',
+    isRemote: false,
+    employmentType: 'INTERNSHIP',
+    experienceLevelRequired: 'Fresher / Final Year',
+    salary: '₹30,000 / month',
+    requiredSkills: ['Microcontroller Interfacing', 'Edge Telemetry', 'Embedded C / C++ Optimization'],
+    postedAt: 'Yesterday',
+    lastVerifiedAt: 'Recruiter Recently Active'
   }
 ];
 
@@ -710,26 +968,41 @@ export function getOpportunitiesByRole(
  */
 export function calculateExplainableMatch(
   opportunity: OpportunityItem,
-  userSkills: Array<{ name: string; currentLevel: string }>,
-  activeCareerSlug: string
+  userSkills: Array<{ name: string; currentLevel: string; evidenceCount?: number }>,
+  activeCareerSlug: string,
+  userContext?: {
+    yearsOfExperience?: number;
+    hasDegreeOrGraduateTrack?: boolean;
+    preferredLocation?: string;
+    preferRemote?: boolean;
+  }
 ) {
   const isExactRole = opportunity.roleSlug === activeCareerSlug;
   const roleScore = isExactRole ? 100 : 60;
 
-  const candidateSkillMap = new Map<string, string>();
+  const candidateSkillMap = new Map<string, { currentLevel: string; evidenceCount: number }>();
   userSkills.forEach((s) => {
-    candidateSkillMap.set(s.name.toLowerCase().trim(), s.currentLevel);
+    candidateSkillMap.set(s.name.toLowerCase().trim(), {
+      currentLevel: s.currentLevel,
+      evidenceCount: s.evidenceCount || 0,
+    });
   });
 
   const matchedSkills: string[] = [];
   const missingSkills: string[] = [];
+  let provenSkillUnits = 0;
 
   opportunity.requiredSkills.forEach((req) => {
     const key = req.toLowerCase().trim();
-    const lvl = candidateSkillMap.get(key);
+    const info = candidateSkillMap.get(key);
+    const lvlNum = info ? parseInt((info.currentLevel || '').replace('L', ''), 10) || 0 : 0;
     // Level L2 or above considered satisfied
-    if (lvl && lvl !== 'L0' && lvl !== 'L1') {
+    if (lvlNum >= 2) {
       matchedSkills.push(req);
+      provenSkillUnits += Math.min(1, lvlNum / 3);
+    } else if (lvlNum === 1) {
+      missingSkills.push(req);
+      provenSkillUnits += 0.35;
     } else {
       missingSkills.push(req);
     }
@@ -739,9 +1012,47 @@ export function calculateExplainableMatch(
     ? Math.round((matchedSkills.length / opportunity.requiredSkills.length) * 100)
     : 100;
 
-  const experienceScore = 90;
-  const locationScore = opportunity.isRemote ? 100 : 85;
-  const educationScore = 90;
+  // Dynamic Experience Score instead of hardcoded 90:
+  const expText = (opportunity.experienceLevelRequired || '').toLowerCase();
+  const isFresherRole =
+    Boolean(opportunity.isFresherEligible) ||
+    expText.includes('fresher') ||
+    expText.includes('0-') ||
+    expText.includes('0–') ||
+    opportunity.employmentType === 'INTERNSHIP';
+  const reqMinYears =
+    typeof opportunity.minExperienceYears === 'number'
+      ? opportunity.minExperienceYears
+      : isFresherRole
+      ? 0
+      : expText.includes('2')
+      ? 2
+      : 1;
+  const candidateYears = userContext?.yearsOfExperience ?? (provenSkillUnits >= 2.5 ? 1 : 0);
+  const experienceScore =
+    candidateYears >= reqMinYears
+      ? Math.min(100, 75 + Math.round((provenSkillUnits / Math.max(opportunity.requiredSkills.length, 1)) * 25))
+      : Math.max(40, 70 - (reqMinYears - candidateYears) * 20);
+
+  // Dynamic Location Score:
+  const prefLoc = (userContext?.preferredLocation || '').toLowerCase().trim();
+  const locationScore = opportunity.isRemote
+    ? 100
+    : prefLoc && opportunity.location.toLowerCase().includes(prefLoc)
+    ? 100
+    : 75;
+
+  // Dynamic Education / Track Alignment Score instead of hardcoded 90:
+  const verifiedSkillsCount = userSkills.filter((s) => s.currentLevel !== 'L0').length;
+  const educationScore =
+    userContext?.hasDegreeOrGraduateTrack === false
+      ? 60
+      : isFresherRole
+      ? 95
+      : verifiedSkillsCount >= 2
+      ? 85
+      : 65;
+
   const careerGoalScore = isExactRole ? 100 : 65;
 
   const totalScore = Math.min(
