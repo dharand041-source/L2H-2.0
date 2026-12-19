@@ -54,12 +54,12 @@ export default function DirectApplyRoutePage() {
   const [resumeVersions, setResumeVersions] = useState<ResumeVersion[]>([]);
   const [selectedResume, setSelectedResume] = useState<ResumeVersion | null>(null);
 
-  // Editable Application Specific Data (Phase 11: Application Data distinct from original resume)
+  // Editable Application Specific Data (hydrated from learner profile, zero hardcoded phone/location)
   const [applicantName, setApplicantName] = useState(state.user.name || '');
   const [applicantEmail, setApplicantEmail] = useState(state.user.email || '');
-  const [applicantPhone, setApplicantPhone] = useState('(555) 019-2834');
-  const [applicantLocation, setApplicantLocation] = useState('Tamil Nadu, India');
-  const [portfolioUrl, setPortfolioUrl] = useState('https://github.com/candidate');
+  const [applicantPhone, setApplicantPhone] = useState('');
+  const [applicantLocation, setApplicantLocation] = useState('');
+  const [portfolioUrl, setPortfolioUrl] = useState('');
   const [isSavingAppInfo, setIsSavingAppInfo] = useState(false);
   const [appInfoSaved, setAppInfoSaved] = useState(false);
 
@@ -84,6 +84,16 @@ export default function DirectApplyRoutePage() {
     if (active) {
       runEligibilityAndATS(active);
     }
+
+    try {
+      const rawExt = localStorage.getItem('l2h_profile_extended_v1');
+      if (rawExt) {
+        const ext = JSON.parse(rawExt);
+        if (ext.phone) setApplicantPhone(ext.phone);
+        if (ext.location) setApplicantLocation(ext.location);
+        if (ext.portfolioUrl || ext.githubUrl) setPortfolioUrl(ext.portfolioUrl || ext.githubUrl);
+      }
+    } catch {}
   }, [id]);
 
   const runEligibilityAndATS = (resumeDoc: ResumeVersion) => {
@@ -109,14 +119,36 @@ export default function DirectApplyRoutePage() {
     }
   };
 
-  const handleSaveApplicationInfo = (e: React.FormEvent) => {
+  const handleSaveApplicationInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingAppInfo(true);
-    setTimeout(() => {
-      setIsSavingAppInfo(false);
-      setAppInfoSaved(true);
-      setTimeout(() => setAppInfoSaved(false), 3000);
-    }, 400);
+    try {
+      const rawExt = localStorage.getItem('l2h_profile_extended_v1');
+      const existing = rawExt ? JSON.parse(rawExt) : {};
+      localStorage.setItem(
+        'l2h_profile_extended_v1',
+        JSON.stringify({
+          ...existing,
+          phone: applicantPhone.trim(),
+          location: applicantLocation.trim(),
+          portfolioUrl: portfolioUrl.trim(),
+        })
+      );
+      await fetch('/api/profile/unified', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          section: 'details',
+          full_name: applicantName.trim(),
+          phone: applicantPhone.trim(),
+          location: applicantLocation.trim(),
+          portfolio_url: portfolioUrl.trim(),
+        }),
+      });
+    } catch {}
+    setIsSavingAppInfo(false);
+    setAppInfoSaved(true);
+    setTimeout(() => setAppInfoSaved(false), 3000);
   };
 
   const handleOpenOfficialApplication = () => {
@@ -147,8 +179,24 @@ export default function DirectApplyRoutePage() {
     }
   };
 
-  const handleConfirmSubmission = () => {
-    confirmSubmission(job.id);
+  const handleConfirmSubmission = async () => {
+    await confirmSubmission(job.id);
+    try {
+      await fetch('/api/applications/tracker', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: job.id,
+          company_name: job.companyName || job.company,
+          job_title: job.title,
+          role_slug: state.targetCareerSlug || '',
+          location: job.location || '',
+          work_mode: job.workMode || '',
+          original_job_link: job.applyUrl || job.sourceUrl || '',
+          status: 'APPLIED',
+        }),
+      });
+    } catch {}
     setSubmissionConfirmed(true);
   };
 

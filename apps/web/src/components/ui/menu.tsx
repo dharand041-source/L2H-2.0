@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -12,6 +12,14 @@ export interface NavItem {
   href: string;
   isSeparator?: boolean;
   isActive?: boolean;
+  badgeCount?: number;
+}
+
+export interface NavGroup {
+  id: string;
+  title: string;
+  items: NavItem[];
+  defaultOpen?: boolean;
 }
 
 export interface UserProfile {
@@ -22,7 +30,8 @@ export interface UserProfile {
 
 export interface UserProfileSidebarProps {
   user: UserProfile;
-  navItems: NavItem[];
+  navItems?: NavItem[];
+  navGroups?: NavGroup[];
   logoutItem: {
     icon: React.ReactNode;
     label: string;
@@ -54,7 +63,88 @@ export const itemVariants = {
 };
 
 export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSidebarProps>(
-  ({ user, navItems, logoutItem, className, onClose }, ref) => {
+  ({ user, navItems = [], navGroups, logoutItem, className, onClose }, ref) => {
+    const [collapsedGroups, setCollapsedGroups] = React.useState<Record<string, boolean>>({});
+
+    const toggleGroup = (id: string) => {
+      setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const handleLinkClick = () => {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        onClose?.();
+      }
+    };
+
+    const renderNavItem = (item: NavItem, key: React.Key) => {
+      const isInternal = item.href.startsWith('/');
+      const activeClasses = item.isActive
+        ? 'bg-[#EEF2FF] text-brand-orange border border-brand-orange/25 shadow-editorial-sm font-bold'
+        : 'text-brand-ink/80 hover:bg-white/90 hover:text-brand-orange border border-transparent font-semibold';
+
+      const content = (
+        <>
+          <span
+            className={cn(
+              'mr-2.5 h-4 w-4 shrink-0 flex items-center justify-center transition-colors',
+              item.isActive ? 'text-brand-orange' : 'text-brand-ink/60 group-hover:text-brand-orange'
+            )}
+          >
+            {item.icon}
+          </span>
+          <span className="truncate">{item.label}</span>
+          {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+            <span className="ml-auto mr-1 min-w-[18px] h-[18px] px-1.5 rounded-full bg-brand-rose text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+              {item.badgeCount}
+            </span>
+          )}
+          <ChevronRight
+            className={cn(
+              typeof item.badgeCount === 'number' && item.badgeCount > 0 ? '' : 'ml-auto',
+              'h-3.5 w-3.5 shrink-0 transition-opacity',
+              item.isActive
+                ? 'opacity-100 text-brand-orange'
+                : 'opacity-0 text-brand-ink/40 group-hover:opacity-100 group-hover:text-brand-orange'
+            )}
+          />
+        </>
+      );
+
+      return (
+        <React.Fragment key={key}>
+          {item.isSeparator && <motion.div variants={itemVariants} className="h-3" />}
+          {isInternal ? (
+            <motion.div variants={itemVariants}>
+              <Link
+                href={item.href}
+                onClick={handleLinkClick}
+                aria-current={item.isActive ? 'page' : undefined}
+                className={cn(
+                  'group flex items-center rounded-xl px-3 py-2 text-xs tracking-wide transition-all',
+                  activeClasses
+                )}
+              >
+                {content}
+              </Link>
+            </motion.div>
+          ) : (
+            <motion.a
+              href={item.href}
+              variants={itemVariants}
+              onClick={handleLinkClick}
+              aria-current={item.isActive ? 'page' : undefined}
+              className={cn(
+                'group flex items-center rounded-xl px-3 py-2 text-xs tracking-wide transition-all',
+                activeClasses
+              )}
+            >
+              {content}
+            </motion.a>
+          )}
+        </React.Fragment>
+      );
+    };
+
     return (
       <motion.aside
         ref={ref}
@@ -65,32 +155,34 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
         initial="hidden"
         animate="visible"
         variants={sidebarVariants}
-        aria-label="User Profile Menu"
+        aria-label="Workspace Sidebar Navigation"
       >
         {/* User Info Header */}
         <motion.div variants={itemVariants} className="flex items-center justify-between p-1.5 shrink-0 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             {user.avatarUrl ? (
               <img
                 src={user.avatarUrl}
                 alt={`${user.name}'s avatar`}
-                className="h-11 w-11 rounded-full object-cover shrink-0 border border-brand-ink shadow-editorial-sm bg-brand-paper"
+                className="h-10 w-10 rounded-full object-cover shrink-0 border border-slate-900/15 shadow-editorial-sm bg-brand-paper"
               />
             ) : (
-              <div className="h-11 w-11 rounded-full bg-brand-orange border border-brand-ink shadow-editorial-sm text-white font-display flex items-center justify-center text-base shrink-0">
+              <div className="h-10 w-10 rounded-full bg-brand-orange text-white font-display flex items-center justify-center text-sm shrink-0 shadow-editorial-sm">
                 {user.name ? user.name.charAt(0).toUpperCase() : 'C'}
               </div>
             )}
-            <div className="flex flex-col truncate">
-              <span className="font-bold text-base text-brand-ink truncate leading-tight tracking-tight">{user.name}</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm text-brand-ink truncate leading-tight tracking-tight">{user.name}</span>
               {user.email && (
-                <span className="text-xs font-semibold text-brand-ink/60 truncate leading-normal">{user.email}</span>
+                <span className="text-[11px] font-medium text-brand-ink/60 truncate leading-normal">{user.email}</span>
               )}
             </div>
+          </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="lg:hidden p-1.5 text-brand-ink hover:text-brand-orange hover:bg-brand-paper border border-brand-ink/30 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden p-1.5 rounded-xl text-brand-ink hover:text-brand-orange hover:bg-brand-cream/60 border border-slate-900/10 transition-colors cursor-pointer shrink-0"
               title="Close sidebar"
               aria-label="Close sidebar"
             >
@@ -99,81 +191,54 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
           )}
         </motion.div>
 
-        <motion.div variants={itemVariants} className="my-3.5 border-t border-brand-ink/15 shrink-0" />
+        <motion.div variants={itemVariants} className="my-3 border-t border-slate-900/10 shrink-0" />
 
         {/* Navigation Links */}
-        <nav className="flex-1 min-h-0 space-y-1 overflow-y-auto pr-1 overscroll-contain" role="navigation">
-          {navItems.map((item, index) => {
-            const isInternal = item.href.startsWith('/');
-            const activeClasses = item.isActive
-              ? 'bg-white text-brand-ink border border-slate-900/10 shadow-editorial-sm font-bold'
-              : 'text-brand-ink/80 hover:bg-white/75 hover:text-brand-orange border border-transparent font-semibold';
+        <nav className="flex-1 min-h-0 space-y-3 overflow-y-auto pr-1 overscroll-contain" role="navigation" aria-label="Main Portal Navigation">
+          {navGroups && navGroups.length > 0
+            ? navGroups.map((group) => {
+                const hasActive = group.items.some((it) => it.isActive);
+                const isExplicitlyToggled = collapsedGroups[group.id] !== undefined;
+                const isOpen = isExplicitlyToggled
+                  ? !collapsedGroups[group.id]
+                  : group.defaultOpen !== false || hasActive;
 
-            const content = (
-              <>
-                <span className={cn(
-                  'mr-3 h-4 w-4 shrink-0 flex items-center justify-center transition-colors',
-                  item.isActive ? 'text-brand-orange' : 'text-brand-ink/65 group-hover:text-brand-orange'
-                )}>
-                  {item.icon}
-                </span>
-                <span className="truncate">{item.label}</span>
-                <ChevronRight className={cn(
-                  'ml-auto h-3.5 w-3.5 shrink-0 transition-opacity',
-                  item.isActive ? 'opacity-100 text-brand-orange' : 'opacity-0 text-brand-ink/40 group-hover:opacity-100 group-hover:text-brand-orange'
-                )} />
-              </>
-            );
-
-            const handleLinkClick = () => {
-              if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                onClose?.();
-              }
-            };
-
-            return (
-              <React.Fragment key={index}>
-                {item.isSeparator && <motion.div variants={itemVariants} className="h-5" />}
-                {isInternal ? (
-                  <motion.div variants={itemVariants}>
-                    <Link
-                      href={item.href}
-                      onClick={handleLinkClick}
-                      aria-current={item.isActive ? 'page' : undefined}
-                      className={cn(
-                        'group flex items-center rounded-xl px-3 py-2 text-xs tracking-wide transition-all',
-                        activeClasses
-                      )}
+                return (
+                  <div key={group.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      aria-expanded={isOpen}
+                      aria-controls={`nav-group-${group.id}`}
+                      className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-brand-ink/55 hover:text-brand-ink transition-colors rounded-lg"
                     >
-                      {content}
-                    </Link>
-                  </motion.div>
-                ) : (
-                  <motion.a
-                    href={item.href}
-                    variants={itemVariants}
-                    onClick={handleLinkClick}
-                    aria-current={item.isActive ? 'page' : undefined}
-                    className={cn(
-                      'group flex items-center rounded-lg px-3 py-2 text-xs uppercase tracking-wider transition-all',
-                      activeClasses
+                      <span>{group.title}</span>
+                      <ChevronDown
+                        className={cn(
+                          'w-3.5 h-3.5 transition-transform duration-150',
+                          isOpen ? 'rotate-0' : '-rotate-90'
+                        )}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div id={`nav-group-${group.id}`} className="space-y-0.5">
+                        {group.items.map((item, idx) => renderNavItem(item, `${group.id}-${idx}`))}
+                      </div>
                     )}
-                  >
-                    {content}
-                  </motion.a>
-                )}
-              </React.Fragment>
-            );
-          })}
+                  </div>
+                );
+              })
+            : navItems.map((item, index) => renderNavItem(item, index))}
         </nav>
 
         {/* Logout Button */}
-        <motion.div variants={itemVariants} className="mt-3 pt-3 border-t border-brand-ink/15 shrink-0">
+        <motion.div variants={itemVariants} className="mt-3 pt-3 border-t border-slate-900/10 shrink-0">
           <button
+            type="button"
             onClick={logoutItem.onClick}
             className="group flex w-full items-center rounded-xl px-3 py-2 text-xs font-semibold tracking-wide text-brand-rose transition-all hover:bg-brand-blush/50 hover:text-brand-ink border border-transparent"
           >
-            <span className="mr-3 h-4 w-4 shrink-0 flex items-center justify-center text-brand-orange group-hover:text-brand-rose">
+            <span className="mr-2.5 h-4 w-4 shrink-0 flex items-center justify-center text-brand-rose">
               {logoutItem.icon}
             </span>
             <span>{logoutItem.label}</span>

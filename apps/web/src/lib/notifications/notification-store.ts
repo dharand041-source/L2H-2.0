@@ -1,10 +1,11 @@
 /**
  * LEARN-2-HIRE 2.0: NOTIFICATION STORE & ACTION ENGINE
- * Real, persistent notification management directly reflecting authentic user state:
- * roadmap updates, assessment readiness, resume gaps, real verified job matches,
- * application status changes, and next best career actions.
- * Zero fabricated or un-actionable notifications.
+ * Real, persistent notification management directly reflecting authentic user events:
+ * earned R1 badges, completed challenges, upcoming interviews, application updates,
+ * and learning reminders. Zero fabricated or hardcoded mock notifications.
  */
+
+import { SettingsStore } from '../settings';
 
 export type NotificationType =
   | 'CAREER'
@@ -40,24 +41,26 @@ export interface CareerNotification {
 const NOTIFICATIONS_STORAGE_KEY = 'l2h_notifications_v1';
 
 export class NotificationStore {
-  /**
-   * Retrieves all notifications for current user session from local storage or memory
-   */
   public static getNotifications(): CareerNotification[] {
     if (typeof window === 'undefined') return [];
     try {
       const data = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
       if (data) {
-        return JSON.parse(data);
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          // Strip legacy hardcoded mock notifications if present
+          return parsed.filter(
+            (n: CareerNotification) =>
+              !['notif-job-01', 'notif-res-01', 'notif-learn-01'].includes(n.id)
+          );
+        }
       }
-    } catch {
-      // Fallback
-    }
-    return this.getInitialDeterministicNotifications();
+    } catch {}
+    return [];
   }
 
   /**
-   * Deterministic default notifications derived strictly from active career state
+   * Deterministic onboarding starter templates (never auto-injected into getNotifications()).
    */
   public static getInitialDeterministicNotifications(): CareerNotification[] {
     return [
@@ -66,26 +69,26 @@ export class NotificationStore {
         userId: 'usr-current',
         type: 'JOB',
         category: 'JOB_MATCH',
-        priority: 'HIGH',
-        title: 'Verified Job Match: Full-Stack Engineer at Zoho Corp',
-        message: 'Matches your target occupation in Chennai with 91% verified competency alignment.',
-        actionUrl: '/app/opportunities',
-        actionLabel: 'Inspect Opening',
+        priority: 'NORMAL',
+        title: 'Explore Matched Opportunities',
+        message: 'Compare your confirmed and R1-verified skills against open roles.',
+        actionUrl: '/app/resume/job-match',
+        actionLabel: 'Open Job Matches',
         isRead: false,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2h ago
+        createdAt: new Date().toISOString(),
       },
       {
         id: 'notif-res-01',
         userId: 'usr-current',
         type: 'RESUME',
         category: 'RESUME_ATS',
-        priority: 'HIGH',
-        title: 'Resume & ATS Scanner Ready',
-        message: 'Evaluate your authentic resume document against verified employer job descriptions.',
+        priority: 'NORMAL',
+        title: 'Resume & Skill Extraction Ready',
+        message: 'Upload your resume in Resume & Skills to generate skill gap insights.',
         actionUrl: '/app/resume',
-        actionLabel: 'Open Resume Hub',
+        actionLabel: 'Open Resume & Skills',
         isRead: false,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(), // 18h ago
+        createdAt: new Date().toISOString(),
       },
       {
         id: 'notif-learn-01',
@@ -93,20 +96,17 @@ export class NotificationStore {
         type: 'LEARNING',
         category: 'ROADMAP',
         priority: 'NORMAL',
-        title: 'Personalized Career Roadmap Ready',
-        message: 'Your sequenced 8-phase curriculum is calibrated to your verified baseline skill gaps.',
+        title: 'Personalized Learning Roadmap Ready',
+        message: 'Review your career roadmap and Learning Hub study resources.',
         actionUrl: '/app/learning/roadmap',
         actionLabel: 'View Roadmap',
         isRead: true,
-        readAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1d ago
+        readAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
       },
     ];
   }
 
-  /**
-   * Marks a specific notification as read
-   */
   public static markAsRead(id: string): void {
     const list = this.getNotifications();
     const updated = list.map((n) =>
@@ -115,9 +115,6 @@ export class NotificationStore {
     this.saveList(updated);
   }
 
-  /**
-   * Marks all notifications as read
-   */
   public static markAllAsRead(): void {
     const list = this.getNotifications();
     const updated = list.map((n) => ({
@@ -128,27 +125,91 @@ export class NotificationStore {
     this.saveList(updated);
   }
 
-  /**
-   * Adds an authentic notification event
-   */
-  public static addNotification(notif: Omit<CareerNotification, 'id' | 'createdAt' | 'isRead'>): CareerNotification {
+  public static removeNotification(id: string): void {
+    const list = this.getNotifications().filter((n) => n.id !== id);
+    this.saveList(list);
+  }
+
+  public static clearAll(): void {
+    this.saveList([]);
+  }
+
+  public static addNotification(
+    notif: Omit<CareerNotification, 'id' | 'createdAt' | 'isRead'>,
+    dedupeKey?: string
+  ): CareerNotification | null {
+    const settings = SettingsStore.getSettings();
+    if ((notif.type === 'JOB' || notif.type === 'INTERNSHIP') && !settings.notifyJobMatches) return null;
+    if (notif.type === 'LEARNING' && !settings.notifyRoadmapMilestones) return null;
+    if ((notif.type === 'APPLICATION' || notif.type === 'INTERVIEW') && !settings.notifyApplicationUpdates) return null;
+    if (notif.type === 'ASSESSMENT' && !settings.notifyAssessmentReminders) return null;
+
     const list = this.getNotifications();
+    if (dedupeKey && list.some((n) => n.metadata?.dedupeKey === dedupeKey)) {
+      return null;
+    }
+
     const created: CareerNotification = {
       ...notif,
       id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       isRead: false,
       createdAt: new Date().toISOString(),
+      metadata: dedupeKey ? { ...(notif.metadata || {}), dedupeKey } : notif.metadata,
     };
     this.saveList([created, ...list]);
     return created;
   }
 
   /**
-   * Returns current unread count
+   * Derives real notifications idempotently from unified backend events
+   * (earned badges, completed challenges, upcoming interviews).
    */
+  public static syncFromUnifiedProfile(unified: any, userId: string): CareerNotification[] {
+    if (!unified || typeof window === 'undefined') return this.getNotifications();
+
+    const badges = Array.isArray(unified?.r1?.badges) ? unified.r1.badges : [];
+    badges
+      .filter((b: any) => b.status === 'EARNED')
+      .forEach((b: any) => {
+        this.addNotification(
+          {
+            userId,
+            type: 'PRACTICE',
+            category: 'BADGE_EARNED',
+            priority: 'HIGH',
+            title: `Verified Badge Earned: ${b.badge_title}`,
+            message: `Passed R1 challenge ${b.challenge_id} and verified ${b.verified_skill}.`,
+            actionUrl: b.evidence_reference || '/app/skill-proof',
+            actionLabel: 'View in Portfolio',
+          },
+          `badge-${b.badge_id}`
+        );
+      });
+
+    const upcoming = Array.isArray(unified?.applications?.upcoming_interviews)
+      ? unified.applications.upcoming_interviews
+      : [];
+    upcoming.forEach((app: any) => {
+      this.addNotification(
+        {
+          userId,
+          type: 'INTERVIEW',
+          category: 'UPCOMING_INTERVIEW',
+          priority: 'HIGH',
+          title: `Upcoming Interview: ${app.job_title} at ${app.company_name}`,
+          message: `Scheduled for ${app.interview_date}. Prepare role-specific rounds now.`,
+          actionUrl: `/app/interview/mock?jobId=${encodeURIComponent(app.job_id || '')}`,
+          actionLabel: 'Prep Interview',
+        },
+        `interview-${app.application_id}-${app.interview_date}`
+      );
+    });
+
+    return this.getNotifications();
+  }
+
   public static getUnreadCount(): number {
-    const list = this.getNotifications();
-    return list.filter((n) => !n.isRead).length;
+    return this.getNotifications().filter((n) => !n.isRead).length;
   }
 
   private static saveList(list: CareerNotification[]): void {

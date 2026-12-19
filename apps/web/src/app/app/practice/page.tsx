@@ -35,6 +35,7 @@ import {
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { R1SequentialWorkspace } from '@/components/practice/r1-sequential-workspace';
 
 const ALL_LANGUAGES: Array<'All' | ChallengeLanguage> = [
   'All',
@@ -62,6 +63,7 @@ function PracticeArenaInner() {
   const requestedChallengeId = searchParams.get('challenge');
   const requestedTopic = searchParams.get('topic');
   const requestedSkill = searchParams.get('skill');
+  const requestedRole = searchParams.get('role');
 
   const { state, recordPracticeCompletion } = useCandidateState();
   const activeRoleSlug = state.targetCareerSlug || 'full-stack-developer';
@@ -78,6 +80,7 @@ function PracticeArenaInner() {
   const [statusFilter, setStatusFilter] = useState<ChallengeStatus>('All');
   const [topicFilter, setTopicFilter] = useState<string>('All');
   const [roleMatchOnly, setRoleMatchOnly] = useState<boolean>(true);
+  const [practiceView, setPracticeView] = useState<'R1_SEQUENTIAL' | 'CATALOG'>('R1_SEQUENTIAL');
 
   // Active 3-Pane Workspace Challenge
   const [activeChallenge, setActiveChallenge] = useState<ProgramizChallenge | null>(null);
@@ -113,8 +116,14 @@ function PracticeArenaInner() {
   // Open specific challenge if navigated from Learning Hub (?challenge=...)
   useEffect(() => {
     if (requestedChallengeId) {
+      const isR1Id = /^(py|da|ml)-\d+$/i.test(requestedChallengeId);
+      if (isR1Id) {
+        setPracticeView('R1_SEQUENTIAL');
+        return;
+      }
       const found = getProgramizChallengeById(requestedChallengeId);
       if (found) {
+        setPracticeView('CATALOG');
         openChallengeWorkspace(found);
       }
     } else if (requestedSkill) {
@@ -646,17 +655,48 @@ function PracticeArenaInner() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="px-4 py-2 rounded-2xl bg-[#FEF3C7] text-[#1E293B] text-xs font-bold">
-            Earned XP: {xpTotal} XP
-          </div>
-          <div className="px-4 py-2 rounded-2xl bg-white border border-slate-200 text-[#1E293B] text-xs font-bold">
-            Solved: {passedIds.length} / {PROGRAMIZ_IO_CHALLENGES.length}
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setPracticeView('R1_SEQUENTIAL')}
+            className={`px-4 py-2 rounded-2xl text-xs font-bold border transition-all ${
+              practiceView === 'R1_SEQUENTIAL'
+                ? 'bg-brand-orange text-white border-brand-orange shadow-editorial-sm'
+                : 'bg-white text-brand-ink border-slate-900/10 hover:bg-brand-cream/60'
+            }`}
+          >
+            Sequential Pathways (Python / Data / AI-ML)
+          </button>
+          <button
+            type="button"
+            onClick={() => setPracticeView('CATALOG')}
+            className={`px-4 py-2 rounded-2xl text-xs font-bold border transition-all ${
+              practiceView === 'CATALOG'
+                ? 'bg-brand-ink text-white border-brand-ink shadow-editorial-sm'
+                : 'bg-white text-brand-ink border-slate-900/10 hover:bg-brand-cream/60'
+            }`}
+          >
+            Full Catalog ({PROGRAMIZ_IO_CHALLENGES.length})
+          </button>
         </div>
       </div>
 
-      {/* Main Split: Left Filter Sidebar + Minimal Challenge List */}
+      {practiceView === 'R1_SEQUENTIAL' ? (
+        <R1SequentialWorkspace
+          userId={state.user.email || state.user.id || 'demo-learner'}
+          targetCareerSlug={activeRoleSlug}
+          requestedRoleSlug={requestedRole}
+          requestedChallengeId={requestedChallengeId}
+          onChallengePassed={(skillName, score, challengeTitle) => {
+            void recordPracticeCompletion(skillName, score, {
+              challengeTitle,
+              passedTests: 1,
+              totalTests: 1,
+            });
+          }}
+        />
+      ) : (
+      /* Main Split: Left Filter Sidebar + Minimal Challenge List */
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Filter Sidebar */}
         <aside className="lg:col-span-3 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-5">
@@ -874,6 +914,7 @@ function PracticeArenaInner() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

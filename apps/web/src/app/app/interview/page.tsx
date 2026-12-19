@@ -38,25 +38,9 @@ export default function InterviewHubPage() {
       id: 'technical',
       title: 'Technical & Architecture Round',
       desc: 'System design, database transactions, concurrency, and RESTful API trade-offs.',
-      badge: 'L3 &ndash; L4 BENCHMARK',
+      badge: 'L3 – L4 BENCHMARK',
       variant: 'rose' as const,
       href: ROUTES.app.interview.technical,
-    },
-    {
-      id: 'behavioral',
-      title: 'Behavioral & Leadership Principles',
-      desc: 'STAR method scenarios, handling conflicting requirements, and post-mortem accountability.',
-      badge: 'CULTURE FIT',
-      variant: 'yellow' as const,
-      href: ROUTES.app.interview.behavioral,
-    },
-    {
-      id: 'company',
-      title: 'Company Pattern Simulated Rounds',
-      desc: 'Calibrated to interview question styles reported from TCS, Zoho, Infosys, and Amazon.',
-      badge: 'REPORTED PATTERNS',
-      variant: 'pink' as const,
-      href: ROUTES.app.interview.company,
     },
     {
       id: 'hr',
@@ -67,13 +51,37 @@ export default function InterviewHubPage() {
       href: ROUTES.app.interview.hr,
     },
     {
-      id: 'communication',
-      title: 'Communication & Articulation',
-      desc: 'Clarity of explanation, trade-off reasoning, and structured technical delivery.',
-      badge: 'SOFT SKILLS',
+      id: 'aptitude',
+      title: 'Aptitude & Quantitative Interview',
+      desc: 'Numerical reasoning, latency estimation, probability, and quantitative problem solving.',
+      badge: 'APTITUDE',
+      variant: 'pink' as const,
+      href: `${ROUTES.app.interview.mock}?round=LIVE_CODING_CASE&focus=aptitude`,
+    },
+    {
+      id: 'logical',
+      title: 'Logical Reasoning & Case Triage',
+      desc: 'Structured deduction, root-cause debugging, and edge-case reasoning scenarios.',
+      badge: 'LOGICAL',
+      variant: 'yellow' as const,
+      href: `${ROUTES.app.interview.mock}?round=LIVE_CODING_CASE&focus=logical`,
+    },
+    {
+      id: 'role',
+      title: 'Career-Specific Interviews',
+      desc: `Dedicated deep-dive prompts calibrated for ${currentRole?.title || 'your target career'} competencies.`,
+      badge: 'ROLE SPECIFIC',
+      variant: 'orange' as const,
+      href: ROUTES.app.interview.role,
+    },
+    {
+      id: 'behavioral',
+      title: 'Behavioral & Leadership Principles',
+      desc: 'STAR method scenarios, handling conflicting requirements, and post-mortem accountability.',
+      badge: 'CULTURE FIT',
       variant: 'rose' as const,
-      href: ROUTES.app.interview.communication,
-    }
+      href: ROUTES.app.interview.behavioral,
+    },
   ];
 
   return (
@@ -101,7 +109,7 @@ export default function InterviewHubPage() {
           <div className="flex gap-2">
             <Link href={ROUTES.app.interview.history}>
               <Button variant="outline" size="sm">
-                <History className="w-4 h-4 mr-1.5 inline" /> Scorecards History
+                <History className="w-4 h-4 mr-1.5 inline" /> Interview Performance
               </Button>
             </Link>
             <Link href={ROUTES.app.interview.mock}>

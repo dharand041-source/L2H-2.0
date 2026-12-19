@@ -1,0 +1,3714 @@
+{
+  "generated_at": "2026-12-19T04:52:30.433554+00:00",
+  "dataset": "resume_job_pairs_50.csv",
+  "total_pairs": 50,
+  "decision_threshold": 45,
+  "scoring_model": "60% required + 20% preferred + 20% related",
+  "agreement_pct": 100.0,
+  "accuracy_pct": 100.0,
+  "accuracy": 1.0,
+  "target_met_80_pct": true,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "confusion_matrix": {
+    "true_positive_good_fit": 26,
+    "false_positive": 0,
+    "true_negative_poor_fit": 24,
+    "false_negative": 0
+  },
+  "performance_benchmark": {
+    "jobs_evaluated": 200,
+    "elapsed_ms": 30.98,
+    "under_2000ms_target_met": true
+  },
+  "per_role_breakdown": {
+    "frontend": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 77.67,
+      "avg_poor_score": 2.33
+    },
+    "backend": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 75.83,
+      "avg_poor_score": 2.33
+    },
+    "data_ml": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 76.17,
+      "avg_poor_score": 0.0
+    },
+    "fullstack": {
+      "total": 4,
+      "correct": 4,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 80.0,
+      "avg_poor_score": 15.5
+    },
+    "data_analyst": {
+      "total": 3,
+      "correct": 3,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 77.5,
+      "avg_poor_score": 0.0
+    },
+    "ai_llm": {
+      "total": 3,
+      "correct": 3,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 68.5,
+      "avg_poor_score": 0.0
+    },
+    "qa_automation": {
+      "total": 2,
+      "correct": 2,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 100.0,
+      "avg_poor_score": 17.0
+    },
+    "devops": {
+      "total": 2,
+      "correct": 2,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 84.0,
+      "avg_poor_score": 0.0
+    }
+  },
+  "pairs": [
+    {
+      "pair_id": 1,
+      "resume_id": "res-01",
+      "job_id": "job-fe-01",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git",
+        "responsive-design"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "git",
+        "responsive-design"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 100,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git",
+        "responsive-design"
+      ],
+      "top_3_missing_skills": []
+    },
+    {
+      "pair_id": 2,
+      "resume_id": "res-02",
+      "job_id": "job-fe-02",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "responsive-design"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "git"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 62,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "git",
+          "skill_name": "Git",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Git is mandatory for collaborative version control, branching, and code reviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Frontend Role.",
+          "what_to_learn": "Practice branching, rebasing, resolving merge conflicts, and clean commits.",
+          "recommended_resource": {
+            "title": "Pro Git Official Book",
+            "provider": "Git SCM",
+            "url": "https://git-scm.com/book/en/v2",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 3,
+      "resume_id": "res-03",
+      "job_id": "job-fe-03",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "responsive-design"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "next.js"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 67,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "git",
+          "skill_name": "Git",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Git is mandatory for collaborative version control, branching, and code reviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice branching, rebasing, resolving merge conflicts, and clean commits.",
+          "recommended_resource": {
+            "title": "Pro Git Official Book",
+            "provider": "Git SCM",
+            "url": "https://git-scm.com/book/en/v2",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "next.js",
+          "skill_name": "Next.js",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Next.js is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Frontend Role.",
+          "what_to_learn": "Learn Server/Client Components, App Router handlers, and data fetching.",
+          "recommended_resource": {
+            "title": "Next.js App Router Foundations",
+            "provider": "Next.js Docs",
+            "url": "https://nextjs.org/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 4,
+      "resume_id": "res-04",
+      "job_id": "job-fe-04",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "responsive-design"
+      ],
+      "job_preferred_skills": [
+        "tailwind-css"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 80,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "responsive-design",
+          "skill_name": "Responsive Design",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Responsive Design is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Design mobile-first layouts across viewports.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Responsive Web Design Certification",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "tailwind-css",
+          "skill_name": "Tailwind CSS",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Tailwind CSS is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Frontend Role.",
+          "what_to_learn": "Apply utility classes, responsive breakpoints, and design tokens.",
+          "recommended_resource": {
+            "title": "Tailwind CSS Official Documentation",
+            "provider": "Tailwind Docs",
+            "url": "https://tailwindcss.com/docs/utility-first",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 5,
+      "resume_id": "res-05",
+      "job_id": "job-fe-05",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "git"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "responsive-design"
+      ],
+      "job_preferred_skills": [
+        "accessibility"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 80,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "responsive-design",
+          "skill_name": "Responsive Design",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Responsive Design is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Design mobile-first layouts across viewports.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Responsive Web Design Certification",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "accessibility",
+          "skill_name": "Web Accessibility",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Web Accessibility is frequently used in Frontend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Frontend Role.",
+          "what_to_learn": "Audit keyboard focus, ARIA attributes, and color contrast.",
+          "recommended_resource": {
+            "title": "web.dev Learn Accessibility",
+            "provider": "web.dev",
+            "url": "https://web.dev/learn/accessibility/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 6,
+      "resume_id": "res-06",
+      "job_id": "job-fe-06",
+      "role_id": "frontend",
+      "resume_skills": [
+        "javascript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "typescript"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 77,
+      "matched_skills": [
+        "javascript",
+        "react",
+        "html",
+        "css",
+        "rest-api",
+        "git"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 7,
+      "resume_id": "res-07",
+      "job_id": "job-fe-07",
+      "role_id": "frontend",
+      "resume_skills": [
+        "python",
+        "pandas",
+        "scikit-learn",
+        "sql",
+        "machine-learning"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "git"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 8,
+      "resume_id": "res-08",
+      "job_id": "job-fe-08",
+      "role_id": "frontend",
+      "resume_skills": [
+        "docker",
+        "kubernetes",
+        "aws",
+        "linux",
+        "terraform"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "next.js"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 9,
+      "resume_id": "res-09",
+      "job_id": "job-fe-09",
+      "role_id": "frontend",
+      "resume_skills": [
+        "excel",
+        "statistics",
+        "data-visualization",
+        "sql"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "tailwind-css"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 10,
+      "resume_id": "res-10",
+      "job_id": "job-fe-10",
+      "role_id": "frontend",
+      "resume_skills": [
+        "java",
+        "spring-boot",
+        "mysql",
+        "docker"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "redux"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 11,
+      "resume_id": "res-11",
+      "job_id": "job-fe-11",
+      "role_id": "frontend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "postgresql",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "git"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 14,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 12,
+      "resume_id": "res-12",
+      "job_id": "job-fe-12",
+      "role_id": "frontend",
+      "resume_skills": [
+        "pytorch",
+        "nlp",
+        "deep-learning",
+        "python"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "html",
+        "css",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "accessibility"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Frontend Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 13,
+      "resume_id": "res-13",
+      "job_id": "job-be-01",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "docker",
+        "authentication",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker",
+        "authentication",
+        "pytest"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 100,
+      "matched_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "docker",
+        "authentication",
+        "pytest"
+      ],
+      "top_3_missing_skills": []
+    },
+    {
+      "pair_id": 14,
+      "resume_id": "res-14",
+      "job_id": "job-be-02",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "postgresql",
+        "docker",
+        "authentication",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 84,
+      "matched_skills": [
+        "python",
+        "fastapi",
+        "postgresql",
+        "docker"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 15,
+      "resume_id": "res-15",
+      "job_id": "job-be-03",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "docker"
+      ],
+      "job_preferred_skills": [
+        "redis"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 67,
+      "matched_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "redis",
+          "skill_name": "Redis",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Redis is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Backend Role.",
+          "what_to_learn": "Learn core Redis concepts and complete an applied practice exercise.",
+          "recommended_resource": {
+            "title": null,
+            "provider": null,
+            "url": null,
+            "status": "RESOURCE_NEEDED",
+            "note": "Add a verified learning resource for Redis."
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 16,
+      "resume_id": "res-16",
+      "job_id": "job-be-04",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "sql",
+        "postgresql",
+        "docker",
+        "authentication"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "docker"
+      ],
+      "job_preferred_skills": [
+        "pytest"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 80,
+      "matched_skills": [
+        "python",
+        "fastapi",
+        "sql",
+        "postgresql",
+        "docker"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "pytest",
+          "skill_name": "Pytest",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Pytest is ensures backend logic and API routes remain regression-free.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Backend Role.",
+          "what_to_learn": "Write fixtures, parametrized unit tests, and FastAPI TestClient checks.",
+          "recommended_resource": {
+            "title": "Pytest Official Getting Started Guide",
+            "provider": "Pytest Docs",
+            "url": "https://docs.pytest.org/en/stable/getting-started.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 17,
+      "resume_id": "res-17",
+      "job_id": "job-be-05",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "rest-api",
+        "sql",
+        "postgresql",
+        "docker",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "git"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 62,
+      "matched_skills": [
+        "python",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "git",
+          "skill_name": "Git",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Git is mandatory for collaborative version control, branching, and code reviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Backend Role.",
+          "what_to_learn": "Practice branching, rebasing, resolving merge conflicts, and clean commits.",
+          "recommended_resource": {
+            "title": "Pro Git Official Book",
+            "provider": "Git SCM",
+            "url": "https://git-scm.com/book/en/v2",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 18,
+      "resume_id": "res-18",
+      "job_id": "job-be-06",
+      "role_id": "backend",
+      "resume_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "postgresql",
+        "authentication",
+        "pytest"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 62,
+      "matched_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "postgresql"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Backend Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 19,
+      "resume_id": "res-19",
+      "job_id": "job-be-07",
+      "role_id": "backend",
+      "resume_skills": [
+        "html",
+        "css",
+        "tailwind-css",
+        "responsive-design",
+        "accessibility"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 20,
+      "resume_id": "res-20",
+      "job_id": "job-be-08",
+      "role_id": "backend",
+      "resume_skills": [
+        "excel",
+        "data-visualization",
+        "statistics",
+        "data-cleaning"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "pytest"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 14,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 21,
+      "resume_id": "res-21",
+      "job_id": "job-be-09",
+      "role_id": "backend",
+      "resume_skills": [
+        "react",
+        "redux",
+        "html",
+        "css",
+        "javascript"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 22,
+      "resume_id": "res-22",
+      "job_id": "job-be-10",
+      "role_id": "backend",
+      "resume_skills": [
+        "pytorch",
+        "deep-learning",
+        "nlp",
+        "numpy"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "authentication"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 23,
+      "resume_id": "res-23",
+      "job_id": "job-be-11",
+      "role_id": "backend",
+      "resume_skills": [
+        "css",
+        "html",
+        "javascript",
+        "tailwind-css"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "redis"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 24,
+      "resume_id": "res-24",
+      "job_id": "job-be-12",
+      "role_id": "backend",
+      "resume_skills": [
+        "excel",
+        "communication",
+        "agile"
+      ],
+      "job_required_skills": [
+        "python",
+        "fastapi",
+        "rest-api",
+        "sql",
+        "postgresql"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Backend Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Backend Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 25,
+      "resume_id": "res-25",
+      "job_id": "job-ml-01",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "data-cleaning",
+        "statistics",
+        "nlp"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "data-cleaning",
+        "statistics",
+        "nlp"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 100,
+      "matched_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "data-cleaning",
+        "statistics",
+        "nlp"
+      ],
+      "top_3_missing_skills": []
+    },
+    {
+      "pair_id": 26,
+      "resume_id": "res-26",
+      "job_id": "job-ml-02",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "data-cleaning",
+        "statistics",
+        "nlp"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 62,
+      "matched_skills": [
+        "python",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Ml Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 27,
+      "resume_id": "res-27",
+      "job_id": "job-ml-03",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "statistics"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "data-cleaning"
+      ],
+      "job_preferred_skills": [
+        "aws"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 64,
+      "matched_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "data-cleaning",
+          "skill_name": "Data Cleaning",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Data Cleaning is frequently used in Data Ml Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Handle nulls, date parsing, encoding, and outlier hygiene.",
+          "recommended_resource": {
+            "title": "Kaggle Learn: Data Cleaning",
+            "provider": "Kaggle",
+            "url": "https://www.kaggle.com/learn/data-cleaning",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "aws",
+          "skill_name": "AWS",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "AWS is used for hosting, storage, IAM security, and scaling production services.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Ml Role.",
+          "what_to_learn": "Learn IAM, S3, compute containers, and managed RDS fundamentals.",
+          "recommended_resource": {
+            "title": "AWS Skill Builder: Cloud Essentials",
+            "provider": "AWS Skill Builder",
+            "url": "https://explore.skillbuilder.aws/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 28,
+      "resume_id": "res-28",
+      "job_id": "job-ml-04",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "nlp"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "statistics"
+      ],
+      "job_preferred_skills": [
+        "pytorch"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 80,
+      "matched_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "statistics",
+          "skill_name": "Statistics",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Statistics is frequently used in Data Ml Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Study distributions, hypothesis testing, confidence intervals, and A/B tests.",
+          "recommended_resource": {
+            "title": "MIT OCW: Introduction to Probability and Statistics",
+            "provider": "MIT OpenCourseWare",
+            "url": "https://ocw.mit.edu/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "pytorch",
+          "skill_name": "PyTorch",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "PyTorch is frequently used in Data Ml Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Ml Role.",
+          "what_to_learn": "Implement tensors, datasets, autograd, and training loops.",
+          "recommended_resource": {
+            "title": "PyTorch Official Tutorials: Learn the Basics",
+            "provider": "PyTorch Docs",
+            "url": "https://pytorch.org/tutorials/beginner/basics/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 29,
+      "resume_id": "res-29",
+      "job_id": "job-ml-05",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "sql",
+        "scikit-learn",
+        "machine-learning",
+        "data-cleaning"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "statistics"
+      ],
+      "job_preferred_skills": [
+        "nlp"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 74,
+      "matched_skills": [
+        "python",
+        "sql",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "statistics",
+          "skill_name": "Statistics",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Statistics is frequently used in Data Ml Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Study distributions, hypothesis testing, confidence intervals, and A/B tests.",
+          "recommended_resource": {
+            "title": "MIT OCW: Introduction to Probability and Statistics",
+            "provider": "MIT OpenCourseWare",
+            "url": "https://ocw.mit.edu/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "nlp",
+          "skill_name": "NLP",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "NLP is frequently used in Data Ml Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Ml Role.",
+          "what_to_learn": "Master tokenization, sequence classification, and text similarity.",
+          "recommended_resource": {
+            "title": "Hugging Face NLP Course (Open Access)",
+            "provider": "Hugging Face",
+            "url": "https://huggingface.co/learn/nlp-course/chapter1/1",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 30,
+      "resume_id": "res-30",
+      "job_id": "job-ml-06",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning",
+        "nlp"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "model-deployment"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 77,
+      "matched_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "model-deployment",
+          "skill_name": "Model Deployment",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Model Deployment is bridges trained ML models to reliable production inference endpoints.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Ml Role.",
+          "what_to_learn": "Wrap a trained model in a typed FastAPI endpoint inside a Docker container.",
+          "recommended_resource": {
+            "title": "FastAPI + Docker ML Model Serving Blueprint",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/deployment/docker/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 31,
+      "resume_id": "res-31",
+      "job_id": "job-ml-07",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "html",
+        "css",
+        "react",
+        "typescript",
+        "tailwind-css"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "nlp"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 32,
+      "resume_id": "res-32",
+      "job_id": "job-ml-08",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "java",
+        "spring-boot",
+        "docker",
+        "kubernetes"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "statistics"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 33,
+      "resume_id": "res-33",
+      "job_id": "job-ml-09",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "javascript",
+        "next.js",
+        "html",
+        "css",
+        "redux"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 34,
+      "resume_id": "res-34",
+      "job_id": "job-ml-10",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "linux",
+        "terraform",
+        "aws",
+        "ci-cd"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "scikit-learn"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 35,
+      "resume_id": "res-35",
+      "job_id": "job-ml-11",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "html",
+        "css",
+        "accessibility",
+        "responsive-design"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "statistics"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 36,
+      "resume_id": "res-36",
+      "job_id": "job-ml-12",
+      "role_id": "data_ml",
+      "resume_skills": [
+        "c++",
+        "linux",
+        "git",
+        "agile"
+      ],
+      "job_required_skills": [
+        "python",
+        "sql",
+        "pandas",
+        "scikit-learn",
+        "machine-learning"
+      ],
+      "job_preferred_skills": [
+        "data-cleaning"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Ml Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 37,
+      "resume_id": "res-37",
+      "job_id": "job-fs-01",
+      "role_id": "fullstack",
+      "resume_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api",
+        "git",
+        "docker"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "docker",
+        "git"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 100,
+      "matched_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api",
+        "docker",
+        "git"
+      ],
+      "top_3_missing_skills": []
+    },
+    {
+      "pair_id": 38,
+      "resume_id": "res-38",
+      "job_id": "job-fs-02",
+      "role_id": "fullstack",
+      "resume_skills": [
+        "javascript",
+        "react",
+        "node.js",
+        "postgresql",
+        "git",
+        "html",
+        "css"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 60,
+      "matched_skills": [
+        "javascript",
+        "react",
+        "node.js"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Fullstack Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 39,
+      "resume_id": "res-39",
+      "job_id": "job-fs-03",
+      "role_id": "fullstack",
+      "resume_skills": [
+        "python",
+        "pandas",
+        "statistics",
+        "excel",
+        "data-visualization"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "docker"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 14,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 40,
+      "resume_id": "res-40",
+      "job_id": "job-fs-04",
+      "role_id": "fullstack",
+      "resume_skills": [
+        "aws",
+        "terraform",
+        "linux",
+        "kubernetes"
+      ],
+      "job_required_skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "node.js",
+        "sql",
+        "rest-api"
+      ],
+      "job_preferred_skills": [
+        "git"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 17,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "javascript",
+          "skill_name": "JavaScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "JavaScript is foundational language for browser interactivity and Node.js runtimes.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Study closures, promises, async/await, and array transformations.",
+          "recommended_resource": {
+            "title": "MDN Web Docs: JavaScript Guide & Async Programming",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "typescript",
+          "skill_name": "TypeScript",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "TypeScript is improves UI and API contract reliability via static type checking.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Practice strict interfaces, union types, generics, and type narrowing.",
+          "recommended_resource": {
+            "title": "TypeScript Official Handbook",
+            "provider": "TypeScript Docs",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "react",
+          "skill_name": "React",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "React is primary library for building interactive component-based user interfaces.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Fullstack Role.",
+          "what_to_learn": "Build stateful components, custom hooks, and controlled forms.",
+          "recommended_resource": {
+            "title": "React Official Documentation: Learn React",
+            "provider": "React Docs",
+            "url": "https://react.dev/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 41,
+      "resume_id": "res-41",
+      "job_id": "job-da-01",
+      "role_id": "data_analyst",
+      "resume_skills": [
+        "sql",
+        "python",
+        "pandas",
+        "data-cleaning",
+        "statistics",
+        "data-visualization"
+      ],
+      "job_required_skills": [
+        "sql",
+        "python",
+        "pandas",
+        "data-cleaning",
+        "statistics"
+      ],
+      "job_preferred_skills": [
+        "data-visualization",
+        "excel"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 84,
+      "matched_skills": [
+        "sql",
+        "python",
+        "pandas",
+        "data-cleaning",
+        "statistics",
+        "data-visualization"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "excel",
+          "skill_name": "Excel",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Excel is frequently used in Data Analyst Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Analyst Role.",
+          "what_to_learn": "Learn core Excel concepts and complete an applied practice exercise.",
+          "recommended_resource": {
+            "title": null,
+            "provider": null,
+            "url": null,
+            "status": "RESOURCE_NEEDED",
+            "note": "Add a verified learning resource for Excel."
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 42,
+      "resume_id": "res-42",
+      "job_id": "job-da-02",
+      "role_id": "data_analyst",
+      "resume_skills": [
+        "sql",
+        "pandas",
+        "data-cleaning",
+        "data-visualization",
+        "excel"
+      ],
+      "job_required_skills": [
+        "sql",
+        "python",
+        "pandas",
+        "data-cleaning",
+        "statistics"
+      ],
+      "job_preferred_skills": [
+        "postgresql"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 71,
+      "matched_skills": [
+        "sql",
+        "pandas",
+        "data-cleaning"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Analyst Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "statistics",
+          "skill_name": "Statistics",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Statistics is frequently used in Data Analyst Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Analyst Role.",
+          "what_to_learn": "Study distributions, hypothesis testing, confidence intervals, and A/B tests.",
+          "recommended_resource": {
+            "title": "MIT OCW: Introduction to Probability and Statistics",
+            "provider": "MIT OpenCourseWare",
+            "url": "https://ocw.mit.edu/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "postgresql",
+          "skill_name": "PostgreSQL",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "PostgreSQL is widely used for transactional data integrity, indexing, and backend persistence.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Data Analyst Role.",
+          "what_to_learn": "Design normalized relational schemas, indexes, and RLS policies.",
+          "recommended_resource": {
+            "title": "PostgreSQL Official Tutorial & Indexing Guide",
+            "provider": "PostgreSQL Docs",
+            "url": "https://www.postgresql.org/docs/current/tutorial.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 43,
+      "resume_id": "res-43",
+      "job_id": "job-da-03",
+      "role_id": "data_analyst",
+      "resume_skills": [
+        "react",
+        "typescript",
+        "html",
+        "css",
+        "next.js"
+      ],
+      "job_required_skills": [
+        "sql",
+        "python",
+        "pandas",
+        "data-cleaning",
+        "statistics"
+      ],
+      "job_preferred_skills": [
+        "excel"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "sql",
+          "skill_name": "SQL",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "SQL is essential for querying, joining, and aggregating relational application data.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Analyst Role.",
+          "what_to_learn": "Practice SELECT, JOIN, GROUP BY, HAVING, and window aggregations.",
+          "recommended_resource": {
+            "title": "SQLBolt: Interactive SQL Queries & Joins",
+            "provider": "SQLBolt",
+            "url": "https://sqlbolt.com/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Analyst Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "pandas",
+          "skill_name": "Pandas",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pandas is essential for cleaning, transforming, and aggregating structured datasets.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Data Analyst Role.",
+          "what_to_learn": "Perform DataFrame filtering, grouping, joins, and missing-value imputation.",
+          "recommended_resource": {
+            "title": "freeCodeCamp Data Analysis with Python",
+            "provider": "freeCodeCamp",
+            "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 44,
+      "resume_id": "res-44",
+      "job_id": "job-ai-01",
+      "role_id": "ai_llm",
+      "resume_skills": [
+        "python",
+        "machine-learning",
+        "nlp",
+        "prompt-engineering",
+        "embeddings",
+        "fastapi",
+        "rest-api"
+      ],
+      "job_required_skills": [
+        "python",
+        "machine-learning",
+        "nlp",
+        "fastapi",
+        "docker"
+      ],
+      "job_preferred_skills": [
+        "prompt-engineering",
+        "embeddings"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 85,
+      "matched_skills": [
+        "python",
+        "machine-learning",
+        "nlp",
+        "fastapi",
+        "prompt-engineering",
+        "embeddings"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 45,
+      "resume_id": "res-45",
+      "job_id": "job-ai-02",
+      "role_id": "ai_llm",
+      "resume_skills": [
+        "python",
+        "nlp",
+        "prompt-engineering",
+        "embeddings",
+        "scikit-learn"
+      ],
+      "job_required_skills": [
+        "python",
+        "machine-learning",
+        "nlp",
+        "fastapi",
+        "docker"
+      ],
+      "job_preferred_skills": [
+        "aws"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 52,
+      "matched_skills": [
+        "python",
+        "nlp"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "machine-learning",
+          "skill_name": "Machine Learning",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Machine Learning is core competency for training, validating, and deploying predictive models.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Train, validate, and evaluate supervised ML models avoiding data leakage.",
+          "recommended_resource": {
+            "title": "Kaggle Learn: Intro to Machine Learning",
+            "provider": "Kaggle",
+            "url": "https://www.kaggle.com/learn/intro-to-machine-learning",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "fastapi",
+          "skill_name": "FastAPI",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "FastAPI is needed to build typed, high-throughput REST APIs in Python.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Create typed Pydantic endpoints, dependency injection, and OpenAPI docs.",
+          "recommended_resource": {
+            "title": "FastAPI Official User Guide",
+            "provider": "FastAPI Docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 46,
+      "resume_id": "res-46",
+      "job_id": "job-ai-03",
+      "role_id": "ai_llm",
+      "resume_skills": [
+        "html",
+        "css",
+        "tailwind-css",
+        "responsive-design"
+      ],
+      "job_required_skills": [
+        "python",
+        "machine-learning",
+        "nlp",
+        "fastapi",
+        "docker"
+      ],
+      "job_preferred_skills": [
+        "prompt-engineering"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "machine-learning",
+          "skill_name": "Machine Learning",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Machine Learning is core competency for training, validating, and deploying predictive models.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Train, validate, and evaluate supervised ML models avoiding data leakage.",
+          "recommended_resource": {
+            "title": "Kaggle Learn: Intro to Machine Learning",
+            "provider": "Kaggle",
+            "url": "https://www.kaggle.com/learn/intro-to-machine-learning",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "nlp",
+          "skill_name": "NLP",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "NLP is frequently used in Ai Llm Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Ai Llm Role.",
+          "what_to_learn": "Master tokenization, sequence classification, and text similarity.",
+          "recommended_resource": {
+            "title": "Hugging Face NLP Course (Open Access)",
+            "provider": "Hugging Face",
+            "url": "https://huggingface.co/learn/nlp-course/chapter1/1",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 47,
+      "resume_id": "res-47",
+      "job_id": "job-qa-01",
+      "role_id": "qa_automation",
+      "resume_skills": [
+        "python",
+        "pytest",
+        "javascript",
+        "rest-api",
+        "git",
+        "sql",
+        "test-automation"
+      ],
+      "job_required_skills": [
+        "python",
+        "pytest",
+        "rest-api",
+        "test-automation",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "javascript",
+        "sql"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 100,
+      "matched_skills": [
+        "python",
+        "pytest",
+        "rest-api",
+        "test-automation",
+        "git",
+        "javascript",
+        "sql"
+      ],
+      "top_3_missing_skills": []
+    },
+    {
+      "pair_id": 48,
+      "resume_id": "res-48",
+      "job_id": "job-qa-02",
+      "role_id": "qa_automation",
+      "resume_skills": [
+        "excel",
+        "data-visualization",
+        "statistics"
+      ],
+      "job_required_skills": [
+        "python",
+        "pytest",
+        "rest-api",
+        "test-automation",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "sql"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 17,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "python",
+          "skill_name": "Python",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Python is core language for backend APIs, data pipelines, and machine learning workflows.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Qa Automation Role.",
+          "what_to_learn": "Master Python functions, data structures, exceptions, and unit tests.",
+          "recommended_resource": {
+            "title": "Harvard CS50P: Introduction to Programming with Python",
+            "provider": "Harvard CS50",
+            "url": "https://cs50.harvard.edu/python/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "pytest",
+          "skill_name": "Pytest",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Pytest is ensures backend logic and API routes remain regression-free.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Qa Automation Role.",
+          "what_to_learn": "Write fixtures, parametrized unit tests, and FastAPI TestClient checks.",
+          "recommended_resource": {
+            "title": "Pytest Official Getting Started Guide",
+            "provider": "Pytest Docs",
+            "url": "https://docs.pytest.org/en/stable/getting-started.html",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "rest-api",
+          "skill_name": "REST API",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "REST API is frequently used in Qa Automation Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Qa Automation Role.",
+          "what_to_learn": "Design resource routes, status codes, pagination, and error contracts.",
+          "recommended_resource": {
+            "title": "MDN HTTP & RESTful API Design Principles",
+            "provider": "MDN Web Docs",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 49,
+      "resume_id": "res-49",
+      "job_id": "job-do-01",
+      "role_id": "devops",
+      "resume_skills": [
+        "aws",
+        "linux",
+        "docker",
+        "ci-cd",
+        "git",
+        "kubernetes",
+        "python"
+      ],
+      "job_required_skills": [
+        "aws",
+        "linux",
+        "docker",
+        "ci-cd",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "kubernetes",
+        "terraform"
+      ],
+      "human_label": "GOOD FIT",
+      "predicted_label": "GOOD FIT",
+      "agreement": true,
+      "match_score": 84,
+      "matched_skills": [
+        "aws",
+        "linux",
+        "docker",
+        "ci-cd",
+        "git",
+        "kubernetes"
+      ],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "terraform",
+          "skill_name": "Terraform",
+          "requirement_type": "PREFERRED",
+          "priority": "RECOMMENDED",
+          "why_required": "Terraform is frequently used in Devops Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core preferred skill requirement for Devops Role.",
+          "what_to_learn": "Learn core Terraform concepts and complete an applied practice exercise.",
+          "recommended_resource": {
+            "title": null,
+            "provider": null,
+            "url": null,
+            "status": "RESOURCE_NEEDED",
+            "note": "Add a verified learning resource for Terraform."
+          }
+        }
+      ]
+    },
+    {
+      "pair_id": 50,
+      "resume_id": "res-50",
+      "job_id": "job-do-02",
+      "role_id": "devops",
+      "resume_skills": [
+        "html",
+        "css",
+        "react",
+        "redux"
+      ],
+      "job_required_skills": [
+        "aws",
+        "linux",
+        "docker",
+        "ci-cd",
+        "git"
+      ],
+      "job_preferred_skills": [
+        "kubernetes"
+      ],
+      "human_label": "POOR FIT",
+      "predicted_label": "POOR FIT",
+      "agreement": true,
+      "match_score": 0,
+      "matched_skills": [],
+      "top_3_missing_skills": [
+        {
+          "rank": 1,
+          "skill_id": "aws",
+          "skill_name": "AWS",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "AWS is used for hosting, storage, IAM security, and scaling production services.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Devops Role.",
+          "what_to_learn": "Learn IAM, S3, compute containers, and managed RDS fundamentals.",
+          "recommended_resource": {
+            "title": "AWS Skill Builder: Cloud Essentials",
+            "provider": "AWS Skill Builder",
+            "url": "https://explore.skillbuilder.aws/learn",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 2,
+          "skill_id": "linux",
+          "skill_name": "Linux",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Linux is frequently used in Devops Role production workflows and technical interviews.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Devops Role.",
+          "what_to_learn": "Practice shell navigation, permissions, processes, and systemd/logs.",
+          "recommended_resource": {
+            "title": "The Linux Command Line (Free Edition)",
+            "provider": "LinuxCommand.org",
+            "url": "https://linuxcommand.org/tlcl.php",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        },
+        {
+          "rank": 3,
+          "skill_id": "docker",
+          "skill_name": "Docker",
+          "requirement_type": "REQUIRED",
+          "priority": "CRITICAL",
+          "why_required": "Docker is required for packaging and running applications consistently across environments.",
+          "requirement_satisfied": "Satisfies a core required skill requirement for Devops Role.",
+          "what_to_learn": "Containerize a Python/Node service with a multi-stage Dockerfile and Compose.",
+          "recommended_resource": {
+            "title": "Docker Official Get Started Guide",
+            "provider": "Docker Docs",
+            "url": "https://docs.docker.com/get-started/",
+            "is_free": true,
+            "status": "AVAILABLE"
+          }
+        }
+      ]
+    }
+  ]
+}

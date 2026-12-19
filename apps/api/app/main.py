@@ -9,6 +9,10 @@ from app.domains.assessments import router as assessments_router
 from app.domains.skills import router as skills_router
 from app.domains.opportunities import router as opportunities_router
 from app.domains.coach import router as coach_router
+from app.domains.r2 import router as r2_router
+from app.domains.profile import router as profile_router
+from app.domains.r1 import router as r1_router
+from app.domains.platform import router as platform_router
 
 def create_application() -> FastAPI:
     """Builds and configures the FastAPI service with CORS, timing telemetry, and domain routers."""
@@ -56,6 +60,10 @@ def create_application() -> FastAPI:
     app.include_router(skills_router, prefix=settings.API_V1_PREFIX)
     app.include_router(opportunities_router, prefix=settings.API_V1_PREFIX)
     app.include_router(coach_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(r2_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(profile_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(r1_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(platform_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

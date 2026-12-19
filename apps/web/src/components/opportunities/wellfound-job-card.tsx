@@ -18,6 +18,7 @@ import { OpportunityReportRecord } from '@/lib/data/activity-stores';
 import { useCandidateState } from '@/lib/data/state-store';
 import {
   deriveWorkMode,
+  getCompensationCategory,
   getExpiryLabel,
   getInternshipMetaLabel,
   getVerificationTier,
@@ -26,6 +27,7 @@ import {
   useOpportunityReports,
   useSavedOpportunities,
 } from '@/lib/opportunities/opportunity-utils';
+import { R2ExtractedSkill, matchLearnerToJobTS } from '@/lib/r2/r2-engine';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 
@@ -63,6 +65,7 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
   const [reportDetails, setReportDetails] = useState('');
   const [screeningAnswers, setScreeningAnswers] = useState<Record<string, string>>({});
   const [pitchNote, setPitchNote] = useState('');
+  const [applicationStarted, setApplicationStarted] = useState(false);
   const [appliedSuccess, setAppliedSuccess] = useState(alreadyApplied);
   const [noteError, setNoteError] = useState('');
 
@@ -75,6 +78,23 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
   const expiryLabel = getExpiryLabel(job);
   const internshipMeta = getInternshipMetaLabel(job);
   const fresherEligible = isFresherFriendly(job);
+  const compCategory = getCompensationCategory(job);
+  const r2Score = React.useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('l2h_r2_learner_skills_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as R2ExtractedSkill[];
+      if (!Array.isArray(parsed) || parsed.length === 0) return null;
+      const skillIds = parsed
+        .filter((s) => s.is_confirmed !== false)
+        .map((s) => s.skill_id || s.canonical_name);
+      if (skillIds.length === 0) return null;
+      return matchLearnerToJobTS(skillIds, job);
+    } catch {
+      return null;
+    }
+  }, [job]);
 
   const resumeMatchedCount = job.requiredSkills.filter((req) =>
     resumeKeywords.some(
@@ -132,7 +152,24 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
       applyUrl: job.applyUrl,
       source: job.source,
     });
-    await confirmSubmission(job.id);
+
+    try {
+      await fetch('/api/applications/tracker', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: job.id,
+          company_name: job.companyName,
+          job_title: job.title,
+          role_slug: job.roleSlug || '',
+          location: job.location || '',
+          work_mode: workMode,
+          original_job_link: job.applyUrl || job.sourceUrl || '',
+          status: 'SAVED',
+          notes: pitchNote.trim(),
+        }),
+      });
+    } catch {}
 
     try {
       const notesRaw = localStorage.getItem('l2h_application_notes_v1');
@@ -147,6 +184,32 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
       }
     } catch {}
 
+    const targetUrl = job.applyUrl || job.sourceUrl;
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+    setApplicationStarted(true);
+  };
+
+  const handleConfirmApplied = async () => {
+    await confirmSubmission(job.id);
+    try {
+      await fetch('/api/applications/tracker', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: job.id,
+          company_name: job.companyName,
+          job_title: job.title,
+          role_slug: job.roleSlug || '',
+          location: job.location || '',
+          work_mode: workMode,
+          original_job_link: job.applyUrl || job.sourceUrl || '',
+          status: 'APPLIED',
+          notes: pitchNote.trim(),
+        }),
+      });
+    } catch {}
     setAppliedSuccess(true);
   };
 
@@ -241,15 +304,17 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
                   Internship
                 </span>
               )}
-              {match.missingSkills.length >= 1 && match.missingSkills.length <= 2 && (
+              {match.missingSkills.length > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#1E293B]">
-                  Unlock: Missing {match.missingSkills.join(', ')}
+                  Top Missing: {match.missingSkills.slice(0, 3).join(', ')}
                 </span>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#475569]">
-              <span className="text-[#1E293B] font-bold">{job.salary}</span>
+              <span className="text-[#1E293B] font-bold">
+                {compCategory === 'NOT_DISCLOSED' ? 'Compensation not disclosed' : job.salary}
+              </span>
               {internshipMeta && (
                 <>
                   <span>&bull;</span>
@@ -260,6 +325,10 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
               <span>{workMode}</span>
               <span>&bull;</span>
               <span>{job.location}</span>
+              <span>&bull;</span>
+              <span className="text-[11px] text-[#64748B]">
+                Source: {job.source} ({job.lastVerifiedAt})
+              </span>
               <span>&bull;</span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">
                 <Clock className="w-3 h-3" /> {expiryLabel}
@@ -274,6 +343,14 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#4F46E5]">
               {combinedMatchPct}% Real Match
             </span>
+            {r2Score && r2Score.match_score !== null && (
+              <span
+                className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-[#92400E] border border-amber-200"
+                title={r2Score.explanation}
+              >
+                Verified Match 60/20/20: {r2Score.match_score}/100
+              </span>
+            )}
             <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#1E293B] text-white">
               &#10003; {Math.max(resumeMatchedCount, match.matchedSkills.length)}/{totalReq} Keywords
             </span>
@@ -353,7 +430,7 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#16A34A] flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 shrink-0" />
                   <span>
-                    Application submitted! Added to Application Tracker (Stage: Applied).
+                    Application confirmed! Added to Application Tracker (Stage: Applied).
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -370,6 +447,31 @@ export const WellfoundJobCard = React.memo(function WellfoundJobCard({
                       Prep Interview for This Job &rarr;
                     </Button>
                   </Link>
+                </div>
+              </div>
+            ) : applicationStarted ? (
+              <div className="space-y-4 py-2">
+                <div className="p-4 rounded-2xl bg-[#EEF2FF] border border-[#4F46E5]/25 text-xs text-[#1E293B] space-y-2">
+                  <div className="font-bold text-[#4F46E5]">
+                    External Application Link Opened — Confirmation Required
+                  </div>
+                  <p>
+                    Visiting an employer website does not mark an application as submitted. Confirm below only after you finish submitting on the official site.
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(false)}>
+                    Not Yet (Keep Saved)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="accent"
+                    size="sm"
+                    onClick={handleConfirmApplied}
+                    className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold px-5"
+                  >
+                    Confirm I Applied &rarr;
+                  </Button>
                 </div>
               </div>
             ) : !isAtsVerified ? (

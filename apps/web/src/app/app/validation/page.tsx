@@ -78,6 +78,40 @@ export default function ValidationLabPage() {
   const [componentFilter, setComponentFilter] = useState('');
   const [matrixFilter, setMatrixFilter] = useState('');
 
+  // R2 50-Pair Evaluation Benchmark Report
+  const [r2Report, setR2Report] = useState<{
+    dataset?: string;
+    total_pairs?: number;
+    decision_threshold?: number;
+    scoring_model?: string;
+    agreement_pct?: number;
+    accuracy_pct?: number;
+    precision?: number;
+    recall?: number;
+    f1_score?: number;
+    target_met_80_pct?: boolean;
+    confusion_matrix?: {
+      true_positive_good_fit: number;
+      false_positive: number;
+      true_negative_poor_fit: number;
+      false_negative: number;
+    };
+    performance_benchmark?: {
+      jobs_evaluated: number;
+      elapsed_ms: number;
+      under_2000ms_target_met: boolean;
+    };
+  } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/r2/evaluation/report')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.total_pairs) setR2Report(data);
+      })
+      .catch(() => {});
+  }, []);
+
   // Read URL query parameter for tab if present
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -900,6 +934,91 @@ export default function ValidationLabPage() {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* 50-Pair Synthetic Evaluation & 200-Job Benchmark Panel */}
+          <div className="bg-white rounded-3xl border border-slate-900/10 p-6 shadow-editorial space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/10 pb-4">
+              <div>
+                <Badge variant="yellow">Skill-Match Evaluation &amp; Benchmark</Badge>
+                <h2 className="font-display text-2xl font-bold uppercase text-brand-ink mt-1">
+                  50-Pair Skill-Match Accuracy &amp; 200-Job Performance Report
+                </h2>
+                <p className="text-xs text-brand-ink/75">
+                  Computed from <code className="font-mono">apps/api/eval/resume_job_pairs_50.csv</code> via{' '}
+                  <code className="font-mono">python apps/api/eval/evaluate_r2.py</code> (independent human GOOD FIT / POOR FIT labels).
+                </p>
+              </div>
+              {r2Report && (
+                <Badge
+                  variant={r2Report.target_met_80_pct ? 'yellow' : 'rose'}
+                  className={r2Report.target_met_80_pct ? 'bg-emerald-100 text-emerald-900 border-emerald-600' : ''}
+                >
+                  {r2Report.target_met_80_pct ? 'ACCEPTANCE TARGET MET (>= 80%)' : 'BELOW 80% TARGET'}
+                </Badge>
+              )}
+            </div>
+
+            {r2Report ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                    <div className="text-[10px] font-bold uppercase text-brand-ink/60">Human Agreement</div>
+                    <div className="font-display text-2xl font-bold text-brand-ink">{r2Report.agreement_pct}%</div>
+                    <div className="text-[10px] font-mono text-brand-ink/70">{r2Report.total_pairs} synthetic pairs</div>
+                  </div>
+                  <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                    <div className="text-[10px] font-bold uppercase text-brand-ink/60">Precision</div>
+                    <div className="font-display text-2xl font-bold text-brand-ink">{r2Report.precision}</div>
+                    <div className="text-[10px] font-mono text-brand-ink/70">Threshold: {r2Report.decision_threshold}</div>
+                  </div>
+                  <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                    <div className="text-[10px] font-bold uppercase text-brand-ink/60">Recall</div>
+                    <div className="font-display text-2xl font-bold text-brand-ink">{r2Report.recall}</div>
+                    <div className="text-[10px] font-mono text-brand-ink/70">GOOD FIT coverage</div>
+                  </div>
+                  <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                    <div className="text-[10px] font-bold uppercase text-brand-ink/60">F1 Score</div>
+                    <div className="font-display text-2xl font-bold text-brand-ink">{r2Report.f1_score}</div>
+                    <div className="text-[10px] font-mono text-brand-ink/70">scikit-learn balanced</div>
+                  </div>
+                  <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                    <div className="text-[10px] font-bold uppercase text-brand-ink/60">200-Job Benchmark</div>
+                    <div className="font-display text-2xl font-bold text-brand-orange">
+                      {r2Report.performance_benchmark?.elapsed_ms} ms
+                    </div>
+                    <div className="text-[10px] font-mono text-brand-ink/70">
+                      Target &lt; 2000 ms: {r2Report.performance_benchmark?.under_2000ms_target_met ? 'PASS' : 'FAIL'}
+                    </div>
+                  </div>
+                </div>
+
+                {r2Report.confusion_matrix && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 bg-emerald-50 border border-emerald-300">
+                      <div className="font-bold text-emerald-900">True Positive (GOOD FIT)</div>
+                      <div className="font-mono text-lg font-bold">{r2Report.confusion_matrix.true_positive_good_fit}</div>
+                    </div>
+                    <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                      <div className="font-bold text-brand-ink">False Positive</div>
+                      <div className="font-mono text-lg font-bold">{r2Report.confusion_matrix.false_positive}</div>
+                    </div>
+                    <div className="p-3 bg-emerald-50 border border-emerald-300">
+                      <div className="font-bold text-emerald-900">True Negative (POOR FIT)</div>
+                      <div className="font-mono text-lg font-bold">{r2Report.confusion_matrix.true_negative_poor_fit}</div>
+                    </div>
+                    <div className="p-3 bg-brand-cream border border-brand-ink/20">
+                      <div className="font-bold text-brand-ink">False Negative</div>
+                      <div className="font-mono text-lg font-bold">{r2Report.confusion_matrix.false_negative}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-4 bg-brand-cream border border-brand-ink/20 text-xs text-brand-ink/75">
+                Loading R2 evaluation report from <code className="font-mono">/api/r2/evaluation/report</code>...
+              </div>
+            )}
           </div>
         </div>
       )}

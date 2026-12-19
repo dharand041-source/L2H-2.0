@@ -1,82 +1,152 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Kanban,
   ArrowLeft,
   Plus,
-  RefreshCw,
-  ExternalLink,
   ChevronRight,
-  CheckCircle2,
-  AlertCircle,
   FileText,
-  MapPin
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ApplicationRecord, ApplicationStatus, ApplicationStore } from '@/lib/applications';
 
 type ColumnStatus =
   | 'SAVED'
   | 'APPLICATION_STARTED'
   | 'APPLIED'
-  | 'SCREENING'
+  | 'ASSESSMENT'
   | 'INTERVIEW'
   | 'OFFER'
+  | 'HIRED'
   | 'REJECTED'
   | 'WITHDRAWN';
 
+interface UnifiedKanbanApp {
+  id: string;
+  jobId: string;
+  company: string;
+  title: string;
+  status: string;
+  compatibilityScore?: number;
+  resumeTitle?: string;
+  appliedDate?: string;
+  updatedAt: string;
+}
+
 export default function ApplicationsKanbanPage() {
   const { state, updateApplicationStatus } = useCandidateState();
+  const [backendApps, setBackendApps] = useState<any[]>([]);
+  const userId = state.user.email || state.user.id || 'demo-learner';
 
-  const allApplications: ApplicationRecord[] = useMemo(() => {
-    return state.applications && state.applications.length > 0
-      ? state.applications
-      : ApplicationStore.getApplications();
-  }, [state.applications]);
+  const loadBackend = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/applications/tracker?user_id=${encodeURIComponent(userId)}`);
+      if (res.ok) {
+        const d = await res.json();
+        if (Array.isArray(d.applications)) setBackendApps(d.applications);
+      }
+    } catch {}
+  }, [userId]);
 
-  const columns: { id: ColumnStatus; label: string; badgeVariant: 'default' | 'yellow' | 'rose' }[] = [
-    { id: 'SAVED', label: 'Saved', badgeVariant: 'default' },
-    { id: 'APPLICATION_STARTED', label: 'Started', badgeVariant: 'default' },
-    { id: 'APPLIED', label: 'Applied', badgeVariant: 'default' },
-    { id: 'SCREENING', label: 'Screening', badgeVariant: 'yellow' },
-    { id: 'INTERVIEW', label: 'Interview', badgeVariant: 'yellow' },
-    { id: 'OFFER', label: 'Offer', badgeVariant: 'yellow' },
-    { id: 'REJECTED', label: 'Rejected', badgeVariant: 'rose' },
-    { id: 'WITHDRAWN', label: 'Withdrawn', badgeVariant: 'default' },
+  useEffect(() => {
+    loadBackend();
+  }, [loadBackend]);
+
+  const allApplications: UnifiedKanbanApp[] = useMemo(() => {
+    const byJob = new Map<string, UnifiedKanbanApp>();
+    backendApps.forEach((b) => {
+      byJob.set(b.job_id, {
+        id: b.application_id,
+        jobId: b.job_id,
+        company: b.company_name,
+        title: b.job_title,
+        status: b.status,
+        appliedDate: b.applied_date || undefined,
+        updatedAt: b.updated_at,
+      });
+    });
+
+    const localList: ApplicationRecord[] =
+      state.applications && state.applications.length > 0
+        ? state.applications
+        : ApplicationStore.getApplications();
+
+    localList.forEach((a) => {
+      if (!byJob.has(a.opportunityId)) {
+        byJob.set(a.opportunityId, {
+          id: a.id,
+          jobId: a.opportunityId,
+          company: a.company,
+          title: a.title,
+          status: a.status,
+          compatibilityScore: a.compatibilityScore,
+          resumeTitle: a.resumeTitle,
+          appliedDate: a.appliedDate,
+          updatedAt: a.lastStatusChangeAt || a.updatedAt,
+        });
+      }
+    });
+
+    return Array.from(byJob.values());
+  }, [backendApps, state.applications]);
+
+  const columns: { id: ColumnStatus; label: string }[] = [
+    { id: 'SAVED', label: 'Saved' },
+    { id: 'APPLICATION_STARTED', label: 'Started' },
+    { id: 'APPLIED', label: 'Applied' },
+    { id: 'ASSESSMENT', label: 'Assessment' },
+    { id: 'INTERVIEW', label: 'Interview' },
+    { id: 'OFFER', label: 'Offer' },
+    { id: 'HIRED', label: 'Hired' },
+    { id: 'REJECTED', label: 'Rejected' },
+    { id: 'WITHDRAWN', label: 'Withdrawn' },
   ];
 
-  const handleStatusChange = async (appId: string, newStatus: ColumnStatus) => {
-    await updateApplicationStatus({
-      applicationId: appId,
-      newStatus,
-      sourceType: 'CANDIDATE_REPORTED',
-      sourceConfidence: 'CONFIRMED',
-      reasonText: newStatus === 'REJECTED' ? 'Employer did not provide a reason.' : undefined,
-    });
+  const handleStatusChange = async (app: UnifiedKanbanApp, newStatus: ColumnStatus) => {
+    await fetch('/api/applications/tracker', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: userId,
+        job_id: app.jobId,
+        company_name: app.company,
+        job_title: app.title,
+        status: newStatus,
+        note: `Moved in Kanban to ${newStatus}`,
+      }),
+    }).catch(() => {});
+
+    if (newStatus !== 'HIRED') {
+      await updateApplicationStatus({
+        applicationId: app.id,
+        newStatus: newStatus as ApplicationStatus,
+        sourceType: 'CANDIDATE_REPORTED',
+        sourceConfidence: 'CONFIRMED',
+        reasonText: newStatus === 'REJECTED' ? 'Employer did not provide a reason.' : undefined,
+      }).catch(() => {});
+    }
+    await loadBackend();
   };
 
   return (
     <div className="space-y-6">
-      {/* Top Bar */}
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.applications.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back to Application Hub
+          <ArrowLeft className="w-4 h-4" /> Back to Application Tracker
         </Link>
         <span className="text-xs font-bold text-brand-orange uppercase">Interactive Kanban Board</span>
       </div>
 
       <div className="border-b-[1.5px] border-brand-ink pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl uppercase tracking-tight text-brand-ink">
+          <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-tight text-brand-ink">
             Application Pipeline Kanban
           </h1>
           <p className="text-sm text-brand-ink/80 mt-1">
-            Visual stage management across saved drafts, external starts, confirmed applications, screening, interviews, and final outcomes.
+            Visual stage management across saved jobs, confirmed applications, interviews, offers, and hires.
           </p>
         </div>
 
@@ -87,11 +157,10 @@ export default function ApplicationsKanbanPage() {
         </Link>
       </div>
 
-      {/* Kanban Multi-Column Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 overflow-x-auto min-h-[520px]">
+      <div className="flex gap-3 overflow-x-auto pb-4 min-h-[520px]">
         {columns.map((col) => {
           const colApps = allApplications.filter((a) => {
-            if (col.id === 'SCREENING') return a.status === 'SCREENING' || a.status === 'ASSESSMENT';
+            if (col.id === 'ASSESSMENT') return a.status === 'ASSESSMENT' || a.status === 'SCREENING';
             if (col.id === 'OFFER') return a.status === 'OFFER' || a.status === 'OFFER_ACCEPTED' || a.status === 'OFFER_DECLINED';
             return a.status === col.id;
           });
@@ -99,9 +168,8 @@ export default function ApplicationsKanbanPage() {
           return (
             <div
               key={col.id}
-              className="bg-brand-paper border-[1.5px] border-brand-ink p-3 shadow-editorial flex flex-col min-w-[210px]"
+              className="bg-brand-paper border-[1.5px] border-brand-ink p-3 shadow-editorial flex flex-col min-w-[220px] flex-1"
             >
-              {/* Column Header */}
               <div className="flex items-center justify-between pb-2 mb-3 border-b border-brand-ink/20">
                 <span className="font-display text-sm font-bold uppercase text-brand-ink truncate">
                   {col.label}
@@ -111,11 +179,10 @@ export default function ApplicationsKanbanPage() {
                 </span>
               </div>
 
-              {/* Cards in Column */}
               <div className="space-y-2.5 flex-1">
                 {colApps.map((app) => (
                   <div
-                    key={app.id}
+                    key={app.jobId}
                     className="p-3 bg-brand-cream border border-brand-ink/30 shadow-editorial-sm space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between">
@@ -130,9 +197,7 @@ export default function ApplicationsKanbanPage() {
                     </div>
 
                     <Link href={ROUTES.app.applications.detail(app.id)} className="block hover:underline">
-                      <h4 className="font-bold text-brand-ink line-clamp-2">
-                        {app.title}
-                      </h4>
+                      <h4 className="font-bold text-brand-ink line-clamp-2">{app.title}</h4>
                     </Link>
 
                     {app.resumeTitle && (
@@ -142,14 +207,19 @@ export default function ApplicationsKanbanPage() {
                     )}
 
                     <div className="text-[10px] text-brand-ink/60">
-                      {app.appliedDate ? `Applied: ${app.appliedDate}` : `Updated: ${new Date(app.lastStatusChangeAt || app.updatedAt).toLocaleDateString()}`}
+                      {app.appliedDate ? `Applied: ${app.appliedDate}` : `Updated: ${new Date(app.updatedAt).toLocaleDateString()}`}
                     </div>
 
-                    {/* Status Mover Dropdown */}
                     <div className="pt-2 border-t border-brand-ink/10 flex items-center justify-between gap-1">
                       <select
-                        value={app.status === 'ASSESSMENT' ? 'SCREENING' : app.status === 'OFFER_ACCEPTED' ? 'OFFER' : app.status}
-                        onChange={(e) => handleStatusChange(app.id, e.target.value as ColumnStatus)}
+                        value={
+                          app.status === 'SCREENING'
+                            ? 'ASSESSMENT'
+                            : app.status === 'OFFER_ACCEPTED'
+                            ? 'OFFER'
+                            : app.status
+                        }
+                        onChange={(e) => handleStatusChange(app, e.target.value as ColumnStatus)}
                         className="p-1 bg-brand-paper border border-brand-ink text-[9px] font-bold uppercase text-brand-ink focus:outline-none flex-1 truncate"
                       >
                         {columns.map((c) => (
@@ -170,7 +240,7 @@ export default function ApplicationsKanbanPage() {
 
                 {colApps.length === 0 && (
                   <div className="p-4 text-center text-[10px] font-bold text-brand-ink/40 uppercase border border-dashed border-brand-ink/20">
-                    No Submissions
+                    No Items
                   </div>
                 )}
               </div>

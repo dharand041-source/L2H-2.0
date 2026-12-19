@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { GoogleOAuthButton } from '@/components/auth/google-oauth-button';
 import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
 import { isValidCareerSlug, savePendingRoleSlug } from '@/lib/data/state-store';
+import { readR2WorkflowProgress } from '@/lib/r2/workflow-state';
 
 function SignUpForm() {
   const router = useRouter();
@@ -40,7 +41,8 @@ function SignUpForm() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (isMounted && user) {
-          router.replace(ROUTES.public.home);
+          const localStage = readR2WorkflowProgress().currentStage;
+          router.replace(localStage === 'completed' ? ROUTES.app.dashboard : ROUTES.onboarding);
         }
       } catch {}
     }

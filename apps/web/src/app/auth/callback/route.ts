@@ -147,7 +147,7 @@ export async function GET(request: Request) {
         try {
           const { data: existingProfile, error: profileSelectError } = await supabase
             .from('profiles')
-            .select('id, target_role_id, full_name, created_at')
+            .select('id, target_role_id, onboarding_completed, full_name, created_at')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -190,12 +190,12 @@ export async function GET(request: Request) {
             return redirectWithCookies(createRedirectUrl(origin, next));
           }
 
-          const hasTargetRole = Boolean(
-            existingProfile?.target_role_id || user.user_metadata?.target_career_slug
+          const hasCompletedOnboarding = Boolean(
+            existingProfile?.onboarding_completed || existingProfile?.target_role_id
           );
           const pendingRole = cookieStore.get('l2h_pending_role')?.value || null;
-          const shouldOnboard = !existingProfile || (mode === 'signup' && !hasTargetRole);
-          const defaultDest = shouldOnboard ? '/onboarding' : '/';
+          const shouldOnboard = !existingProfile || !hasCompletedOnboarding || mode === 'signup';
+          const defaultDest = shouldOnboard ? '/onboarding' : '/app/dashboard';
           return redirectWithCookies(
             createRedirectUrl(
               origin,

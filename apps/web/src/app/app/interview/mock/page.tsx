@@ -80,6 +80,8 @@ const DIFFICULTY_OPTIONS: Array<{ id: RemastoDifficulty; label: string }> = [
 function MockInterviewInner() {
   const searchParams = useSearchParams();
   const jobIdParam = searchParams.get('jobId');
+  const roundParam = searchParams.get('round') as RemastoRoundType | null;
+  const focusParam = searchParams.get('focus');
 
   const { state, updateState } = useCandidateState();
   const roleSlug = state.targetCareerSlug || 'full-stack-developer';
@@ -106,9 +108,36 @@ function MockInterviewInner() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [completedTurns, setCompletedTurns] = useState<CompletedTurnRecord[]>([]);
+  const [r1VerifiedSkills, setR1VerifiedSkills] = useState<string[]>([]);
+  const [r2ConfirmedSkills, setR2ConfirmedSkills] = useState<string[]>([]);
+  const [learningTopicsCount, setLearningTopicsCount] = useState<number>(0);
+  const [pastBackendSessions, setPastBackendSessions] = useState<Array<{ session_id: string; role_slug: string; interview_type: string; overall_score: number; feedback_summary: string; created_at: string }>>([]);
 
-  // Hydrate Verified Resume + ?jobId=... Context
+  const learnerUserId = state.user.email || state.user.id || 'demo-learner';
+
+  // Hydrate Unified Profile (Verified R1 vs Unverified R2), Interview History & ?jobId=... Context
   useEffect(() => {
+    if (roundParam && ['WARM_UP', 'ROLE_TECHNICAL', 'BEHAVIORAL_STAR', 'LIVE_CODING_CASE'].includes(roundParam)) {
+      setRoundType(roundParam);
+    }
+    fetch(`/api/profile/unified?user_id=${encodeURIComponent(learnerUserId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => {
+        if (u?.r1?.verified_skills) setR1VerifiedSkills(u.r1.verified_skills);
+        if (Array.isArray(u?.r2?.learner_confirmed_skills)) {
+          setR2ConfirmedSkills(u.r2.learner_confirmed_skills.map((s: any) => s.canonical_name));
+        }
+        if (typeof u?.learning_hub?.completed_count === 'number') {
+          setLearningTopicsCount(u.learning_hub.completed_count);
+        }
+      })
+      .catch(() => {});
+    fetch(`/api/interview/session?user_id=${encodeURIComponent(learnerUserId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.sessions)) setPastBackendSessions(d.sessions);
+      })
+      .catch(() => {});
     const activeDoc = ResumeStore.getActiveVersion();
     let storedText = '';
     if (typeof window !== 'undefined') {
@@ -159,6 +188,33 @@ function MockInterviewInner() {
       resumeText,
       jobDescription
     );
+    const unverifiedClaims = r2ConfirmedSkills.filter(
+      (sk) => !r1VerifiedSkills.some((v) => v.toLowerCase().includes(sk.toLowerCase()))
+    );
+    if (unverifiedClaims.length > 0) {
+      qSet.push({
+        id: 'remasto-r2-gap-probe',
+        stage: roundType === 'BEHAVIORAL_STAR' ? 'BEHAVIORAL' : 'TECHNICAL',
+        questionText: `Your profile lists ${unverifiedClaims[0]} without an R1 coding verification badge yet. Walk through a real debugging or implementation decision you made with ${unverifiedClaims[0]}.`,
+        expectedConcepts: ['Problem context', 'Design choice', 'Verification / testing', 'Edge cases'],
+        claimSource: `Connected R2 Skill Gap Probe (${unverifiedClaims[0]})`,
+        sampleImprovedAnswer: `Describe the concrete problem, why you chose the approach in ${unverifiedClaims[0]}, how you wrote tests for edge cases, and what measurable improvement resulted.`,
+      });
+    }
+    if (focusParam === 'aptitude' || focusParam === 'logical') {
+      qSet.unshift({
+        id: `remasto-${focusParam}-probe`,
+        stage: 'SYSTEM_DESIGN',
+        questionText:
+          focusParam === 'aptitude'
+            ? 'An API processes 240 requests/sec across 4 workers with 25ms avg DB query time. If traffic triples, where does queueing occur first and how do you estimate required capacity?'
+            : 'A production job matcher returns empty matches only for users who uploaded DOCX files with uppercase skill tags. Walk through your step-by-step root-cause isolation.',
+        expectedConcepts: ['Structured breakdown', 'Bottleneck / root cause', 'Verification step'],
+        claimSource: `${focusParam === 'aptitude' ? 'Quantitative Aptitude' : 'Logical Reasoning'} Round`,
+        sampleImprovedAnswer:
+          'State assumptions clearly, isolate each pipeline stage (parsing -> normalization -> matching), quantify limits, and verify with a minimal reproducible test.',
+      });
+    }
     setQuestions(qSet);
     setCurrentIdx(0);
     setCandidateResponse('');
@@ -227,12 +283,21 @@ function MockInterviewInner() {
       nextTurns.reduce((sum, t) => sum + t.evaluation.overallScore, 0) / nextTurns.length
     );
 
+    const strengths = nextTurns
+      .filter((t) => t.evaluation.overallScore >= 70)
+      .map((t) => `Strong response on ${t.question.claimSource || t.question.stage}`)
+      .slice(0, 3);
+    const improvements = nextTurns
+      .filter((t) => t.evaluation.overallScore < 70)
+      .map((t) => t.evaluation.feedbackText)
+      .slice(0, 3);
+
     InterviewHistoryStore.add({
       roleSlug,
       sessionType: roundType,
       overallScore: avgOverall,
-      strengths: ['Delivered role & resume aligned answers'],
-      improvements: ['Keep metrics specific per STAR outcome'],
+      strengths: strengths.length > 0 ? strengths : ['Completed structured interview round'],
+      improvements: improvements.length > 0 ? improvements : ['Add concrete metrics and edge-case tests per STAR outcome'],
       responsesCount: nextTurns.length,
     });
 
@@ -241,6 +306,25 @@ function MockInterviewInner() {
       interviewScore: avgOverall,
       stage: prev.resume.status === 'READY' ? 'OPPORTUNITY_READY' : prev.stage,
     }));
+
+    try {
+      await fetch('/api/interview/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'evaluate',
+          user_id: learnerUserId,
+          role_slug: roleSlug,
+          interview_type: roundType,
+          stage_level: difficulty,
+          answers: nextTurns.map((t) => ({
+            question_id: t.question.id,
+            prompt: t.question.questionText,
+            answer_text: t.answer,
+          })),
+        }),
+      });
+    } catch {}
 
     try {
       const {
@@ -301,11 +385,17 @@ function MockInterviewInner() {
             <Badge variant="yellow">Step {wizardStep} of 4</Badge>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase text-[#1E293B]">
-            Adaptive AI Interview Simulator
+            Interview Simulator
           </h1>
           <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
             Goal: <strong className="text-[#1E293B]">{currentRole?.title || roleSlug}</strong>
-            {preloadedJobTitle ? ` • Prepped for ${preloadedJobTitle}` : ''}
+            {preloadedJobTitle ? ` • Prepped for ${preloadedJobTitle}` : ''} &bull; Deterministic Role &amp; STAR Rubric Engine
+          </p>
+          <p className="text-[11px] text-[#475569] mt-1">
+            Connected Context: <strong>{r1VerifiedSkills.length} R1 Verified</strong> &bull;{' '}
+            <strong>{r2ConfirmedSkills.length} R2 Confirmed</strong> &bull;{' '}
+            <strong>{learningTopicsCount} Learning Hub Topics</strong> &bull;{' '}
+            <strong>{pastBackendSessions.length} Past Sessions</strong>
           </p>
         </div>
 
@@ -653,19 +743,24 @@ function MockInterviewInner() {
             </div>
 
             <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setWizardStep(2)}
-                className="rounded-xl"
-              >
-                <RotateCcw className="w-4 h-4 mr-1.5" /> Practice Another Round
-              </Button>
-              <Link href={ROUTES.app.opportunities.jobs}>
-                <Button variant="accent" className="rounded-xl bg-[#4F46E5] text-white font-bold">
-                  <CheckCircle2 className="w-4 h-4 mr-1.5" /> Apply to Matched Jobs &rarr;
+              <div className="text-xs text-[#475569]">
+                Verified Coding Skills: <strong>{r1VerifiedSkills.join(', ') || 'None yet (resume claims remain unverified until challenge-tested)'}</strong> &bull; Saved Interview Sessions: <strong>{pastBackendSessions.length + 1}</strong>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setWizardStep(2)}
+                  className="rounded-xl"
+                >
+                  <RotateCcw className="w-4 h-4 mr-1.5" /> Practice Another Round
                 </Button>
-              </Link>
+                <Link href={ROUTES.app.opportunities.jobs}>
+                  <Button variant="accent" className="rounded-xl bg-[#4F46E5] text-white font-bold">
+                    <CheckCircle2 className="w-4 h-4 mr-1.5" /> Apply to Matched Jobs &rarr;
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </div>

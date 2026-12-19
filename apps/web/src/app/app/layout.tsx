@@ -1,10 +1,30 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { EditorialNav } from '@/components/layout/editorial-nav';
-
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
+
+const PREFETCH_ROUTES = [
+  ROUTES.app.dashboard,
+  ROUTES.app.analytics.home,
+  ROUTES.app.resume.home,
+  ROUTES.app.career.recommended,
+  ROUTES.app.skills.analysis,
+  ROUTES.app.learning.roadmap,
+  ROUTES.app.learning.home,
+  ROUTES.app.practice.home,
+  ROUTES.app.skillProof.home,
+  ROUTES.app.interview.home,
+  ROUTES.app.interview.history,
+  ROUTES.app.resume.jobMatch,
+  ROUTES.app.opportunities.jobs,
+  ROUTES.app.opportunities.internships,
+  ROUTES.app.opportunities.saved,
+  ROUTES.app.applications.home,
+  ROUTES.app.profile,
+];
 
 function PortalLayoutInner({ children }: { children: React.ReactNode }) {
   return (
@@ -25,6 +45,7 @@ export default function PortalLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
@@ -33,39 +54,58 @@ export default function PortalLayout({
 
     if (!isSupabaseConfigured()) {
       setIsAuthenticated(false);
-      const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`;
-      window.location.href = redirectUrl;
+      router.replace(`${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`);
       return;
     }
 
     let isMounted = true;
 
-    async function checkAuth() {
+    async function checkAuthFast() {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!isMounted) return;
+
+        if (session?.user) {
+          setIsAuthenticated(true);
+          PREFETCH_ROUTES.forEach((route) => {
+            try {
+              router.prefetch(route);
+            } catch {}
+          });
+          return;
+        }
+
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
         if (!isMounted) return;
 
         if (error || !user) {
           setIsAuthenticated(false);
-          const redirectUrl = `${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`;
-          window.location.href = redirectUrl;
+          router.replace(`${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`);
         } else {
           setIsAuthenticated(true);
         }
-      } catch (err) {
+      } catch {
         if (!isMounted) return;
         setIsAuthenticated(false);
-        window.location.href = ROUTES.auth.login;
+        router.replace(ROUTES.auth.login);
       }
     }
 
-    checkAuth();
+    checkAuthFast();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
       if (event === 'SIGNED_OUT' || !session?.user) {
         setIsAuthenticated(false);
-        window.location.href = ROUTES.auth.login;
+        router.replace(ROUTES.auth.login);
       } else if (session?.user) {
         setIsAuthenticated(true);
       }
@@ -75,25 +115,16 @@ export default function PortalLayout({
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
-  // Loading state prevents auth flash
   if (isAuthenticated === null) {
     return (
       <div className="h-screen w-screen bg-brand-cream flex flex-col items-center justify-center p-6 text-brand-ink">
         <div className="flex flex-col items-center space-y-4 max-w-sm text-center">
           <div className="w-9 h-9 border-2 border-brand-ink border-t-brand-orange animate-spin" />
-          <div className="space-y-1">
-            <span className="editorial-badge bg-brand-yellow text-brand-ink text-[10px]">
-              ACCOUNT CHECK
-            </span>
-            <p className="font-display text-lg font-bold tracking-tight uppercase text-brand-ink">
-              Signing you in...
-            </p>
-            <p className="text-xs text-brand-ink/70 font-medium">
-              Loading your Learn2Hire workspace and saved progress.
-            </p>
-          </div>
+          <p className="font-display text-lg font-bold tracking-tight uppercase text-brand-ink">
+            Loading Workspace...
+          </p>
         </div>
       </div>
     );

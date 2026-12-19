@@ -76,6 +76,11 @@ export function isPaidOpportunity(job: OpportunityItem): boolean {
 
 export function getExpiryLabel(job: OpportunityItem): string {
   if (job.expiresAtLabel) return job.expiresAtLabel;
+  const postedMs = Date.parse(job.postedAt || '');
+  if (!Number.isNaN(postedMs)) {
+    const ageDays = Math.floor((Date.now() - postedMs) / (1000 * 60 * 60 * 24));
+    if (ageDays > 45) return 'Stale (>45d) — verify source';
+  }
   if (job.verificationTier === 'Verified Employer') return 'Expires in 21d';
   if (job.lastVerifiedAt.toLowerCase().includes('today')) return 'Expires in 14d';
   return 'Expires in 10d';
@@ -84,10 +89,32 @@ export function getExpiryLabel(job: OpportunityItem): string {
 export function getInternshipMetaLabel(job: OpportunityItem): string | null {
   if (job.employmentType !== 'INTERNSHIP') return null;
   const parts: string[] = [];
-  if (job.durationMonths) parts.push(`${job.durationMonths}m`);
-  else parts.push('6m');
-  if (job.ppoAvailable !== false) parts.push('PPO');
-  return parts.join(' • ');
+  if (job.durationMonths) parts.push(`${job.durationMonths}m duration`);
+  if (job.ppoAvailable === true) parts.push('PPO available');
+  return parts.length > 0 ? parts.join(' • ') : null;
+}
+
+export function isIndiaOpportunity(job: OpportunityItem): boolean {
+  const hay = `${job.location || ''} ${job.salary || ''}`.toLowerCase();
+  return /(india|chennai|bangalore|bengaluru|hyderabad|pune|mumbai|delhi|noida|gurgaon|gurugram|kochi|coimbatore|madurai|trichy|tiruchirappalli|kolkata|ahmedabad|lpa|k\/mo|₹|inr)/i.test(
+    hay
+  );
+}
+
+export type CompensationCategoryType = 'PAID' | 'UNPAID' | 'NOT_DISCLOSED';
+
+export function getCompensationCategory(job: OpportunityItem): CompensationCategoryType {
+  const sal = (job.salary || '').trim().toLowerCase();
+  if (!sal || sal.includes('not disclosed') || sal === 'tbd' || sal === 'n/a') {
+    return 'NOT_DISCLOSED';
+  }
+  if (sal.includes('unpaid') || job.isPaid === false) {
+    return 'UNPAID';
+  }
+  if (job.isPaid === true || /\d/.test(sal)) {
+    return 'PAID';
+  }
+  return 'NOT_DISCLOSED';
 }
 
 /**
@@ -209,6 +236,7 @@ function readCachedReports(): OpportunityReportRecord[] {
 
 export function useAllOpportunities() {
   const [customJobs, setCustomJobs] = useState<OpportunityItem[]>(() => readCachedCustomJobs());
+  const [liveJobs, setLiveJobs] = useState<OpportunityItem[]>([]);
 
   useEffect(() => {
     const sync = () => {
@@ -218,17 +246,44 @@ export function useAllOpportunities() {
     };
     if (cachedCustomJobs === null) sync();
     window.addEventListener(CUSTOM_OPPS_CHANGED_EVENT, sync);
-    return () => window.removeEventListener(CUSTOM_OPPS_CHANGED_EVENT, sync);
+
+    let active = true;
+    fetch('/api/jobs/live')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d && Array.isArray(d.items) && d.items.length > 0) {
+          setLiveJobs(d.items);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      window.removeEventListener(CUSTOM_OPPS_CHANGED_EVENT, sync);
+    };
   }, []);
 
   const opportunities = useMemo(() => {
-    if (cachedMergedOpportunities && cachedCustomJobs === customJobs) {
-      return cachedMergedOpportunities;
+    const base =
+      cachedMergedOpportunities && cachedCustomJobs === customJobs
+        ? cachedMergedOpportunities
+        : getMergedOpportunities(customJobs);
+    if (!cachedMergedOpportunities || cachedCustomJobs !== customJobs) {
+      cachedMergedOpportunities = base;
     }
-    const merged = getMergedOpportunities(customJobs);
-    cachedMergedOpportunities = merged;
-    return merged;
-  }, [customJobs]);
+    if (liveJobs.length === 0) return base;
+
+    const seen = new Set(base.map((j) => `${slugifyCompany(j.companyName)}::${j.title.toLowerCase().trim()}`));
+    const combined = [...base];
+    liveJobs.forEach((lj) => {
+      const key = `${slugifyCompany(lj.companyName)}::${lj.title.toLowerCase().trim()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(lj);
+      }
+    });
+    return combined;
+  }, [customJobs, liveJobs]);
 
   const findById = useCallback(
     (id?: string | null) => opportunities.find((o) => o.id === id),
@@ -344,6 +399,22 @@ export function useSavedOpportunities() {
             applications: [application, ...(prev.applications || []).filter((a) => a.opportunityId !== job.id)],
           }));
         }
+        try {
+          await fetch('/api/applications/tracker', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              job_id: job.id,
+              company_name: job.companyName,
+              job_title: job.title,
+              role_slug: job.roleSlug || '',
+              location: job.location || '',
+              work_mode: deriveWorkMode(job),
+              original_job_link: job.applyUrl || job.sourceUrl || '',
+              status: 'SAVED',
+            }),
+          });
+        } catch {}
       }
 
       // Best-effort sync to Supabase saved_opportunities when user session exists
@@ -424,6 +495,10 @@ export interface OpportunityFilterInput {
   fresherOnly: boolean;
   verifiedOnly: boolean;
   sortBy: OpportunitySortType;
+  region?: 'ALL' | 'INDIA' | 'INTERNATIONAL';
+  compensationStatus?: 'ALL' | CompensationCategoryType;
+  durationMonths?: 'ALL' | '1-3' | '4-6' | '6+';
+  roleTrack?: string;
 }
 
 export function filterAndSortOpportunities<
@@ -448,6 +523,24 @@ export function filterAndSortOpportunities<
       if (!locHit) return false;
     }
     if (filters.workMode !== 'ALL' && deriveWorkMode(job) !== filters.workMode) {
+      return false;
+    }
+    if (filters.region === 'INDIA' && !isIndiaOpportunity(job)) {
+      return false;
+    }
+    if (filters.region === 'INTERNATIONAL' && isIndiaOpportunity(job)) {
+      return false;
+    }
+    if (filters.compensationStatus && filters.compensationStatus !== 'ALL') {
+      if (getCompensationCategory(job) !== filters.compensationStatus) return false;
+    }
+    if (filters.durationMonths && filters.durationMonths !== 'ALL') {
+      if (!job.durationMonths) return false;
+      if (filters.durationMonths === '1-3' && (job.durationMonths < 1 || job.durationMonths > 3)) return false;
+      if (filters.durationMonths === '4-6' && (job.durationMonths < 4 || job.durationMonths > 6)) return false;
+      if (filters.durationMonths === '6+' && job.durationMonths < 6) return false;
+    }
+    if (filters.roleTrack && filters.roleTrack !== 'ALL' && job.roleSlug !== filters.roleTrack) {
       return false;
     }
     if (filters.paidOnly && !isPaidOpportunity(job)) {

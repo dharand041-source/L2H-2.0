@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { GoogleOAuthButton } from '@/components/auth/google-oauth-button';
 import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
 import { isValidCareerSlug, savePendingRoleSlug } from '@/lib/data/state-store';
+import { readR2WorkflowProgress } from '@/lib/r2/workflow-state';
 
 function LoginForm() {
   const router = useRouter();
@@ -35,11 +36,28 @@ function LoginForm() {
   React.useEffect(() => {
     if (!isSupabaseConfigured()) return;
     let isMounted = true;
+    async function resolvePostLoginRoute(userId: string): Promise<string> {
+      if (next && next !== ROUTES.public.home) return next;
+      const localStage = readR2WorkflowProgress().currentStage;
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('onboarding_completed, target_career_slug')
+          .eq('id', userId)
+          .maybeSingle();
+        if (profile?.onboarding_completed || localStage === 'completed') {
+          return ROUTES.app.dashboard;
+        }
+      } catch {}
+      return localStage === 'completed' ? ROUTES.app.dashboard : ROUTES.onboarding;
+    }
+
     async function checkExistingAuth() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (isMounted && user) {
-          router.replace(next || ROUTES.public.home);
+          const dest = await resolvePostLoginRoute(user.id);
+          router.replace(dest);
         }
       } catch {}
     }
@@ -74,7 +92,21 @@ function LoginForm() {
       }
 
       if (data.session) {
-        router.push(next || ROUTES.public.home);
+        if (next && next !== ROUTES.public.home) {
+          router.push(next);
+          return;
+        }
+        const localStage = readR2WorkflowProgress().currentStage;
+        let onboarded = localStage === 'completed';
+        try {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('onboarding_completed')
+            .eq('id', data.session.user.id)
+            .maybeSingle();
+          if (profile?.onboarding_completed) onboarded = true;
+        } catch {}
+        router.push(onboarded ? ROUTES.app.dashboard : ROUTES.onboarding);
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'An unexpected authentication error occurred.';

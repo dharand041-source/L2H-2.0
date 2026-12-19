@@ -41,6 +41,12 @@ export default function SavedOpportunitiesPage() {
         </Link>
         <div className="flex items-center gap-2">
           <Link
+            href={ROUTES.app.applications.home}
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+          >
+            Open Application Tracker &rarr;
+          </Link>
+          <Link
             href={ROUTES.app.employer.home}
             className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-white border border-slate-200 text-[#4F46E5] hover:border-[#4F46E5]"
           >

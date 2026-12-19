@@ -926,6 +926,22 @@ export function useCandidateState() {
     const nextState = applyTargetRoleSelection(globalCandidateState, slug);
     notifyListeners(nextState);
 
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('l2h_r2_onboarding_progress_v1');
+        const cur = raw ? JSON.parse(raw) : {};
+        localStorage.setItem(
+          'l2h_r2_onboarding_progress_v1',
+          JSON.stringify({ ...cur, targetRoleSlug: slug, updatedAt: new Date().toISOString() })
+        );
+      } catch {}
+      void fetch('/api/profile/unified', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: 'preferences', target_role_slug: slug }),
+      }).catch(() => {});
+    }
+
     if (!isSupabaseConfigured()) return;
     try {
       const { data: { user } } = await supabase.auth.getUser();

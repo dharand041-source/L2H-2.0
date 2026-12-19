@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     # Supabase
     SUPABASE_URL: Optional[str] = Field(default=None, env="NEXT_PUBLIC_SUPABASE_URL")
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = Field(default=None, env="SUPABASE_SERVICE_ROLE_KEY")
+    SUPABASE_JWT_SECRET: Optional[str] = Field(default=None, env="SUPABASE_JWT_SECRET")
     
     # Redis
     REDIS_URL: Optional[str] = Field(default="redis://localhost:6379/0", env="REDIS_URL")

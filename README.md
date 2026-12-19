@@ -62,16 +62,16 @@ Status definitions: `IMPLEMENTED` | `PARTIALLY IMPLEMENTED` | `IN DEVELOPMENT` |
 |---|---|---|---|
 | **AI Career Coach** | `PARTIALLY IMPLEMENTED` | `/app/coach`, `POST/GET /api/coach/chat`, `/api/v1/coach/*`, `apps/web/src/lib/ai/provider.ts` | Server-side Gemini, OpenAI, and Groq REST adapters strip PII and send only role/skill context. When no API key is set, returns an explicit unconfigured notice. Chat history currently stores in `localStorage` while DB tables (`ai_coach_conversations`, `ai_coach_messages`) exist in migration `008`. |
 | **Resume Builder** | `PARTIALLY IMPLEMENTED` | `/app/resume/builder` | Interactive headline/summary editor updating candidate state and compatibility status; binary PDF export is not yet implemented. |
-| **Resume Analyzer** | `PARTIALLY IMPLEMENTED` | `/app/resume`, `/app/resume/{analyzer,versions,job-match,history}`, `apps/web/src/lib/resume/*` | Deterministic 9-dimension ATS scorer (`ATS-L2H-2026.1`), SHA-256 version deduplication, and separate hard-constraint eligibility evaluation (`eligibility-engine.ts`). Browser upload reads plain text; binary `.pdf`/`.docx` extraction requires text paste fallback. |
-| **Skill Gap Detection** | `IMPLEMENTED` | `/app/skill-analysis`, `POST /api/v1/skills/analysis`, `apps/api/app/providers/ai.py`, `apps/web/src/lib/assessment/adaptive-engine.ts` | Deterministic `L0`–`L5` gap computation verified in both TypeScript engines and FastAPI `compute_deterministic_skill_gaps()`. *(Note: `GET /api/v1/skills/analysis/{user_id}` returns an uncalibrated baseline template when no skills payload is submitted.)* |
-| **Personalized Learning Paths** | `IMPLEMENTED` | `/app/learning/*`, `GET /api/curriculum/personalized`, `apps/web/src/lib/roadmap/*`, `apps/web/src/lib/curriculum/*` | Dynamic prerequisite DAG roadmaps, weekly plans, and 119 curated resources verified by `npm run test:roadmap`. |
-| **Coding Challenges** | `PARTIALLY IMPLEMENTED` | `/app/practice/{coding,sql,dsa,debugging,role,company,aptitude,logical,verbal}`, `POST /api/practice/execute`, `apps/web/src/lib/execution/*` | JavaScript executes in an isolated browser Web Worker (`browser-sandbox.ts`) with static guard (`inspectCodeSafety`); SQL runs against a read-only in-memory evaluator (`sql-evaluator.ts`); multi-language subsets run deterministically in `multi-lang-evaluator.ts`; remote server execution requires `CODE_EXECUTION_SANDBOX_URL`. |
-| **Verified Skill Portfolio** | `PARTIALLY IMPLEMENTED` | `/app/skill-proof/{skills,evidence,certificates,achievements,public}` | Displays verified competency ledger, assessment/practice receipts, and public portfolio view; legacy `/app/projects/*` pages were removed in commit `f091ed7` in favor of Practice Arena + Skill Proof. |
-| **AI Mock Interviews** | `PARTIALLY IMPLEMENTED` | `/app/interview/*`, `apps/web/src/lib/assessment/interview-intelligence.ts`, `apps/web/src/lib/speech/*` | Role/difficulty-calibrated questions, browser Web Speech API transcription (`SpeechRecognitionService`) with text fallback, keyword/rubric scoring, and contextual follow-ups. FastAPI `GeminiAIAdapter.evaluate_interview_response()` exists in `ai.py` but is not yet wired to a live interview route. |
-| **Job & Internship Discovery** | `PARTIALLY IMPLEMENTED` | `/app/opportunities/*`, `/app/companies/*`, `GET /api/v1/opportunities`, `POST /api/v1/opportunities/reports`, `apps/api/app/providers/job.py` | 43 curated listings in `opportunities-data.ts` with explainable `OpportunityMatcher`, plus live Remotive (public) and Adzuna (keyed) adapters on FastAPI and scam/expiry reporting endpoint. |
+| **Resume Analyzer (R2)** | `IMPLEMENTED` | `/app/resume`, `/app/resume/{analyzer,versions,job-match,history}`, `/api/v1/r2/*` | FastAPI + TypeScript resume parsing (`PDF`/`DOCX`/`TXT`), canonical skill extraction & confirmation, career role recommendation, 5-level learning path, and 60/20/20 + 5-Factor job matching. Preserves distinction between resume-extracted, learner-confirmed, and R1 challenge-verified skills. |
+| **Skill Gap Detection** | `IMPLEMENTED` | `/app/skill-analysis`, `POST /api/v1/skills/analysis`, `apps/api/app/r2/*` | Deterministic gap computation verified in both TypeScript engines, R2 module, and FastAPI `compute_deterministic_skill_gaps()`. |
+| **Personalized Learning Hub** | `IMPLEMENTED` | `/app/learning`, `/app/learning/roadmap`, `GET /api/v1/learning/hub`, `POST /api/v1/learning/progress` | Dynamic prerequisite DAG roadmaps, 119 curated resources, plus R1 weak-challenge + R2 missing-skill study queue (`OPENED` / `COMPLETED`). Explicitly never awards an R1 badge automatically. |
+| **R1 Sequential Coding Challenges** | `IMPLEMENTED` | `/app/practice`, `GET/POST /api/v1/r1/*`, `apps/api/app/services/{r1_challenge_bank,r1_sandbox}.py` | 3 pathways (`Python Developer`, `Data Analyst`, `AI/ML Engineer`) × 10 beginner-to-advanced challenges each with server-enforced sequential unlocking (`403`), separate `Run` (custom/sample I/O) vs `Submit` (public + hidden tests), isolated Python `-I` / Node sandbox (2.5s timeout, 16 KB output cap, AST/regex firewall), and immutable attempt history. |
+| **Verified Skill Portfolio** | `IMPLEMENTED` | `/app/skill-proof`, `GET /api/v1/r1/portfolio`, `GET /api/v1/r1/badges` | Displays server-awarded R1 verified skill badges (`NOT_EARNED` / `IN_PROGRESS` / `EARNED` / `REVOKED`), immutable attempt history, and distinct separation from R2 resume/confirmed claims. |
+| **AI Mock Interviews** | `IMPLEMENTED` | `/app/interview/mock`, `POST /api/v1/interview/start`, `POST /api/v1/interview/submit`, `GET /api/v1/interview/history` | Role-calibrated interview rounds grounded in R2 target role/gaps, R1 verified vs unverified skills, and Learning Hub progress, with persisted session scoring and evaluation feedback in SQLite. |
+| **Job & Internship Discovery + Matching** | `IMPLEMENTED` | `/app/opportunities/*`, `/app/resume/job-match`, `POST /api/v1/jobs/unified-match` | Preserves 60/20/20 R2 comparison and adds 5-Factor Unified Matching (`40% Required + 20% R1 Verified + 15% Exp/Edu + 15% Role + 10% Location/Work`) with skill-origin tags and one-click Save to Application Tracker. |
+| **Application Tracker** | `IMPLEMENTED` | `/app/applications`, `GET/POST /api/v1/applications` | Persisted lifecycle tracking (`SAVED` → `APPLIED` → `ASSESSMENT` → `INTERVIEW` → `OFFER` → `HIRED` / `REJECTED` / `WITHDRAWN`) with manual add, interview dates, reminders, notes, and role/company/status filters. |
 | **Recruiter Dashboard** | `PARTIALLY IMPLEMENTED` | `/app/employer` | Allows posting roles/internships with corporate domain check, stipend/duration/PPO fields, screening prompts, and reviewing applicants using `EmployerOpportunitiesStore` (`localStorage`); backed by `employer_members` schema in migration `009`. |
-| **Learner Dashboard** | `IMPLEMENTED` | `/app/dashboard`, `apps/web/src/lib/data/state-store.ts` | Unified readiness score, `getNextBestAction()` guidance, active target career, skill status, and Supabase sync. |
-| **Progress Tracking** | `IMPLEMENTED` | `/app/analytics`, `/app/analytics/[section]`, `/app/applications/{kanban,timeline}`, `/app/leaderboard`, `/app/improve/*` | Kanban/timeline application lifecycle tracker, longitudinal analytics sections, deduplicated leaderboard points, and closed-loop retraining routes. |
+| **Unified Career Dashboard** | `IMPLEMENTED` | `/app/dashboard`, `GET /api/v1/profile/unified` | Consolidates R2 onboarding/resume status, R1 challenge completions & earned badges, Learning Hub counts, Interview Simulator score/history, Upcoming interviews, and next recommended action. |
 | **Multilingual Experience** | `PLANNED` | — | Currently English-only UI; Telugu and Hindi localization has not yet been implemented in `apps/web` or `apps/api`. |
 
 ---
@@ -79,13 +79,16 @@ Status definitions: `IMPLEMENTED` | `PARTIALLY IMPLEMENTED` | `IN DEVELOPMENT` |
 ## 4. Phase-2 Requirements
 
 ### R1 — Skill Evidence and Coding Challenges (Target: 10 points)
-- **Description:** Replace self-reported skill claims with auto-graded coding and SQL challenges that award verifiable skill badges upon passing hidden and public tests.
-- **Implementation Approach:** Migration `010_r1_r2_8role_taxonomy.sql` defines 8 canonical roles (`frontend`, `backend`, `data_ml`, `fullstack`, `data_analyst`, `ai_llm`, `qa_automation`, `devops`), 12 core challenges (`challenges`), `role_challenge_map`, `submissions`, and `verified_badges`. Frontend executes JS in an ephemeral browser Web Worker (`browser-sandbox.ts`), SQL in `sql-evaluator.ts`, and language subsets in `multi-lang-evaluator.ts`, while `sandbox-service.ts` and `apps/api/app/domains/assessments.py` block unsafe payloads (`SECURITY_VIOLATION`) and refuse server-side `eval`/`vm` execution (`CLIENT_SANDBOX_REQUIRED`).
-- **Relevant Modules:** `apps/web/src/lib/execution/{sandbox-service,browser-sandbox,sql-evaluator,multi-lang-evaluator}.ts`, `apps/api/app/domains/assessments.py`, `packages/database/migrations/010_r1_r2_8role_taxonomy.sql`.
-- **API Endpoints:** `POST /api/practice/execute`, `POST /api/v1/assessments/execute-code`.
-- **Database Dependencies:** `challenges`, `role_challenge_map`, `submissions`, `verified_badges`, `practice_attempts`, `skill_evidence`.
-- **Acceptance Criteria:** Zero server-side execution of untrusted code; passing tests generate traceable submission records and skill evidence.
-- **Completion Status:** **Partially Implemented.** Browser sandbox, SQL evaluator, security guards, and SQL schema `010` are built (plus local SQLite prototype `apps/api/data/l2h_phase2.db` with 4 submissions / 4 badges); full Supabase `submissions`/`verified_badges` API persistence and server-side Python container execution (`CODE_EXECUTION_SANDBOX_URL`) remain pending.
+- **Description:** Replace self-reported skill claims with role-based beginner-to-advanced sequential coding challenges that run inside an isolated sandbox against hidden and public test cases and award verifiable skill badges.
+- **Implementation Approach:**
+  - **3 Initial Career Pathways × 10 Sequential Challenges (`apps/api/app/services/r1_challenge_bank.py`):** Independent ordered sequences (`LEVEL_1_BEGINNER` → `LEVEL_4_ADVANCED`) for `python-developer`, `data-analyst`, and `ai-ml-engineer`. Server enforces prerequisite completion (`403` on locked submissions) while preserving independent multi-role progress.
+  - **Programiz-Inspired Workspace (`apps/web/src/components/practice/{r1-sequential-workspace,code-editor-pane}.tsx`):** Preserves Learn2Hire's editorial light theme; separates `Run` (custom/sample I/O) from `Submit` (server grading against public + sanitized hidden tests); supports 360px+ responsive vertical stacking.
+  - **Isolated Execution Sandbox (`apps/api/app/services/r1_sandbox.py`):** Static Python AST & Node regex firewall blocking `os`, `subprocess`, `socket`, `eval`, `fs`, `child_process`, etc.; runs Python in `-I` isolated mode with minimal `env`, bounded concurrency (`Semaphore(4)`), `2.5s` timeout (`TIME_LIMIT_EXCEEDED`), `16 KB` output cap (`OUTPUT_LIMIT_EXCEEDED`), `32 KB` code cap, and temp workspace cleanup. Hidden test inputs/outputs are never sent to the browser.
+- **Relevant Modules:** `apps/api/app/domains/r1.py`, `apps/api/app/services/{r1_challenge_bank,r1_sandbox,platform_store}.py`, `apps/web/src/components/practice/*`, `apps/web/src/app/app/{practice,skill-proof}/page.tsx`, `packages/database/migrations/012_shared_platform_r1_integration.sql`.
+- **API Endpoints:** `GET /api/v1/r1/roles`, `GET /api/v1/r1/roles/{role_slug}/challenges`, `POST /api/v1/r1/run`, `POST /api/v1/r1/submit`, `GET /api/v1/r1/badges`, `GET /api/v1/r1/attempts`, `GET /api/v1/r1/portfolio`, plus Next.js proxy `/api/r1/challenges`.
+- **Database Dependencies:** SQLite runtime store (`apps/api/data/l2h_phase2.db`: `r1_challenge_attempts`, `r1_role_progress`, `r1_skill_badges`) and Supabase PostgreSQL migration `012` (`r1_role_pathways`, `r1_sequential_challenges`, `r1_challenge_attempts`, `r1_role_progress`, `r1_skill_badges`).
+- **Acceptance Criteria:** Locked challenges rejected by server (`403`); hidden tests never leaked; `Run` never unlocks or awards badges; `Submit` saves immutable attempts, unlocks next challenge on pass, and awards non-duplicate skill badges.
+- **Completion Status:** **Implemented (FastAPI + SQLite + Verified via pytest & UI).** Migration `012` DDL is created for Supabase PostgreSQL (manual Supabase SQL execution pending remote connection).
 
 ### R2 — Skill Gap and Job Match Scoring (Target: 9 points)
 - **Description:** Compute deterministic, explainable skill-gap and job-fit scores using normalized skill taxonomies and aliases, feeding missing skills into learning paths.
@@ -221,17 +224,22 @@ L2H-2.0/
 ├── apps/
 │   ├── api/                          # Python FastAPI service (:8000)
 │   │   ├── app/
-│   │   │   ├── main.py               # FastAPI factory, CORS, /health, v1 routers
-│   │   │   ├── core/config.py        # Pydantic settings loader
-│   │   │   ├── domains/              # careers, assessments, skills, opportunities, coach
+│   │   │   ├── main.py               # FastAPI factory, CORS, /health, v1 + r1/r2/profile routers
+│   │   │   ├── core/
+│   │   │   │   ├── config.py         # Pydantic settings loader
+│   │   │   │   └── auth.py           # Bearer JWT claim extraction & user resolution
+│   │   │   ├── domains/              # careers, assessments, skills, opportunities, coach,
+│   │   │   │                         # profile, r1, platform
 │   │   │   ├── providers/            # base, ai (Gemini/Mock), career, job (Remotive/Adzuna)
+│   │   │   ├── r2/                   # R2 resume parser, skill extractor/normalizer, matcher, store
 │   │   │   ├── schemas/domain_schemas.py
-│   │   │   └── services/
-│   │   ├── data/l2h_phase2.db        # Local SQLite prototype artifact (R1/R2)
+│   │   │   └── services/             # platform_store, r1_challenge_bank, r1_sandbox
+│   │   ├── data/l2h_phase2.db        # Local SQLite database (R1, R2, Learning, Interview, Tracker)
 │   │   ├── eval/evaluation_report.json # 50-pair R2 matching evaluation report
 │   │   ├── pyproject.toml            # Python package & pytest config
 │   │   ├── requirements.txt          # Python runtime & test dependencies
-│   │   └── tests/                    # test_api_smoke.py, test_api_unittest.py
+│   │   └── tests/                    # test_api_smoke.py, test_api_unittest.py,
+│   │                                 # test_r1_and_platform_integration.py
 │   └── web/                          # Next.js 14 App Router frontend (:3000)
 │       ├── .env.example              # Frontend public Supabase env template
 │       ├── .eslintrc.json            # ESLint config
@@ -402,7 +410,9 @@ Apply SQL files sequentially in Supabase SQL Editor or `psql`:
 8. `migrations/008_security_rls_and_new_modules.sql` — Adds `profiles.role` (`'student' | 'admin'`), `profiles` INSERT RLS, RLS on `questions` (`auth.role() = 'authenticated' AND is_active = true`), `audit_logs` admin-only SELECT, `project_evaluations`, `improvement_plans`, plus `saved_careers`, `learning_bookmarks`, `ai_coach_conversations`, `ai_coach_messages`, and `contact_messages`.
 9. `migrations/009_opportunities_employer_and_reports.sql` — Expands `profiles.role` to `'student' | 'employer' | 'admin'`, enhances `companies` & `opportunities`, and adds `employer_members` and `opportunity_reports` with RLS.
 10. `migrations/010_r1_r2_8role_taxonomy.sql` — Phase-2 R1/R2 schema: `canonical_skills`, `canonical_skill_aliases`, `canonical_roles` (8 roles), `challenges` (12 core challenges), `role_challenge_map`, `submissions`, `verified_badges`, and `user_skill_gaps` with RLS.
-11. `seeds/001_initial_seed.sql` — Seeds initial career categories, roles, skills, resource providers, and company patterns.
+11. `migrations/011_r2_resume_workflow_tables.sql` — R2 persisted onboarding progress, resume extraction snapshots, and learner skill confirmations.
+12. `migrations/012_shared_platform_r1_integration.sql` — Unified platform integration schema: `profiles` preference columns, `r1_role_pathways`, `r1_sequential_challenges`, `r1_challenge_attempts`, `r1_role_progress`, `r1_skill_badges`, `learning_hub_progress`, `r1_interview_sessions`, `r1_learner_applications`, and `platform_audit_logs` with strict per-user RLS policies.
+13. `seeds/001_initial_seed.sql` — Seeds initial career categories, roles, skills, resource providers, and company patterns.
 
 ### Private Resume Storage
 Migration `006_resume_ats_opportunity_engine.sql` defines `resume_versions.storage_path` using the private path convention `resumes/{user_id}/{version_id}.pdf`; however, Supabase Storage bucket creation SQL is not included in the migration files and must be provisioned manually in Supabase Storage if binary PDF uploads are enabled.
@@ -524,8 +534,26 @@ Interactive OpenAPI docs: `GET /docs`, `GET /api/v1/openapi.json`.
 - **`GET /api/v1/coach/status`** (`domains/coach.py`) — Response (`200`): `{ "configured": bool, "provider": "GEMINI" | "UNCONFIGURED" }`.
 - **`POST /api/v1/coach/chat`** (`domains/coach.py`) — Request: `{ "message": "...", "target_role": "...", "readiness_score": 70, "weak_skills": ["SQL"] }`. Response (`200`): `{ "configured": bool, "ai_powered": bool, "provider": "...", "reply": "..." }`.
 
-### C. Planned Backend Endpoints (Not Yet Implemented)
-- **`PLANNED`:** Server-persisted Learner Profile, Resume Upload/Storage, Verified Badge Issuance (`POST /api/v1/evidence/submit`), Recruiter Job Publishing/Applicant Review, and Admin Audit Log REST endpoints backed directly by `asyncpg`/Supabase JWT verification on FastAPI.
+#### Unified Learner Profile & Preferences (`domains/profile.py`)
+- **`GET /api/v1/profile/unified`** — Consolidates R2 resume/extracted/confirmed skills, R1 challenge-verified skills/badges/progress, Learning Hub counts, Interview Simulator score/history, Application Tracker counts/upcoming interviews, and dynamic `next_action` guidance.
+- **`PUT /api/v1/profile/preferences`** — Updates `target_role_slug`, `preferred_locations`, `preferred_work_modes`, `experience_level`, `employment_preference`, and `profile_visibility`.
+
+#### R1 Sequential Coding Challenges & Sandbox (`domains/r1.py`)
+- **`GET /api/v1/r1/roles`** — Lists the 3 pathways (`python-developer`, `data-analyst`, `ai-ml-engineer`) with learner completion progress.
+- **`GET /api/v1/r1/roles/{role_slug}/challenges`** — Lists ordered challenges (`1..10`) for a role with `is_unlocked` / `is_completed` flags (never exposing `hidden_tests`).
+- **`GET /api/v1/r1/challenges/{challenge_id}`** — Returns sanitized problem description, sample I/O, starter code, and lock status.
+- **`POST /api/v1/r1/run`** — Runs learner code against custom stdin or public sample in the isolated sandbox (`r1_sandbox.py`); never creates badge or completion records.
+- **`POST /api/v1/r1/submit`** — Enforces sequential unlock prerequisite (`403` if locked), grades public + hidden tests, saves an immutable `r1_challenge_attempts` record, unlocks next challenge if passed, and issues a non-duplicate `r1_skill_badges` record.
+- **`GET /api/v1/r1/badges`** & **`GET /api/v1/r1/attempts`** & **`GET /api/v1/r1/portfolio`** — Retrieves earned/in-progress badges, attempt history, and complete R1 evidence portfolio.
+
+#### Connected Learning Hub, Interview Simulator, 5-Factor Matching & Tracker (`domains/platform.py`)
+- **`GET /api/v1/learning/hub`** & **`POST /api/v1/learning/progress`** — Returns R1 weak-challenge + R2 missing-skill curriculum queue and persists `OPENED` / `IN_PROGRESS` / `COMPLETED` progress (`awards_r1_badge: false`).
+- **`POST /api/v1/interview/start`**, **`POST /api/v1/interview/submit`**, & **`GET /api/v1/interview/history`** — Generates role-calibrated questions using R2 skills, R1 verified skills, and Learning Hub progress; evaluates and persists structured session scores (`technical_score`, `communication_score`, `overall_score`).
+- **`POST /api/v1/jobs/unified-match`** — Scores listings with the 5-factor model (`40% Required + 20% R1 Verified + 15% Exp/Edu + 15% Role + 10% Location/Work`) and preserves `R1_VERIFIED` / `CONFIRMED` / `RESUME_EXTRACTED` skill origins.
+- **`GET /api/v1/applications`** & **`POST /api/v1/applications`** — Persists full application lifecycle (`SAVED` → `APPLIED` → `ASSESSMENT` → `INTERVIEW` → `OFFER` → `HIRED` / `REJECTED` / `WITHDRAWN`), interview dates, reminders, and notes.
+
+### C. Auth & Rate-Limiting Scope Notes
+- Next.js middleware (`apps/web/src/middleware.ts`) enforces Supabase authentication on `/app/*` and `/onboarding`, and Next.js proxy routes pass authenticated context via `X-L2H-User-Id` and bearer JWT tokens decoded in `apps/api/app/core/auth.py`; full cryptographic JWKS verification and per-IP rate limiting middleware remain configurable hardening items.
 
 ---
 
@@ -541,7 +569,8 @@ Interactive OpenAPI docs: `GET /docs`, `GET /api/v1/openapi.json`.
 - **Secure Sandbox Execution:** Neither `apps/web` nor `apps/api` executes untrusted code on the server. `inspectCodeSafety()` rejects dangerous APIs statically, JavaScript runs in a browser Web Worker (`browser-sandbox.ts`) with shadowed globals and timeout termination, and SQL runs in `sql-evaluator.ts` against in-memory sample tables.
 
 ### Known Security Gaps (Honest Scope)
-- FastAPI (`apps/api`) routers do not yet verify Supabase JWTs on incoming requests (`get_current_user` dependency is planned).
+- FastAPI (`apps/api/app/core/auth.py`) decodes Supabase bearer JWT claims and `X-L2H-User-Id` headers via Next.js proxies, while full asymmetric JWKS signature verification on FastAPI is planned for multi-tenant public API deployment.
+- R1 code execution runs locally inside an isolated Python `-I` / restricted Node subprocess sandbox (`r1_sandbox.py`) with static AST/regex inspection, empty env, `2.5s` timeout, and `16 KB` output cap; container-level cgroups (`Docker` / `Judge0`) are recommended before opening public unauthenticated traffic.
 - `RATE_LIMIT_MAX_REQUESTS_PER_MINUTE` is defined in `.env.example`, but API rate-limiting middleware is not yet enforced in code.
 
 ---
@@ -549,12 +578,12 @@ Interactive OpenAPI docs: `GET /docs`, `GET /api/v1/openapi.json`.
 ## 14. Testing and Quality
 
 ### Available Test & Quality Suites (Verified Local Runs)
-- **TypeScript & Lint:** `npm run typecheck` (PASS across all 4 TS workspaces), `npm run lint` (PASS, 0 errors / 10 warnings), `npm run build` (PASS, `99/99` static pages + dynamic routes)
-- **Route & Enhancement Checks:** `npx tsx scripts/test-platform-enhancements.ts` (PASS — `113` `ROUTES` entries, SQL evaluator, sandbox guard, role-switch checks)
+- **TypeScript & Lint:** `npm run typecheck` (PASS across all 4 TS workspaces), `npm run lint` (PASS, 0 errors / 12 warnings), `npm run build` (PASS, `99/99` static pages + dynamic routes compiled)
+- **Route & Enhancement Checks:** `npx --yes tsx scripts/test-platform-enhancements.ts` (PASS — `113` `ROUTES` entries, SQL evaluator, sandbox guard, role-switch checks)
 - **Database Schema & Seed DDL:** `npm run test` (`node packages/database/test-ddl.js` — PASS, `39` core tables + RLS + seed verified)
-- **Domain Engine Suites:** `npm run test:phase0` (PASS, 6 gates), `npm run test:universal` (PASS, `3962` passed / `0` failed, `366` calibrated questions), `npm run test:practice` (PASS, `120 / 120` assertions), `npm run test:roadmap` (PASS, `77` passed / `0` failed, `119` educational resources), `npm run test:master` (PASS, `87` passed / `0` failed)
-- **FastAPI Backend Tests:** `python -m pytest -c apps/api/pyproject.toml apps/api/tests/ -q` (PASS, `10 passed in 2.38s`) and `python apps/api/tests/test_api_unittest.py` (invoked by `test:phase0`)
-- **R2 Evaluation Benchmark:** Recorded offline evaluation report in `apps/api/eval/evaluation_report.json` (`50` pairs, `100.0%` accuracy at threshold `45`)
+- **Master Engine Suite:** `npx --yes tsx scripts/test-master-l2h-engine.ts` (PASS, `87` passed / `0` failed)
+- **FastAPI Backend Tests:** `python -m pytest -c apps/api/pyproject.toml apps/api/tests/ -v` (PASS, **`25 passed` in `15.44s`** covering API smoke/unittest checks, R1 3 pathways × 10 sequential challenges, sandbox AST/regex firewall + timeouts + output cap, sequential unlock enforcement + hidden-test privacy + badge issuance, Learning Hub → Interview Simulator → 5-Factor Job Matching → Application Tracker → Unified Profile integration, and R2 comprehensive workflows)
+- **R2 Evaluation Benchmark:** `python apps/api/eval/evaluate_r2.py` — `50` pairs across 8 canonical roles (`100.0%` agreement, precision `1.0`, recall `1.0`, F1 `1.0`), 200-job matching benchmark **`30.98 ms`** (`< 2000ms` target)
 - **Browser / E2E / Coverage:** No Playwright, Vitest, Jest, or automated code coverage threshold configuration is installed yet (`PLANNED`).
 
 ---
@@ -600,8 +629,8 @@ Six-member team ownership aligned with `docs/TEAM_ROLES.md` and Phase-2 delivera
 ## 18. Development Roadmap
 
 - **Completed Core Foundation:** Editorial Next.js 14 UI, 20 career blueprints, 366-question anti-repetition assessment bank, personalized DAG roadmaps, browser Web Worker JS + in-memory SQL sandboxes, ATS/eligibility scorer, application Kanban/timeline tracker, Supabase Auth/OAuth PKCE, and FastAPI v1 scaffold.
-- **Phase-2 Implemented Progress:** Migration `008` (RLS & new modules), `009` (employer & opportunity reports), `010` (8-role taxonomy, 12 R1 challenges, canonical skills), Gemini/OpenAI/Groq AI Coach routes, Remotive/Adzuna adapters, and 50-pair R2 matching evaluation.
-- **Remaining Work:** Full Supabase read/write wiring for FastAPI routers, JWT middleware on `apps/api`, remote multi-language sandbox (`CODE_EXECUTION_SANDBOX_URL`), English/Telugu/Hindi localization (`R5`), rate limiting, and Playwright E2E coverage.
+- **Phase-2 Implemented Progress:** Migrations `008`–`012` (`012_shared_platform_r1_integration.sql`), R2 resume-first workflow & 50-pair matching evaluation (`100.0%`), R1 3 pathways × 10 sequential challenges + Programiz-inspired workspace + isolated sandbox, Connected Learning Hub (`/app/learning`), persisted Interview Simulator (`/app/interview/mock`), 5-Factor Unified Matching (`/app/resume/job-match`), Application Tracker (`/app/applications`), and Unified Career Dashboard (`/app/dashboard`).
+- **Remaining Work:** Executing migration `012` on remote Supabase Postgres, cryptographic JWKS verification on FastAPI, container cgroups (`Docker` / `Judge0`) for public R1 traffic, English/Telugu/Hindi localization (`R5`), rate limiting, and Playwright E2E coverage.
 - **Final Release Gate:** Pass all workspace typechecks, lint, build, JS/TS suites, `pytest`, and live Supabase + Vercel smoke verification.
 
 ---
@@ -627,9 +656,9 @@ Aligned with [`CONTRIBUTING.md`](./CONTRIBUTING.md):
 
 | Requirement | Target | Actual Status | Evidence |
 |---|---|---|---|
-| **R1 — Skill Evidence & Coding Challenges** | 10 points | **Partially Implemented** | Browser Web Worker (`browser-sandbox.ts`), SQL evaluator (`sql-evaluator.ts`), static guard (`sandbox-service.ts`), `010_r1_r2_8role_taxonomy.sql` (`challenges`, `submissions`, `verified_badges`), `apps/api/data/l2h_phase2.db` |
-| **R2 — Skill Gap & Job Match Scoring** | 9 points | **Implemented (Benchmark Evaluated)** | `POST /api/v1/skills/analysis`, `ats-engine.ts`, `eligibility-engine.ts`, `apps/api/eval/evaluation_report.json` (50 pairs, 100.0% accuracy at threshold 45) |
+| **R1 — Skill Evidence & Coding Challenges** | 10 points | **Implemented (FastAPI + SQLite + UI)** | 3 pathways × 10 sequential challenges (`r1_challenge_bank.py`), isolated sandbox (`r1_sandbox.py`), Programiz-inspired workspace (`r1-sequential-workspace.tsx`), `r1_skill_badges` / `/app/skill-proof`, migration `012`, verified via `pytest` (`25/25`) |
+| **R2 — Skill Gap & Job Match Scoring** | 9 points | **Implemented (Benchmark Evaluated)** | `apps/api/app/r2/*`, `POST /api/v1/r2/jobs/match`, `POST /api/v1/jobs/unified-match`, `ats-engine.ts`, `evaluate_r2.py` (50 pairs `100.0%` agreement, 200-job benchmark `30.98 ms`) |
 | **R3 — Live Jobs & Internships** | 7 points | **Partially Implemented** | `RemotiveJobAdapter`, `AdzunaJobAdapter`, `GET /api/v1/opportunities`, `POST /api/v1/opportunities/reports`, `/app/opportunities/*`, `/app/companies/*`, `/app/employer`, migration `009` |
-| **R4 — Role-Based Access & Security** | 7 points | **Partially Implemented** | `middleware.ts`, PKCE `/auth/callback`, `isSafeInternalPath()`, `/app/admin` role gate, migrations `008`/`009` RLS, `sandbox-service.ts`; FastAPI JWT verification & rate limiter pending |
-| **R5 — English, Telugu & Hindi Accessibility** | 5 points | **Planned (English Only)** | Responsive layout & high-contrast editorial UI implemented; Telugu and Hindi i18n not yet implemented |
-| **NFR — Performance, Testing & One-Command Setup** | 4 points | **Implemented (Local Checks Verified)** | `npm run dev:all`, `X-Process-Time` header, `npm run build` (99/99 pages), `typecheck`, `lint`, `test:universal` (3962/3962), `test:practice` (120/120), `test:roadmap` (77/77), `test:master` (87/87), `test-ddl.js`, `pytest` (10/10) |
+| **R4 — Role-Based Access & Security** | 7 points | **Partially Implemented** | `middleware.ts`, PKCE `/auth/callback`, `isSafeInternalPath()`, `/app/admin` role gate, `apps/api/app/core/auth.py`, migrations `008`–`012` RLS, `r1_sandbox.py` firewall; FastAPI JWKS & rate limiter pending |
+| **R5 — English, Telugu & Hindi Accessibility** | 5 points | **Planned (English Only)** | Responsive 360px+ layout & high-contrast editorial UI implemented; Telugu and Hindi i18n not yet implemented |
+| **NFR — Performance, Testing & One-Command Setup** | 4 points | **Implemented (Local Checks Verified)** | `npm run dev:all`, `X-Process-Time` header, `npm run build` (`99/99` pages), `typecheck`, `lint`, `test-master-l2h-engine.ts` (`87/87`), `test-platform-enhancements.ts`, `test-ddl.js` (`39` tables), `pytest` (`25/25`) |

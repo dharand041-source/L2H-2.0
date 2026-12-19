@@ -116,10 +116,24 @@ export async function updateSession(request: NextRequest) {
         const expiresAt = session.expires_at ? session.expires_at * 1000 : Infinity;
         if (expiresAt - Date.now() > 60_000) {
           if (isAuthPath) {
-            return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
+            return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
           }
           return supabaseResponse;
         }
+      }
+    }
+
+    // Also use fast local session check for standard browser route transitions when token is well within expiry
+    const {
+      data: { session: activeSession },
+    } = await supabase.auth.getSession();
+    if (activeSession?.user) {
+      const expiresAt = activeSession.expires_at ? activeSession.expires_at * 1000 : Infinity;
+      if (expiresAt - Date.now() > 120_000) {
+        if (isAuthPath) {
+          return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+        }
+        return supabaseResponse;
       }
     }
 
@@ -132,7 +146,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     if (user && isAuthPath) {
-      return NextResponse.redirect(getSafeRedirectUrl(request, '/'));
+      return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
     }
   } catch (err) {
     console.error('Supabase middleware auth error:', err);

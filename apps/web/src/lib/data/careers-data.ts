@@ -847,8 +847,41 @@ export const PRIMARY_CAREER_ROLES: CareerRoleDetail[] = CAREER_ROLES_CATALOG.fil
   (role) => !role.isLegacyCompat
 );
 
+const R2_ROLE_ALIAS_MAP: Record<string, { baseSlug: string; title: string }> = {
+  'ai-ml-engineer': { baseSlug: 'machine-learning-engineer', title: 'AI / ML Engineer' },
+  'python-developer': { baseSlug: 'backend-developer', title: 'Python Developer' },
+  'cloud-engineer': { baseSlug: 'devops-platform-engineer', title: 'Cloud Engineer' },
+  'data-engineer': { baseSlug: 'data-analyst', title: 'Data Engineer' },
+  'software-engineer': { baseSlug: 'full-stack-developer', title: 'Software Engineer' },
+};
+
 export function getCareerBySlug(slug: string): CareerRoleDetail | undefined {
-  return CAREER_ROLES_CATALOG.find((c) => c.slug === slug);
+  const direct = CAREER_ROLES_CATALOG.find((c) => c.slug === slug);
+  if (direct) return direct;
+  const alias = R2_ROLE_ALIAS_MAP[slug];
+  if (!alias) return undefined;
+  const base = CAREER_ROLES_CATALOG.find((c) => c.slug === alias.baseSlug);
+  if (!base) return undefined;
+  return {
+    ...base,
+    slug,
+    title: alias.title,
+  };
+}
+
+export function mapCareerSlugToR1Pathway(slug?: string | null): 'python-developer' | 'data-analyst' | 'ai-ml-engineer' | null {
+  const s = (slug || '').toLowerCase().trim();
+  if (s === 'python-developer' || s === 'backend-developer') return 'python-developer';
+  if (s === 'data-analyst' || s === 'data-engineer' || s === 'data-scientist') return 'data-analyst';
+  if (
+    s === 'ai-ml-engineer' ||
+    s === 'machine-learning-engineer' ||
+    s === 'genai-automation-specialist' ||
+    s === 'ai-agentic-ai-engineer'
+  ) {
+    return 'ai-ml-engineer';
+  }
+  return null;
 }
 
 /**

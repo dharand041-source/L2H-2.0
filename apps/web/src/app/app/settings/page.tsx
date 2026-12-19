@@ -412,6 +412,12 @@ export default function SettingsPage() {
                 </Button>
               </Link>
 
+              <Link href={ROUTES.onboarding}>
+                <Button variant="outline" size="sm">
+                  Revisit Onboarding Wizard →
+                </Button>
+              </Link>
+
               <Button
                 variant="outline"
                 size="sm"

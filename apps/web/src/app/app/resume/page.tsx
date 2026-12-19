@@ -4,12 +4,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  Briefcase,
   CheckCircle2,
   ClipboardList,
   Download,
   FileText,
   Lock,
+  Plus,
+  Save,
   Sparkles,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
@@ -20,13 +24,33 @@ import {
   extractTextFromUploadedResume,
   scoreResumeAgainstRole,
 } from '@/lib/resume/role-ats-enhancer';
+import {
+  R2ExtractedSkill,
+  R2ResumeParseMeta,
+  R2_CANONICAL_SKILLS,
+  R2_REVIEW_CATEGORIES,
+  extractR2SkillsTS,
+  getSafeEducationLabel,
+  getSafeExperienceTitle,
+  getSafeProjectTitle,
+  getSafeTechnologiesList,
+  mapSkillToReviewCategory,
+  normalizeSkillTokenTS,
+} from '@/lib/r2/r2-engine';
+import {
+  readR2ConfirmedSkills,
+  readSessionResumeSummary,
+  saveR2ConfirmedSkills,
+  saveR2WorkflowProgress,
+  saveSessionResumeSummary,
+} from '@/lib/r2/workflow-state';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export default function ResumeAndATSPage() {
   const { state, updateState } = useCandidateState();
-  const activeRole = getCareerBySlug(state.targetCareerSlug || '');
+  const activeRole = getCareerBySlug(state.targetCareerSlug || 'full-stack-developer');
 
   const [allVersions, setAllVersions] = useState<ResumeVersion[]>([]);
   const [activeVersion, setActiveVersion] = useState<ResumeVersion | null>(null);
@@ -39,6 +63,19 @@ export default function ResumeAndATSPage() {
   const [pastedText, setPastedText] = useState<string>('');
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  // R2 Skill Extraction & Learner Skill Profile State
+  const [r2Skills, setR2Skills] = useState<R2ExtractedSkill[]>([]);
+  const [newSkillInput, setNewSkillInput] = useState<string>('');
+  const [savingR2Skills, setSavingR2Skills] = useState<boolean>(false);
+  const [r2ParseMeta, setR2ParseMeta] = useState<R2ResumeParseMeta | null>(null);
+
+  const learnerUserId = state.user.email || state.user.id || 'demo-learner';
+
+  const persistR2SkillsLocal = (skills: R2ExtractedSkill[]) => {
+    setR2Skills(skills);
+    saveR2ConfirmedSkills(skills);
+  };
+
   useEffect(() => {
     const versions = ResumeStore.getVersions();
     const active = ResumeStore.getActiveVersion();
@@ -47,14 +84,36 @@ export default function ResumeAndATSPage() {
     if (active) {
       setDraftText(active.rawText);
     }
-  }, []);
+
+    const sessionMeta = readSessionResumeSummary();
+    if (sessionMeta) {
+      setR2ParseMeta(sessionMeta);
+    }
+
+    let restored = readR2ConfirmedSkills();
+    if (restored.length === 0 && active?.rawText) {
+      restored = extractR2SkillsTS(active.rawText, 'RESUME');
+    }
+    if (restored.length > 0) {
+      setR2Skills(restored);
+    }
+
+    fetch(`/api/r2/learner/skills?user_id=${encodeURIComponent(learnerUserId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.skills) && data.skills.length > 0) {
+          persistR2SkillsLocal(data.skills);
+        }
+      })
+      .catch(() => {});
+  }, [learnerUserId]);
 
   const atsAnalysis = useMemo(() => {
     if (!activeRole || !draftText.trim()) return null;
     return scoreResumeAgainstRole(draftText, activeRole);
   }, [draftText, activeRole]);
 
-  // Synchronize ATS Score >= 75 gate cleanly with CandidateState & localStorage
+  // Synchronize ATS Score >= 75 gate cleanly with CandidateState (no raw resume text in localStorage)
   useEffect(() => {
     if (!atsAnalysis || !activeRole) return;
     const nextStatus = atsAnalysis.atsVerified ? 'READY' : 'NEEDS_IMPROVEMENT';
@@ -75,11 +134,10 @@ export default function ResumeAndATSPage() {
     }
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('l2h_verified_resume_text', draftText);
         localStorage.setItem('l2h_verified_resume_score', String(atsAnalysis.score));
       } catch {}
     }
-  }, [atsAnalysis, activeRole, activeVersion, draftText]);
+  }, [atsAnalysis, activeRole, activeVersion]);
 
   const persistDraftUpdate = (nextText: string, label?: string) => {
     setDraftText(nextText);
@@ -98,30 +156,100 @@ export default function ResumeAndATSPage() {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !activeRole) return;
+    if (!file) return;
 
     setIsProcessing(true);
     setNotification(null);
     try {
-      const extracted = await extractTextFromUploadedResume(file);
       const extUpper = file.name.toLowerCase().endsWith('.pdf')
         ? 'PDF'
         : file.name.toLowerCase().endsWith('.docx')
         ? 'DOCX'
         : 'TXT';
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('user_id', learnerUserId);
+
+      let extracted = '';
+      let parsedSkills: R2ExtractedSkill[] = [];
+      let metaUpdate: R2ResumeParseMeta | null = null;
+
+      try {
+        const res = await fetch('/api/r2/resume/parse', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (res.ok && data?.ok) {
+          extracted = data.raw_text || '';
+          parsedSkills = Array.isArray(data.extracted_skills) ? data.extracted_skills : extractR2SkillsTS(extracted, 'RESUME');
+          metaUpdate = {
+            status: data.status,
+            file_name: data.file_name || file.name,
+            file_type: data.file_type || extUpper,
+            extractor: data.extractor,
+            is_duplicate: Boolean(data.is_duplicate),
+            needs_ocr: Boolean(data.needs_ocr),
+            checksum: data.checksum,
+            contact: data.contact,
+            education: Array.isArray(data.education) ? data.education : [],
+            experience: Array.isArray(data.experience) ? data.experience : [],
+            projects: Array.isArray(data.projects) ? data.projects : [],
+            certifications: Array.isArray(data.certifications) ? data.certifications : [],
+            total_years_experience: data.total_years_experience,
+          };
+        } else if (data?.status === 'NEEDS_OCR' || data?.status === 'EMPTY' || data?.status === 'CORRUPTED' || data?.status === 'UNSUPPORTED') {
+          setR2ParseMeta({
+            status: data.status,
+            needs_ocr: data.status === 'NEEDS_OCR',
+            extractor: data.extractor,
+          });
+          setNotification({
+            type: 'error',
+            message: data.error || `Unable to process ${file.name} (${data.status}).`,
+          });
+          return;
+        } else {
+          extracted = await extractTextFromUploadedResume(file);
+          parsedSkills = extractR2SkillsTS(extracted, 'RESUME');
+          metaUpdate = { status: 'PARSED', extractor: 'client-fallback', file_name: file.name, file_type: extUpper };
+        }
+      } catch {
+        extracted = await extractTextFromUploadedResume(file);
+        parsedSkills = extractR2SkillsTS(extracted, 'RESUME');
+        metaUpdate = { status: 'PARSED', extractor: 'client-fallback', file_name: file.name, file_type: extUpper };
+      }
+
+      const roleSlug = activeRole?.slug || 'full-stack-developer';
       const saved = ResumeStore.saveVersion(
         file.name.replace(/\.[^.]+$/, ''),
         extracted,
         extUpper,
         file.name,
-        activeRole.slug
+        roleSlug
       );
       setAllVersions(ResumeStore.getVersions());
       setActiveVersion(saved.version);
       setDraftText(saved.version.rawText);
+      setR2ParseMeta(metaUpdate);
+      saveSessionResumeSummary(metaUpdate);
+      persistR2SkillsLocal(parsedSkills);
+      saveR2WorkflowProgress({
+        resumeUploaded: true,
+        resumeFileName: file.name,
+        resumeFileType: extUpper,
+        resumeStatus: metaUpdate?.status || 'PARSED',
+        extractedCount: parsedSkills.length,
+        completedStages: ['account', 'resume'],
+      });
+
       setNotification({
         type: 'success',
-        message: `Scanned ${file.name} against ${activeRole.title} requirements.`,
+        message: metaUpdate?.is_duplicate
+          ? `Duplicate resume checksum detected for ${file.name}; loaded cached structure & ${parsedSkills.length} normalized skills.`
+          : `Parsed ${file.name} (${extUpper}) — extracted ${parsedSkills.length} normalized skills. Review and confirm your skills below.`,
       });
     } catch (err: unknown) {
       setNotification({
@@ -133,7 +261,7 @@ export default function ResumeAndATSPage() {
     }
   };
 
-  const handlePasteSubmit = (e: React.FormEvent) => {
+  const handlePasteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeRole) return;
     if (pastedText.trim().length < 40) {
@@ -143,9 +271,10 @@ export default function ResumeAndATSPage() {
       });
       return;
     }
+    const cleanText = pastedText.trim();
     const saved = ResumeStore.saveVersion(
       pastedTitle.trim() || `${activeRole.title} Resume V${allVersions.length + 1}`,
-      pastedText.trim(),
+      cleanText,
       'TXT',
       'pasted_resume.txt',
       activeRole.slug
@@ -153,6 +282,30 @@ export default function ResumeAndATSPage() {
     setAllVersions(ResumeStore.getVersions());
     setActiveVersion(saved.version);
     setDraftText(saved.version.rawText);
+
+    try {
+      const formData = new FormData();
+      formData.append('user_id', learnerUserId);
+      formData.append('raw_text', cleanText);
+      const res = await fetch('/api/r2/resume/parse', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data?.ok && Array.isArray(data.extracted_skills)) {
+        persistR2SkillsLocal(data.extracted_skills);
+        setR2ParseMeta({
+          status: data.status,
+          extractor: data.extractor,
+          education: data.education || [],
+          experience: data.experience || [],
+          projects: data.projects || [],
+          total_years_experience: data.total_years_experience,
+        });
+      } else {
+        persistR2SkillsLocal(extractR2SkillsTS(cleanText, 'RESUME'));
+      }
+    } catch {
+      persistR2SkillsLocal(extractR2SkillsTS(cleanText, 'RESUME'));
+    }
+
     setPasteModalOpen(false);
     setPastedText('');
     setPastedTitle('');
@@ -175,6 +328,84 @@ Project Intern | Campus Tech Lab
 - Helped with testing application updates and writing reports`;
 
     persistDraftUpdate(starter, `${activeRole.title} Draft CV`);
+    persistR2SkillsLocal(extractR2SkillsTS(starter, 'RESUME'));
+  };
+
+  const handleToggleSkillConfirm = (skillId: string) => {
+    const next = r2Skills.map((s) =>
+      s.skill_id === skillId ? { ...s, is_confirmed: !s.is_confirmed } : s
+    );
+    persistR2SkillsLocal(next);
+  };
+
+  const handleRemoveR2Skill = (skillId: string) => {
+    persistR2SkillsLocal(r2Skills.filter((s) => s.skill_id !== skillId));
+  };
+
+  const handleAddManualR2Skill = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = newSkillInput.trim();
+    if (!raw) return;
+    const norm = normalizeSkillTokenTS(raw);
+    if (!norm) {
+      setNotification({
+        type: 'error',
+        message: `"${raw}" did not match the canonical skill vocabulary. Try Python, SQL, Machine Learning, React, Docker, AWS, FastAPI, etc.`,
+      });
+      return;
+    }
+    if (r2Skills.some((s) => s.skill_id === norm.skill_id)) {
+      setNotification({
+        type: 'error',
+        message: `${norm.canonical_name} is already in your skill profile.`,
+      });
+      return;
+    }
+    const added: R2ExtractedSkill = {
+      skill_id: norm.skill_id,
+      canonical_name: norm.canonical_name,
+      original_text: raw,
+      category: norm.category,
+      source_type: 'MANUAL',
+      extraction_method: 'manual_learner_entry',
+      confidence: 1.0,
+      supporting_text: `Learner manually added "${raw}" -> ${norm.canonical_name}`,
+      evidence_location: 'manual_profile_entry',
+      is_confirmed: true,
+    };
+    persistR2SkillsLocal([...r2Skills, added]);
+    setNewSkillInput('');
+  };
+
+  const handleSaveR2Profile = async () => {
+    setSavingR2Skills(true);
+    try {
+      persistR2SkillsLocal(r2Skills);
+      const res = await fetch('/api/r2/learner/skills', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: learnerUserId,
+          mode: 'replace',
+          skills: r2Skills,
+        }),
+      });
+      const data = await res.json();
+      const confirmedCount = r2Skills.filter((s) => s.is_confirmed).length;
+      setNotification({
+        type: 'success',
+        message: res.ok
+          ? `Saved ${r2Skills.length} normalized skills (${confirmedCount} confirmed) to your persistent learner profile.`
+          : data?.error || 'Saved skills locally; backend sync unavailable.',
+      });
+    } catch {
+      setNotification({
+        type: 'success',
+        message: `Saved ${r2Skills.length} skills to local learner profile.`,
+      });
+    } finally {
+      setSavingR2Skills(false);
+    }
   };
 
   const handleEnhanceBullet = (lineIndex: number, rewritten: string) => {
@@ -327,6 +558,11 @@ Project Intern | Campus Tech Lab
             </div>
           )}
 
+          <Link href={ROUTES.app.resume.jobMatch}>
+            <Button variant="accent" size="sm" className="rounded-xl bg-[#4F46E5] text-white">
+              Compare 1 Resume vs 3 Jobs &rarr;
+            </Button>
+          </Link>
           <Link href={ROUTES.app.resume.analyzer}>
             <Button variant="outline" size="sm" className="rounded-xl">
               Job Spec Matcher
@@ -642,6 +878,269 @@ Project Intern | Campus Tech Lab
                 )}
               </div>
             </div>
+          </div>
+
+          {/* R2 Skill Extraction, Canonical Normalisation & Profile Confirmation Panel */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="yellow">Skill Intelligence &amp; Review</Badge>
+                  {r2ParseMeta?.extractor && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F8FAFC] border border-slate-200 text-[#475569]">
+                      Extractor: {r2ParseMeta.extractor}
+                    </span>
+                  )}
+                  {r2ParseMeta?.is_duplicate && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#92400E]">
+                      Duplicate Upload Cached
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-display text-xl font-bold uppercase text-[#1E293B]">
+                  Extracted &amp; Normalized Learner Skill Profile ({r2Skills.filter((s) => s.is_confirmed).length}/{r2Skills.length} Confirmed)
+                </h2>
+                <p className="text-xs text-[#475569]">
+                  Review canonical skills extracted from your resume, remove false positives, add missing skills (e.g. &quot;ML&quot; &rarr; &quot;Machine Learning&quot;), and save before running 60/20/20 job matching. Extraction alone does not claim assessment verification.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => persistR2SkillsLocal(extractR2SkillsTS(draftText, 'RESUME'))}
+                  className="rounded-xl text-xs font-bold"
+                >
+                  Re-extract from Text
+                </Button>
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="sm"
+                  disabled={savingR2Skills}
+                  onClick={handleSaveR2Profile}
+                  className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold"
+                >
+                  <Save className="w-3.5 h-3.5 mr-1.5" />
+                  {savingR2Skills ? 'Saving...' : 'Save Confirmed Skills'}
+                </Button>
+                <Link href={ROUTES.app.resume.jobMatch}>
+                  <Button variant="primary" size="sm" className="rounded-xl text-xs font-bold">
+                    <Briefcase className="w-3.5 h-3.5 mr-1.5" />
+                    Match Against Jobs &rarr;
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Structured Section Evidence Summary (Safely Formatted Objects) */}
+            {r2ParseMeta && (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569]">
+                    Education ({r2ParseMeta.education?.length || 0})
+                  </div>
+                  <div className="text-[#1E293B] space-y-1">
+                    {r2ParseMeta.education && r2ParseMeta.education.length > 0 ? (
+                      r2ParseMeta.education.slice(0, 2).map((edu, idx) => (
+                        <div key={`edu-${idx}`} className="line-clamp-1 font-medium">
+                          {getSafeEducationLabel(edu)}
+                        </div>
+                      ))
+                    ) : (
+                      <span className="text-[#475569]">None detected yet.</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569]">
+                    Work Experience ({r2ParseMeta.experience?.length || 0})
+                  </div>
+                  <div className="text-[#1E293B] space-y-1">
+                    {r2ParseMeta.experience && r2ParseMeta.experience.length > 0 ? (
+                      r2ParseMeta.experience.slice(0, 2).map((exp, idx) => {
+                        const title = getSafeExperienceTitle(exp);
+                        const techs = typeof exp === 'object' && exp ? getSafeTechnologiesList(exp.technologies || exp.technologiesUsed) : [];
+                        return (
+                          <div key={`exp-${idx}`} className="space-y-1">
+                            <div className="line-clamp-1 font-semibold">{title}</div>
+                            {techs.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {techs.slice(0, 4).map((t, ti) => (
+                                  <span key={`exp-t-${idx}-${ti}`} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px]">
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <span className="text-[#475569]">No entries parsed yet.</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569]">
+                    Projects ({r2ParseMeta.projects?.length || 0})
+                  </div>
+                  <div className="text-[#1E293B] space-y-1">
+                    {r2ParseMeta.projects && r2ParseMeta.projects.length > 0 ? (
+                      r2ParseMeta.projects.slice(0, 2).map((proj, idx) => {
+                        const info = getSafeProjectTitle(proj);
+                        const techs = typeof proj === 'object' && proj ? getSafeTechnologiesList(proj.technologies) : [];
+                        return (
+                          <div key={`proj-${idx}`} className="space-y-1">
+                            <div className="line-clamp-1 font-semibold">{info.title}</div>
+                            {techs.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {techs.slice(0, 4).map((t, ti) => (
+                                  <span key={`proj-t-${idx}-${ti}`} className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px]">
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <span className="text-[#475569]">No project bullets parsed.</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1">
+                  <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569]">
+                    Certifications ({r2ParseMeta.certifications?.length || 0})
+                  </div>
+                  <div className="text-[#1E293B] space-y-1">
+                    {r2ParseMeta.certifications && r2ParseMeta.certifications.length > 0 ? (
+                      r2ParseMeta.certifications.slice(0, 2).map((c, idx) => (
+                        <div key={`cert-${idx}`} className="line-clamp-1 font-medium">
+                          {String(c)}
+                        </div>
+                      ))
+                    ) : (
+                      <span className="text-[#475569]">None detected yet.</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Next Step Bar for Resume-First R2 Journey */}
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#EEF2FF] border border-[#4F46E5]/20 text-xs">
+              <div className="font-semibold text-[#1E293B]">
+                Reviewed across 7 skill categories:{' '}
+                {R2_REVIEW_CATEGORIES.filter((cat) =>
+                  r2Skills.some((s) => mapSkillToReviewCategory(s.category, s.skill_id) === cat)
+                ).join(', ') || 'Pending extraction'}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={ROUTES.app.practice.home}>
+                  <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold">
+                    Proceed to Coding Challenges &rarr;
+                  </Button>
+                </Link>
+                <Link href={ROUTES.app.career.recommended}>
+                  <Button variant="accent" size="sm" className="rounded-xl bg-[#4F46E5] text-white text-xs font-bold">
+                    Continue to Career Recommendations &rarr;
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Add / Correct Canonical Skill Bar */}
+            <form onSubmit={handleAddManualR2Skill} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                list="r2-canonical-skill-suggestions"
+                value={newSkillInput}
+                onChange={(e) => setNewSkillInput(e.target.value)}
+                placeholder="Add or normalize a skill (e.g. ML, Python Programming, PostgreSQL Database, Docker)..."
+                className="flex-1 h-10 px-4 rounded-xl border border-slate-300 text-xs text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
+              />
+              <datalist id="r2-canonical-skill-suggestions">
+                {R2_CANONICAL_SKILLS.map((s) => (
+                  <option key={s.skill_id} value={s.canonical_name} />
+                ))}
+              </datalist>
+              <Button type="submit" variant="outline" size="sm" className="rounded-xl text-xs font-bold h-10">
+                <Plus className="w-3.5 h-3.5 mr-1" />
+                Add Normalized Skill
+              </Button>
+            </form>
+
+            {/* Skill Provenance Cards */}
+            {r2Skills.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {r2Skills.map((skill) => (
+                  <div
+                    key={skill.skill_id}
+                    className={`p-3.5 rounded-2xl border transition-colors space-y-2 ${
+                      skill.is_confirmed
+                        ? 'bg-[#F8FAFC] border-[#4F46E5]/40'
+                        : 'bg-white border-slate-200 opacity-85'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold text-[#1E293B] flex items-center gap-1.5">
+                          {skill.canonical_name}
+                          {skill.original_text &&
+                            skill.original_text.toLowerCase() !== skill.canonical_name.toLowerCase() && (
+                              <span className="text-[10px] font-normal text-[#4F46E5]">
+                                (from &quot;{skill.original_text}&quot;)
+                              </span>
+                            )}
+                        </div>
+                        <div className="text-[10px] uppercase tracking-wider text-[#475569]">
+                          {skill.category.replace('_', ' ')} &bull; {skill.source_type} &bull; {Math.round(skill.confidence * 100)}% conf.
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSkillConfirm(skill.skill_id)}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                            skill.is_confirmed
+                              ? 'bg-emerald-50 text-[#16A34A] border-emerald-200'
+                              : 'bg-slate-100 text-[#475569] border-slate-200'
+                          }`}
+                        >
+                          {skill.is_confirmed ? 'Confirmed' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveR2Skill(skill.skill_id)}
+                          title="Remove false positive or unwanted skill"
+                          className="p-1 rounded-lg text-[#DC2626] hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {skill.supporting_text && (
+                      <div className="text-[11px] text-[#475569] bg-white p-2 rounded-xl border border-slate-200 line-clamp-2">
+                        &ldquo;{skill.supporting_text}&rdquo;
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs text-[#475569]">
+                No canonical R2 skills extracted yet. Upload a PDF/DOCX/TXT resume or click &quot;Re-extract from Text&quot;.
+              </div>
+            )}
           </div>
         </div>
       )}

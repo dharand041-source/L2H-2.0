@@ -17,17 +17,61 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
-import { getCareerBySlug } from '@/lib/data/careers-data';
+import { getCareerBySlug, mapCareerSlugToR1Pathway } from '@/lib/data/careers-data';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ProgressRing } from '@/components/ui/progress-ring';
+import {
+  R2ExtractedSkill,
+  buildDetailedSkillGapAnalysisTS,
+} from '@/lib/r2/r2-engine';
+import {
+  readR2ConfirmedSkills,
+  readR2WorkflowProgress,
+  saveR2ConfirmedSkills,
+} from '@/lib/r2/workflow-state';
 
 export default function SkillAnalysisPage() {
   const { state } = useCandidateState();
   const currentRole = getCareerBySlug(state.targetCareerSlug);
   const isAssessed = state.assessmentScore !== undefined && state.assessmentScore > 0;
+  const r1Pathway = mapCareerSlugToR1Pathway(state.targetCareerSlug);
+
+  const [r2Skills, setR2Skills] = React.useState<R2ExtractedSkill[]>([]);
+  const [targetRoleSlug, setTargetRoleSlug] = React.useState<string>('');
+
+  React.useEffect(() => {
+    const prog = readR2WorkflowProgress();
+    setTargetRoleSlug(prog.targetRoleSlug || state.targetCareerSlug || 'full-stack-developer');
+    const local = readR2ConfirmedSkills();
+    if (local.length > 0) setR2Skills(local);
+
+    const uid = state.user.email || state.user.id || 'demo-learner';
+    fetch(`/api/r2/learner/skills?user_id=${encodeURIComponent(uid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.skills) && data.skills.length > 0) {
+          setR2Skills(data.skills);
+          saveR2ConfirmedSkills(data.skills);
+        }
+      })
+      .catch(() => {});
+  }, [state.targetCareerSlug, state.user.email, state.user.id]);
+
+  const confirmedSkillIds = React.useMemo(
+    () => r2Skills.filter((s) => s.is_confirmed).map((s) => s.skill_id),
+    [r2Skills]
+  );
+  const r2GapComparison = React.useMemo(
+    () =>
+      buildDetailedSkillGapAnalysisTS(
+        confirmedSkillIds,
+        targetRoleSlug || state.targetCareerSlug || 'full-stack-developer'
+      ),
+    [confirmedSkillIds, targetRoleSlug, state.targetCareerSlug]
+  );
 
   const gaps = state.skills.filter((s) => s.gap > 0);
 
@@ -58,6 +102,118 @@ export default function SkillAnalysisPage() {
               {isAssessed ? 'Personalized Roadmap →' : 'Take Baseline Assessment →'}
             </Button>
           </Link>
+        </div>
+      </div>
+
+      {/* Resume-to-Role Missing Skill Identification (A / B / C Categories) */}
+      <div className="bg-white rounded-3xl border border-slate-900/10 p-6 shadow-editorial space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-900/10 pb-4">
+          <div>
+            <Badge variant="yellow">Resume-to-Role Skill Comparison</Badge>
+            <h2 className="font-display text-2xl font-bold uppercase text-brand-ink mt-1">
+              Target Role: {r2GapComparison.role.role_title} ({confirmedSkillIds.length} Confirmed Resume Skills)
+            </h2>
+            <p className="text-xs text-brand-ink/75">
+              Compares your confirmed profile against role requirements, highlighting what each missing skill means, why it matters, and its prerequisites.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={ROUTES.app.career.recommended}>
+              <Button variant="outline" size="sm">Switch Target Role</Button>
+            </Link>
+            <Link href={ROUTES.app.learning.roadmap}>
+              <Button variant="accent" size="sm">Open 5-Level Learning Path &rarr;</Button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <div className="p-4 bg-emerald-50/70 border border-emerald-300 space-y-2">
+            <div className="font-extrabold uppercase text-emerald-900">
+              A. Skills Already Possessed ({r2GapComparison.possessedSkills.length})
+            </div>
+            {r2GapComparison.possessedSkills.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {r2GapComparison.possessedSkills.map((sk) => (
+                  <span key={sk.skill_id} className="px-2 py-0.5 bg-white border border-emerald-300 font-bold text-brand-ink">
+                    &#10003; {sk.skill_name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-brand-ink/70">
+                No confirmed skills match this role yet. Confirm skills in{' '}
+                <Link href={ROUTES.app.resume.home} className="underline font-bold text-brand-orange">
+                  Resume &amp; Skills
+                </Link>.
+              </p>
+            )}
+          </div>
+
+          <div className="p-4 bg-red-50/60 border border-red-300 space-y-2">
+            <div className="font-extrabold uppercase text-brand-rose">
+              B. Missing Required Skills ({r2GapComparison.missingRequired.length})
+            </div>
+            {r2GapComparison.missingRequired.length > 0 ? (
+              <div className="space-y-2.5">
+                {r2GapComparison.missingRequired.map((gap) => (
+                  <div key={gap.skill_id} className="p-3 bg-white border border-brand-ink/20 space-y-1">
+                    <div className="font-bold text-brand-ink">
+                      {gap.skill_name}{' '}
+                      <span className="text-[10px] font-mono text-brand-rose">({gap.priority})</span>
+                    </div>
+                    <p className="text-[11px] text-brand-ink/80"><strong>What it means:</strong> {gap.whatItMeans}</p>
+                    <p className="text-[11px] text-brand-ink/80"><strong>Why it matters:</strong> {gap.whyItMatters}</p>
+                    <p className="text-[11px] text-brand-ink/80"><strong>Role need:</strong> {gap.whyNeededForRole}</p>
+                    <p className="text-[11px] text-brand-ink/75">
+                      <strong>Prerequisites:</strong> {gap.prerequisites.length > 0 ? gap.prerequisites.join(', ') : 'None'}
+                    </p>
+                    <div className="pt-1.5 flex flex-wrap gap-2">
+                      <Link
+                        href={`${ROUTES.app.learning.home}?skill=${encodeURIComponent(gap.skill_id)}`}
+                        className="text-[11px] font-bold text-brand-orange hover:underline inline-flex items-center gap-1"
+                      >
+                        <BookOpen className="w-3 h-3" /> Learning Resource &rarr;
+                      </Link>
+                      <Link
+                        href={
+                          r1Pathway
+                            ? `${ROUTES.app.practice.home}?role=${encodeURIComponent(r1Pathway)}`
+                            : ROUTES.app.practice.home
+                        }
+                        className="text-[11px] font-bold text-brand-ink hover:text-brand-orange hover:underline inline-flex items-center gap-1"
+                      >
+                        <Code2 className="w-3 h-3" /> Coding Arena &rarr;
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-emerald-900 font-bold">All required core skills for this role are confirmed!</p>
+            )}
+          </div>
+
+          <div className="p-4 bg-brand-cream border border-brand-ink/20 space-y-2">
+            <div className="font-extrabold uppercase text-brand-ink">
+              C. Preferred Skills ({r2GapComparison.preferredSkillsStatus.length})
+            </div>
+            <div className="space-y-1.5">
+              {r2GapComparison.preferredSkillsStatus.map((pref) => (
+                <div key={pref.skill_id} className="p-2.5 bg-white border border-brand-ink/15 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-brand-ink">{pref.skill_name}</span>
+                    <Badge variant={pref.possessed ? 'yellow' : 'default'}>
+                      {pref.possessed ? 'Possessed' : 'Strengthens Profile'}
+                    </Badge>
+                  </div>
+                  {!pref.possessed && (
+                    <p className="text-[11px] text-brand-ink/70">{pref.explanation.whyItMatters}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 

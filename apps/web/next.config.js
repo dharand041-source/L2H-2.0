@@ -2,7 +2,16 @@
 const nextConfig = {
   reactStrictMode: false,
   experimental: {
-    optimizePackageImports: ['lucide-react', 'framer-motion', '@supabase/supabase-js', '@supabase/ssr'],
+    optimizePackageImports: [
+      'lucide-react',
+      'framer-motion',
+      'gsap',
+      'zod',
+      'clsx',
+      'tailwind-merge',
+      '@supabase/supabase-js',
+      '@supabase/ssr',
+    ],
   },
   async redirects() {
     return [

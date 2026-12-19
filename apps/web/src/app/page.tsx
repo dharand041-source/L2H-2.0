@@ -37,6 +37,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
 import { ROUTES } from '@/lib/routes';
+import { readR2WorkflowProgress } from '@/lib/r2/workflow-state';
 
 interface LoopStage {
   step: string;
@@ -60,7 +61,16 @@ export default function HomePage() {
     let isMounted = true;
     async function checkAuth() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (isMounted && session?.user) {
+          setIsAuthenticated(true);
+          return;
+        }
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (isMounted) {
           setIsAuthenticated(Boolean(user));
         }
@@ -80,7 +90,17 @@ export default function HomePage() {
     };
   }, []);
 
-  const journeyHref = isAuthenticated ? ROUTES.app.dashboard : ROUTES.auth.login;
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(true);
+
+  React.useEffect(() => {
+    setOnboardingComplete(readR2WorkflowProgress().currentStage === 'completed');
+  }, []);
+
+  const journeyHref = isAuthenticated
+    ? onboardingComplete
+      ? ROUTES.app.dashboard
+      : ROUTES.onboarding
+    : ROUTES.auth.signup;
 
   const loopStages: LoopStage[] = [
     {
@@ -291,14 +311,34 @@ export default function HomePage() {
                 <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
                   <Link href={journeyHref} className="w-full">
                     <Button variant="primary" size="lg" fullWidth className="text-base">
-                      {isAuthenticated ? 'Go to Dashboard' : 'Start Your Journey'} <ArrowRight className="ml-2 w-5 h-5 inline" />
+                      {isAuthenticated
+                        ? onboardingComplete
+                          ? 'Go to Career Dashboard'
+                          : 'Continue Onboarding'
+                        : 'Get Started Free'}{' '}
+                      <ArrowRight className="ml-2 w-5 h-5 inline" />
                     </Button>
                   </Link>
-                  <Link href="/careers" className="w-full">
-                    <Button variant="outline" size="lg" fullWidth className="text-base">
-                      Explore Careers Atlas
-                    </Button>
-                  </Link>
+                  {!isAuthenticated ? (
+                    <div className="flex gap-2">
+                      <Link href={ROUTES.auth.login} className="flex-1">
+                        <Button variant="outline" size="lg" fullWidth className="text-sm">
+                          Log In
+                        </Button>
+                      </Link>
+                      <Link href="/careers" className="flex-1">
+                        <Button variant="outline" size="lg" fullWidth className="text-sm">
+                          Careers Atlas
+                        </Button>
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link href="/careers" className="w-full">
+                      <Button variant="outline" size="lg" fullWidth className="text-base">
+                        Explore Careers Atlas
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -728,29 +768,36 @@ export default function HomePage() {
               </div>
             </Link>
 
-            {/* Row of 3 Pastel Bento Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Row of 4 Connected Core Journey Bento Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {[
                 {
-                  title: 'Career Discovery & Atlas',
-                  desc: 'Compare technical and non-technical occupations, competencies (L0–L5), and salary signals.',
-                  href: isAuthenticated ? ROUTES.app.career.discover : ROUTES.public.careers,
-                  icon: Compass,
+                  title: 'Resume & Skill Intelligence',
+                  desc: 'Upload your resume, confirm normalized skills, and rank compatible career pathways.',
+                  href: isAuthenticated ? ROUTES.app.resume.home : ROUTES.auth.login,
+                  icon: FileText,
                   bg: 'bg-[#FDE68A]',
                 },
                 {
-                  title: 'Adaptive Assessments',
-                  desc: 'Measure technical, aptitude, logical, role-aligned, and company-pattern readiness honestly.',
-                  href: isAuthenticated ? ROUTES.app.assessments.home : ROUTES.auth.login,
-                  icon: CheckCircle2,
+                  title: 'Sequential Coding Arena',
+                  desc: 'Solve Python, Data, and AI/ML coding challenges in an isolated sandbox to prove ability.',
+                  href: isAuthenticated ? ROUTES.app.practice.home : ROUTES.auth.login,
+                  icon: Terminal,
                   bg: 'bg-[#A7F3D0]',
                 },
                 {
+                  title: 'Verified Skill Portfolio',
+                  desc: 'Earn server-verified skill badges backed by passed hidden & public code test cases.',
+                  href: isAuthenticated ? ROUTES.app.skillProof.home : ROUTES.auth.login,
+                  icon: Award,
+                  bg: 'bg-[#FBCFE8]',
+                },
+                {
                   title: 'Learning Hub & Curricula',
-                  desc: 'Follow zero-paywall study paths with MDN, freeCodeCamp, CS50, SQLBolt, and bookmarks.',
+                  desc: 'Follow zero-paywall study paths targeting missing role skills and weak coding areas.',
                   href: isAuthenticated ? ROUTES.app.learning.home : ROUTES.public.resources,
                   icon: BookOpen,
-                  bg: 'bg-[#FBCFE8]',
+                  bg: 'bg-brand-cream/85',
                 },
               ].map((card) => {
                 const Icon = card.icon;
@@ -779,57 +826,57 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
-                  title: 'Practice Arena',
-                  desc: 'Programiz-style editor with automated 5/5 I/O test checks.',
-                  href: isAuthenticated ? ROUTES.app.practice.home : ROUTES.auth.login,
-                  icon: Terminal,
+                  title: 'Career Discovery & Atlas',
+                  desc: 'Compare occupations, competency baselines (L0–L5), and salary signals.',
+                  href: isAuthenticated ? ROUTES.app.career.discover : ROUTES.public.careers,
+                  icon: Compass,
                   bg: 'bg-[#FDE68A]/75',
                 },
                 {
                   title: 'Skill Gap Analysis',
-                  desc: 'Calibrated readiness score from assessments & practice I/O.',
+                  desc: 'Identify required & preferred missing skills mapped to your target role.',
                   href: isAuthenticated ? ROUTES.app.skills.analysis : ROUTES.auth.login,
                   icon: BarChart3,
                   bg: 'bg-[#A7F3D0]/75',
                 },
                 {
-                  title: 'Resume & ATS Studio',
-                  desc: 'Manage resume versions & align bullets to role keywords.',
-                  href: isAuthenticated ? ROUTES.app.resume.home : ROUTES.auth.login,
-                  icon: FileText,
-                  bg: 'bg-[#FBCFE8]/80',
-                },
-                {
-                  title: 'AI Career Coach',
-                  desc: 'Get tailored study & portfolio tips grounded in your gaps.',
-                  href: isAuthenticated ? ROUTES.app.coach : ROUTES.auth.login,
-                  icon: Sparkles,
-                  bg: 'bg-brand-cream/85',
-                },
-                {
                   title: 'Interview Simulator',
-                  desc: 'Practice structured technical & behavioral responses.',
-                  href: isAuthenticated ? ROUTES.app.interview.home : ROUTES.auth.login,
+                  desc: 'Practice role-specific technical, scenario, and STAR rounds with feedback.',
+                  href: isAuthenticated ? ROUTES.app.interview.mock : ROUTES.auth.login,
                   icon: Mic,
                   bg: 'bg-[#FBCFE8]/80',
                 },
                 {
-                  title: 'Jobs & Opportunities',
-                  desc: 'Check role eligibility and track live applications.',
+                  title: 'Job Matches (5-Factor)',
+                  desc: 'Compare resume, verified coding evidence, role fit, and 3-job skill gaps.',
+                  href: isAuthenticated ? ROUTES.app.resume.jobMatch : ROUTES.auth.login,
+                  icon: ShieldCheck,
+                  bg: 'bg-brand-cream/85',
+                },
+                {
+                  title: 'Jobs & Internships',
+                  desc: 'Browse fresher jobs, internships, and direct application links.',
                   href: isAuthenticated ? ROUTES.app.opportunities.jobs : ROUTES.auth.login,
                   icon: Briefcase,
                   bg: 'bg-[#FDE68A]/75',
                 },
                 {
-                  title: 'Improvement Loop',
-                  desc: 'Turn feedback & rejections into focused skill recovery.',
-                  href: isAuthenticated ? ROUTES.app.improve.home : ROUTES.auth.login,
-                  icon: RefreshCw,
+                  title: 'Application Tracker',
+                  desc: 'Track Saved, Applied, Assessment, Interview, and Offer milestones.',
+                  href: isAuthenticated ? ROUTES.app.applications.home : ROUTES.auth.login,
+                  icon: FolderGit2,
                   bg: 'bg-[#A7F3D0]/75',
                 },
                 {
+                  title: 'AI Career Coach',
+                  desc: 'Get tailored study & portfolio guidance grounded in your active profile.',
+                  href: isAuthenticated ? ROUTES.app.coach : ROUTES.auth.login,
+                  icon: Sparkles,
+                  bg: 'bg-[#FBCFE8]/80',
+                },
+                {
                   title: 'Profile & Settings',
-                  desc: 'Manage bio, target role, privacy, and session security.',
+                  desc: 'Manage preferences, work modes, target roles, and privacy controls.',
                   href: isAuthenticated ? ROUTES.app.settings : ROUTES.auth.login,
                   icon: Settings,
                   bg: 'bg-brand-cream/85',

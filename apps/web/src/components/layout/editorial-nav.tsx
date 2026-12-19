@@ -3,13 +3,39 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Award, Bell, LogOut, Settings, Target } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  Bell,
+  Bookmark,
+  BookOpen,
+  Briefcase,
+  Compass,
+  FileText,
+  Kanban,
+  Layers,
+  LayoutDashboard,
+  LineChart,
+  LogOut,
+  Map,
+  Mic,
+  Settings,
+  Target,
+  Terminal,
+  TrendingUp,
+  User,
+} from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
 import { NotificationStore } from '@/lib/notifications';
 import { ROUTES } from '@/lib/routes';
-import { StaggeredMenu, type StaggeredMenuItem, type StaggeredMenuSocialItem } from '@/components/reactbits/staggered-menu';
+import {
+  StaggeredMenu,
+  type StaggeredMenuGroup,
+  type StaggeredMenuItem,
+  type StaggeredMenuSocialItem,
+} from '@/components/reactbits/staggered-menu';
 
 export const EditorialNav: React.FC = () => {
   const pathname = usePathname();
@@ -30,7 +56,16 @@ export const EditorialNav: React.FC = () => {
     let isMounted = true;
     async function checkAuth() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (isMounted && session?.user) {
+          setIsAuthenticated(true);
+          return;
+        }
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (isMounted) {
           setIsAuthenticated(Boolean(user));
         }
@@ -60,29 +95,207 @@ export const EditorialNav: React.FC = () => {
     { label: 'Get Started', ariaLabel: 'Create a free account', link: ROUTES.auth.signup },
   ];
 
-  const authenticatedMenuItems: StaggeredMenuItem[] = [
-    { label: 'Home Overview', ariaLabel: 'Go to homepage', link: ROUTES.public.home },
-    { label: 'Dashboard', ariaLabel: 'Open your dashboard', link: ROUTES.app.dashboard },
-    { label: 'Career Discovery', ariaLabel: 'Explore career roles', link: ROUTES.app.career.discover },
-    { label: 'Career Goals', ariaLabel: 'Manage your target career goal', link: ROUTES.app.career.goals },
-    { label: 'Skill Analysis', ariaLabel: 'Analyze skill gaps', link: ROUTES.app.skills.analysis },
-    { label: 'Assessments', ariaLabel: 'Take skill assessments', link: ROUTES.app.assessments.home },
-    { label: 'Learning Hub', ariaLabel: 'Study open learning roadmaps', link: ROUTES.app.learning.home },
-    { label: 'Practice Arena', ariaLabel: 'Practice coding and SQL', link: ROUTES.app.practice.home },
-    { label: 'Interview Simulator', ariaLabel: 'Practice mock interviews', link: ROUTES.app.interview.home },
-    { label: 'Resume & ATS', ariaLabel: 'Manage resumes', link: ROUTES.app.resume.home },
-    { label: 'Jobs & Opportunities', ariaLabel: 'Browse job opportunities', link: ROUTES.app.opportunities.jobs },
-    { label: 'Internships', ariaLabel: 'Browse internships', link: ROUTES.app.opportunities.internships },
-    { label: 'Application Tracker', ariaLabel: 'Track job applications', link: ROUTES.app.applications.home },
+  const isResumeSkillsActive =
+    pathname === ROUTES.app.resume.home ||
+    (Boolean(pathname?.startsWith('/app/resume/')) && !pathname?.startsWith(ROUTES.app.resume.jobMatch));
+
+  const isLearningHubActive =
+    pathname === ROUTES.app.learning.home ||
+    (Boolean(pathname?.startsWith('/app/learning/')) && !pathname?.startsWith(ROUTES.app.learning.roadmap));
+
+  const isInterviewPerformanceActive =
+    Boolean(pathname?.startsWith(ROUTES.app.interview.history)) ||
+    Boolean(pathname?.match(/^\/app\/interview\/[^/]+\/results/));
+
+  const isInterviewPrepActive =
+    Boolean(pathname?.startsWith(ROUTES.app.interview.home)) && !isInterviewPerformanceActive;
+
+  const authenticatedGroups: StaggeredMenuGroup[] = [
+    {
+      id: 'overview',
+      title: 'OVERVIEW',
+      defaultOpen: true,
+      items: [
+        {
+          label: 'Career Dashboard',
+          ariaLabel: 'Open Career Dashboard',
+          link: ROUTES.app.dashboard,
+          icon: <LayoutDashboard className="w-4 h-4" />,
+          isActive: pathname === ROUTES.app.dashboard,
+        },
+        {
+          label: 'Career Progress & Readiness',
+          ariaLabel: 'Open Career Progress and Readiness',
+          link: ROUTES.app.analytics.home,
+          icon: <BarChart3 className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.analytics.home)),
+        },
+      ],
+    },
+    {
+      id: 'my-career',
+      title: 'MY CAREER',
+      defaultOpen: true,
+      items: [
+        {
+          label: 'Resume & Skills',
+          ariaLabel: 'Upload resume and confirm extracted skills',
+          link: ROUTES.app.resume.home,
+          icon: <FileText className="w-4 h-4" />,
+          isActive: isResumeSkillsActive,
+        },
+        {
+          label: 'Career Paths',
+          ariaLabel: 'Explore suitable career roles',
+          link: ROUTES.app.career.recommended,
+          icon: <Compass className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith('/app/career')),
+        },
+        {
+          label: 'Skill Gaps',
+          ariaLabel: 'Analyze role-specific skill gaps',
+          link: ROUTES.app.skills.analysis,
+          icon: <TrendingUp className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.skills.analysis)),
+        },
+        {
+          label: 'My Learning Roadmap',
+          ariaLabel: 'Open personalized learning roadmap',
+          link: ROUTES.app.learning.roadmap,
+          icon: <Map className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.learning.roadmap)),
+        },
+      ],
+    },
+    {
+      id: 'learn-prove',
+      title: 'LEARN & PROVE',
+      defaultOpen: true,
+      items: [
+        {
+          label: 'Learning Hub',
+          ariaLabel: 'Study missing skills and coding topics',
+          link: ROUTES.app.learning.home,
+          icon: <BookOpen className="w-4 h-4" />,
+          isActive: isLearningHubActive,
+        },
+        {
+          label: 'Coding Arena',
+          ariaLabel: 'Practice sequential coding challenges',
+          link: ROUTES.app.practice.home,
+          icon: <Terminal className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.practice.home)),
+        },
+        {
+          label: 'Verified Portfolio',
+          ariaLabel: 'View earned verified skill badges',
+          link: ROUTES.app.skillProof.home,
+          icon: <Award className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.skillProof.home)),
+        },
+      ],
+    },
+    {
+      id: 'get-hired',
+      title: 'GET HIRED',
+      defaultOpen: true,
+      items: [
+        {
+          label: 'Interview Prep',
+          ariaLabel: 'Practice role-specific mock interviews',
+          link: ROUTES.app.interview.home,
+          icon: <Mic className="w-4 h-4" />,
+          isActive: isInterviewPrepActive,
+        },
+        {
+          label: 'Interview Performance',
+          ariaLabel: 'Review interview scores and history',
+          link: ROUTES.app.interview.history,
+          icon: <LineChart className="w-4 h-4" />,
+          isActive: isInterviewPerformanceActive,
+        },
+        {
+          label: 'Job Matches',
+          ariaLabel: 'Compare resume and verified skills against jobs',
+          link: ROUTES.app.resume.jobMatch,
+          icon: <Target className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.resume.jobMatch)),
+        },
+        {
+          label: 'Job Openings',
+          ariaLabel: 'Browse current job openings',
+          link: ROUTES.app.opportunities.jobs,
+          icon: <Briefcase className="w-4 h-4" />,
+          isActive:
+            pathname === ROUTES.app.opportunities.home ||
+            Boolean(pathname?.startsWith(ROUTES.app.opportunities.jobs)),
+        },
+        {
+          label: 'Internships',
+          ariaLabel: 'Browse internship openings',
+          link: ROUTES.app.opportunities.internships,
+          icon: <Layers className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.opportunities.internships)),
+        },
+        {
+          label: 'Saved Opportunities',
+          ariaLabel: 'View saved jobs and internships',
+          link: ROUTES.app.opportunities.saved,
+          icon: <Bookmark className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.opportunities.saved)),
+        },
+        {
+          label: 'Application Tracker',
+          ariaLabel: 'Track job applications and interview dates',
+          link: ROUTES.app.applications.home,
+          icon: <Kanban className="w-4 h-4" />,
+          isActive: Boolean(pathname?.startsWith(ROUTES.app.applications.home)),
+        },
+      ],
+    },
+    {
+      id: 'account',
+      title: 'ACCOUNT',
+      defaultOpen: true,
+      items: [
+        {
+          label: 'My Profile',
+          ariaLabel: 'Open My Profile',
+          link: ROUTES.app.profile,
+          icon: <User className="w-4 h-4" />,
+          isActive: pathname === ROUTES.app.profile,
+        },
+        {
+          label: 'Notifications',
+          ariaLabel: 'Open Notifications',
+          link: ROUTES.app.notifications,
+          icon: <Bell className="w-4 h-4" />,
+          isActive: pathname === ROUTES.app.notifications,
+          badgeCount: unreadCount,
+        },
+        {
+          label: 'Settings',
+          ariaLabel: 'Open Settings',
+          link: ROUTES.app.settings,
+          icon: <Settings className="w-4 h-4" />,
+          isActive: pathname === ROUTES.app.settings,
+        },
+        {
+          label: 'Log Out',
+          ariaLabel: 'Sign out of your account',
+          link: ROUTES.auth.login,
+          icon: <LogOut className="w-4 h-4" />,
+          onClick: async () => {
+            await signOut();
+            setIsAuthenticated(false);
+          },
+        },
+      ],
+    },
   ];
 
   const socialItems: StaggeredMenuSocialItem[] = isAuthenticated
-    ? [
-        { label: 'AI Career Coach', link: ROUTES.app.coach },
-        { label: 'Analytics', link: ROUTES.app.analytics.home },
-        { label: 'Profile', link: ROUTES.app.profile },
-        { label: 'Settings', link: ROUTES.app.settings },
-      ]
+    ? [{ label: 'AI Career Coach', link: ROUTES.app.coach }]
     : [
         { label: 'Contact', link: ROUTES.public.contact },
         { label: 'Ethics', link: ROUTES.public.ethics },
@@ -105,9 +318,9 @@ export const EditorialNav: React.FC = () => {
       </Link>
 
       <Link
-        href={ROUTES.app.skills.analysis}
+        href={ROUTES.app.analytics.home}
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-yellow/60 border border-slate-900/10 text-xs font-bold text-brand-ink hover:bg-brand-yellow transition-colors shrink-0"
-        title="Readiness Score"
+        title="Career Progress & Readiness"
       >
         <Award className="w-3.5 h-3.5 text-brand-ink shrink-0" />
         <span>{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : 'Readiness'}</span>
@@ -162,7 +375,8 @@ export const EditorialNav: React.FC = () => {
       <StaggeredMenu
         position="right"
         isFixed={true}
-        items={isAuthenticated ? authenticatedMenuItems : guestMenuItems}
+        items={isAuthenticated ? undefined : guestMenuItems}
+        groups={isAuthenticated ? authenticatedGroups : undefined}
         socialItems={socialItems}
         displaySocials={true}
         displayItemNumbering={true}
@@ -175,21 +389,6 @@ export const EditorialNav: React.FC = () => {
         brandSubtitle={isAuthenticated ? 'Signed In · Workspace Active' : 'Full-Stack Career System'}
         headerExtras={headerExtras}
         panelHeader={panelHeader}
-        footerAction={
-          isAuthenticated ? (
-            <button
-              type="button"
-              onClick={async () => {
-                await signOut();
-                setIsAuthenticated(false);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-brand-blush/65 text-xs font-bold text-brand-ink border border-slate-900/10 hover:bg-brand-pink transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Log out</span>
-            </button>
-          ) : undefined
-        }
       />
     </>
   );

@@ -2,6 +2,8 @@
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
 import { gsap } from 'gsap';
 import './StaggeredMenu.css';
 
@@ -9,6 +11,17 @@ export interface StaggeredMenuItem {
   label: string;
   ariaLabel?: string;
   link: string;
+  icon?: React.ReactNode;
+  isActive?: boolean;
+  badgeCount?: number;
+  onClick?: () => void;
+}
+
+export interface StaggeredMenuGroup {
+  id: string;
+  title: string;
+  items: StaggeredMenuItem[];
+  defaultOpen?: boolean;
 }
 
 export interface StaggeredMenuSocialItem {
@@ -21,6 +34,7 @@ export interface StaggeredMenuProps {
   position?: 'left' | 'right';
   colors?: string[];
   items?: StaggeredMenuItem[];
+  groups?: StaggeredMenuGroup[];
   socialItems?: StaggeredMenuSocialItem[];
   displaySocials?: boolean;
   displayItemNumbering?: boolean;
@@ -45,6 +59,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   position = 'right',
   colors = ['#F9A8D4', '#A7F3D0', '#4F46E5'],
   items = [],
+  groups,
   socialItems = [],
   displaySocials = true,
   displayItemNumbering = true,
@@ -64,7 +79,9 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   panelHeader,
   footerAction,
 }) => {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const openRef = useRef(false);
   const panelRef = useRef<HTMLElement | null>(null);
   const preLayersRef = useRef<HTMLDivElement | null>(null);
@@ -128,7 +145,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     itemEntranceTweenRef.current?.kill();
 
     const itemEls = Array.from(panel.querySelectorAll<HTMLElement>('.sm-panel-itemLabel'));
-    const numberEls = Array.from(panel.querySelectorAll<HTMLElement>('.sm-panel-list[data-numbering] .sm-panel-item'));
+    const numberEls = Array.from(panel.querySelectorAll<HTMLElement>('.sm-panel-item'));
     const socialTitle = panel.querySelector<HTMLElement>('.sm-socials-title');
     const socialLinks = Array.from(panel.querySelectorAll<HTMLElement>('.sm-socials-link'));
 
@@ -255,7 +272,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const offscreen = position === 'left' ? -100 : 100;
     closeTweenRef.current = gsap.to(all, {
       xPercent: offscreen,
-      duration: 0.32,
+      duration: 0.18,
       ease: 'power3.in',
       overwrite: 'auto',
       onComplete: () => {
@@ -263,7 +280,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         if (itemEls.length) {
           gsap.set(itemEls, { yPercent: 140, rotate: 10 });
         }
-        const numberEls = Array.from(panel.querySelectorAll<HTMLElement>('.sm-panel-list[data-numbering] .sm-panel-item'));
+        const numberEls = Array.from(panel.querySelectorAll<HTMLElement>('.sm-panel-item'));
         if (numberEls.length) {
           gsap.set(numberEls, { '--sm-num-opacity': 0 } as gsap.TweenVars);
         }
@@ -346,11 +363,36 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     });
   }, []);
 
+  const prefetchAllRoutes = useCallback(() => {
+    const links: string[] = [];
+    items.forEach((it) => {
+      if (it.link && it.link.startsWith('/')) links.push(it.link);
+    });
+    groups?.forEach((g) => {
+      g.items.forEach((it) => {
+        if (it.link && it.link.startsWith('/')) links.push(it.link);
+      });
+    });
+    socialItems.forEach((s) => {
+      if (!s.external && s.link && s.link.startsWith('/')) links.push(s.link);
+    });
+    links.forEach((href) => {
+      try {
+        router.prefetch(href);
+      } catch {}
+    });
+  }, [items, groups, socialItems, router]);
+
+  React.useEffect(() => {
+    prefetchAllRoutes();
+  }, [prefetchAllRoutes]);
+
   const toggleMenu = useCallback(() => {
     const target = !openRef.current;
     openRef.current = target;
     setOpen(target);
     if (target) {
+      prefetchAllRoutes();
       onMenuOpen?.();
       playOpen();
     } else {
@@ -360,7 +402,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     animateIcon(target);
     animateColor(target);
     animateText(target);
-  }, [playOpen, playClose, animateIcon, animateColor, animateText, onMenuOpen, onMenuClose]);
+  }, [playOpen, playClose, animateIcon, animateColor, animateText, onMenuOpen, onMenuClose, prefetchAllRoutes]);
 
   const closeMenu = useCallback(() => {
     if (openRef.current) {
@@ -373,6 +415,29 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       animateText(false);
     }
   }, [playClose, animateIcon, animateColor, animateText, onMenuClose]);
+
+  const handleItemNavigate = useCallback(
+    (e: React.MouseEvent, item: StaggeredMenuItem) => {
+      if (item.onClick) {
+        e.preventDefault();
+        closeMenu();
+        item.onClick();
+        return;
+      }
+      if (item.link.startsWith('/')) {
+        e.preventDefault();
+        closeMenu();
+        router.push(item.link);
+      } else {
+        closeMenu();
+      }
+    },
+    [closeMenu, router]
+  );
+
+  const toggleGroup = (id: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   React.useEffect(() => {
     if (!closeOnClickAway || !open) return;
@@ -473,29 +538,115 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       <aside id="staggered-menu-panel" ref={panelRef} className="staggered-menu-panel" aria-hidden={!open}>
         <div className="sm-panel-inner">
           {panelHeader && <div className="pb-2">{panelHeader}</div>}
-          <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
-            {items && items.length ? (
-              items.map((it, idx) => (
-                <li className="sm-panel-itemWrap" key={it.label + idx}>
-                  <Link
-                    className="sm-panel-item"
-                    href={it.link}
-                    aria-label={it.ariaLabel || it.label}
-                    data-index={idx + 1}
-                    onClick={() => closeMenu()}
-                  >
-                    <span className="sm-panel-itemLabel">{it.label}</span>
-                  </Link>
+          {groups && groups.length > 0 ? (
+            <div className="sm-panel-groups" data-numbering={displayItemNumbering || undefined}>
+              {groups.map((grp) => {
+                const hasActive = grp.items.some((it) => it.isActive);
+                const isExplicitlyToggled = collapsedGroups[grp.id] !== undefined;
+                const isGroupOpen = isExplicitlyToggled
+                  ? !collapsedGroups[grp.id]
+                  : grp.defaultOpen !== false || hasActive;
+
+                return (
+                  <div key={grp.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(grp.id)}
+                      aria-expanded={isGroupOpen}
+                      className="sm-group-header"
+                    >
+                      <span>{grp.title}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          isGroupOpen ? 'rotate-0' : '-rotate-90'
+                        }`}
+                      />
+                    </button>
+                    {isGroupOpen && (
+                      <ul className="sm-panel-list" role="list">
+                        {grp.items.map((it, idx) => (
+                          <li className="sm-panel-itemWrap" key={it.label + idx}>
+                            {it.onClick ? (
+                              <button
+                                type="button"
+                                className="sm-panel-item text-left text-brand-rose"
+                                aria-label={it.ariaLabel || it.label}
+                                onClick={(e) => handleItemNavigate(e, it)}
+                              >
+                                {it.icon && <span className="w-4 h-4 shrink-0 flex items-center justify-center">{it.icon}</span>}
+                                <span className="sm-panel-itemLabel truncate">{it.label}</span>
+                              </button>
+                            ) : (
+                              <Link
+                                className="sm-panel-item"
+                                href={it.link}
+                                prefetch={true}
+                                aria-label={it.ariaLabel || it.label}
+                                aria-current={it.isActive ? 'page' : undefined}
+                                data-active={it.isActive ? 'true' : undefined}
+                                onMouseEnter={() => {
+                                  try {
+                                    router.prefetch(it.link);
+                                  } catch {}
+                                }}
+                                onClick={(e) => handleItemNavigate(e, it)}
+                              >
+                                {it.icon && (
+                                  <span
+                                    className={`w-4 h-4 shrink-0 flex items-center justify-center ${
+                                      it.isActive ? 'text-brand-orange' : 'text-brand-ink/65'
+                                    }`}
+                                  >
+                                    {it.icon}
+                                  </span>
+                                )}
+                                <span className="sm-panel-itemLabel truncate">{it.label}</span>
+                                {typeof it.badgeCount === 'number' && it.badgeCount > 0 && (
+                                  <span className="ml-auto mr-5 min-w-[18px] h-[18px] px-1.5 rounded-full bg-brand-rose text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                    {it.badgeCount}
+                                  </span>
+                                )}
+                              </Link>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
+              {items && items.length ? (
+                items.map((it, idx) => (
+                  <li className="sm-panel-itemWrap" key={it.label + idx}>
+                    <Link
+                      className="sm-panel-item"
+                      href={it.link}
+                      prefetch={true}
+                      aria-label={it.ariaLabel || it.label}
+                      data-index={idx + 1}
+                      onMouseEnter={() => {
+                        try {
+                          router.prefetch(it.link);
+                        } catch {}
+                      }}
+                      onClick={(e) => handleItemNavigate(e, it)}
+                    >
+                      <span className="sm-panel-itemLabel">{it.label}</span>
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li className="sm-panel-itemWrap" aria-hidden="true">
+                  <span className="sm-panel-item">
+                    <span className="sm-panel-itemLabel">No items</span>
+                  </span>
                 </li>
-              ))
-            ) : (
-              <li className="sm-panel-itemWrap" aria-hidden="true">
-                <span className="sm-panel-item">
-                  <span className="sm-panel-itemLabel">No items</span>
-                </span>
-              </li>
-            )}
-          </ul>
+              )}
+            </ul>
+          )}
 
           {footerAction && <div className="pt-2">{footerAction}</div>}
 

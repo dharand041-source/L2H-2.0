@@ -114,22 +114,22 @@ export const PortalTopbar: React.FC = () => {
 
         {/* Readiness Meter Pill */}
         <Link
-          href={ROUTES.app.skills.analysis}
-          className="inline-flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 bg-brand-paper border border-brand-ink text-xs font-bold uppercase tracking-wider text-brand-ink hover:bg-brand-yellow/20 transition-colors shadow-editorial-sm shrink-0"
+          href={ROUTES.app.analytics.home}
+          className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-brand-yellow/60 border border-slate-900/10 text-xs font-bold text-brand-ink hover:bg-brand-yellow transition-colors shadow-editorial-sm shrink-0"
         >
-          <Award className="w-3.5 h-3.5 text-brand-yellow shrink-0" />
-          <span><span className="hidden sm:inline">Readiness: </span><strong className="text-brand-orange">{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : 'NOT ASSESSED'}</strong></span>
+          <Award className="w-3.5 h-3.5 text-brand-ink shrink-0" />
+          <span><span className="hidden sm:inline">Readiness: </span><strong className="text-brand-orange">{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : 'Setup'}</strong></span>
         </Link>
 
         {/* Notifications Icon with live unread count */}
         <Link
           href={ROUTES.app.notifications}
-          className="relative p-1.5 sm:p-2 bg-brand-paper border border-brand-ink text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
+          className="relative p-2 rounded-xl bg-white border border-slate-900/10 text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
           aria-label="Notifications"
         >
           <Bell className="w-4 h-4" />
           {unreadNotifications > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-brand-orange text-white text-[8px] font-black rounded-full flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-brand-rose text-white text-[9px] font-bold rounded-full flex items-center justify-center">
               {unreadNotifications}
             </span>
           )}
@@ -138,7 +138,7 @@ export const PortalTopbar: React.FC = () => {
         {/* Settings Shortcut - always visible on mobile & desktop */}
         <Link
           href={ROUTES.app.settings}
-          className="p-1.5 sm:p-2 bg-brand-paper border border-brand-ink text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
+          className="p-2 rounded-xl bg-white border border-slate-900/10 text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
           aria-label="Platform Settings"
         >
           <Settings className="w-4 h-4" />

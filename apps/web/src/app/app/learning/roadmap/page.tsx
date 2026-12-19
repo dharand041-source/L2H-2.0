@@ -26,7 +26,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
-import { getCareerBySlug } from '@/lib/data/careers-data';
+import { getCareerBySlug, mapCareerSlugToR1Pathway } from '@/lib/data/careers-data';
 import {
   generateCareerRoadmap,
   CareerRoadmap,
@@ -41,6 +41,15 @@ import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  buildDetailedSkillGapAnalysisTS,
+  buildFiveLevelLearningPathTS,
+} from '@/lib/r2/r2-engine';
+import {
+  readR2CompletedLearningIds,
+  readR2ConfirmedSkills,
+  readR2WorkflowProgress,
+} from '@/lib/r2/workflow-state';
 
 type ViewMode = 'PHASES' | 'GRAPH' | 'WEEKLY';
 
@@ -66,6 +75,149 @@ export default function LearningRoadmapPage() {
   });
   const [isPending, startTransition] = useTransition();
   const [lastLoadedSlug, setLastLoadedSlug] = useState(activeRoleSlug);
+
+  // R2 Skill-Gap Personalized Learning Steps (populated from Job Match)
+  const [r2Steps, setR2Steps] = useState<Array<{
+    step_id: string;
+    skill_id: string;
+    skill_name: string;
+    priority: string;
+    title: string;
+    action: string;
+    resource_title: string | null;
+    resource_provider: string | null;
+    resource_url: string | null;
+    resource_status: string;
+    estimated_hours: number | null;
+    completed?: boolean;
+  }>>([]);
+  const [r2Banner, setR2Banner] = useState<string | null>(null);
+  const [fiveLevelDoneIds, setFiveLevelDoneIds] = useState<string[]>([]);
+  const [r2ConfirmedSkillIds, setR2ConfirmedSkillIds] = useState<string[]>([]);
+  const [r1VerifiedSkills, setR1VerifiedSkills] = useState<string[]>([]);
+  const [r2TargetSlug, setR2TargetSlug] = useState<string>('');
+  const learnerUid = state.user.email || state.user.id || 'demo-learner';
+  const r1PathwaySlug = mapCareerSlugToR1Pathway(r2TargetSlug || activeRoleSlug);
+
+  useEffect(() => {
+    const initialDone = readR2CompletedLearningIds();
+    try {
+      const fiveRaw = localStorage.getItem('l2h_r2_five_level_done_v1');
+      if (fiveRaw) {
+        const parsedFive = JSON.parse(fiveRaw);
+        if (Array.isArray(parsedFive)) {
+          setFiveLevelDoneIds(Array.from(new Set([...initialDone, ...parsedFive])));
+        } else {
+          setFiveLevelDoneIds(initialDone);
+        }
+      } else {
+        setFiveLevelDoneIds(initialDone);
+      }
+    } catch {
+      setFiveLevelDoneIds(initialDone);
+    }
+
+    setR2ConfirmedSkillIds(readR2ConfirmedSkills().filter((s) => s.is_confirmed).map((s) => s.skill_id));
+    setR2TargetSlug(readR2WorkflowProgress().targetRoleSlug || activeRoleSlug);
+    try {
+      const raw = localStorage.getItem('l2h_r2_learning_steps_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setR2Steps(parsed);
+      }
+    } catch {}
+
+    fetch(`/api/r2/learner/skills?user_id=${encodeURIComponent(learnerUid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.skills) && d.skills.length > 0) {
+          const confirmed = d.skills.filter((s: any) => s.is_confirmed).map((s: any) => s.skill_id);
+          if (confirmed.length > 0) setR2ConfirmedSkillIds(confirmed);
+        }
+      })
+      .catch(() => {});
+
+    fetch(`/api/r1/challenges?portfolio=1&user_id=${encodeURIComponent(learnerUid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.verified_skills)) {
+          setR1VerifiedSkills(d.verified_skills);
+        }
+      })
+      .catch(() => {});
+  }, [activeRoleSlug, learnerUid]);
+
+  const fiveLevelPlan = useMemo(() => {
+    const gap = buildDetailedSkillGapAnalysisTS(
+      r2ConfirmedSkillIds,
+      r2TargetSlug || activeRoleSlug || 'full-stack-developer'
+    );
+    return buildFiveLevelLearningPathTS(gap, fiveLevelDoneIds);
+  }, [r2ConfirmedSkillIds, r2TargetSlug, activeRoleSlug, fiveLevelDoneIds]);
+
+  const handleToggleFiveLevelStep = (stepId: string) => {
+    const exists = fiveLevelDoneIds.includes(stepId);
+    const nextIds = exists
+      ? fiveLevelDoneIds.filter((id) => id !== stepId)
+      : [...fiveLevelDoneIds, stepId];
+    setFiveLevelDoneIds(nextIds);
+
+    try {
+      localStorage.setItem('l2h_r2_five_level_done_v1', JSON.stringify(nextIds));
+    } catch {}
+
+    const targetStep = fiveLevelPlan.find((st) => st.step_id === stepId);
+    if (targetStep) {
+      void fetch('/api/learning/hub', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: learnerUid,
+          topic_id: targetStep.step_id,
+          topic_title: targetStep.topic,
+          related_skill: targetStep.skill_id,
+          role_slug: r2TargetSlug || activeRoleSlug,
+          level_band: targetStep.levelTitle,
+          status: exists ? 'OPENED' : 'COMPLETED',
+        }),
+      }).catch(() => {});
+    }
+  };
+
+  const handleToggleR2StepEvidence = async (stepId: string) => {
+    const target = r2Steps.find((s) => s.step_id === stepId);
+    if (!target) return;
+    const nextDone = !target.completed;
+    const nextSteps = r2Steps.map((s) =>
+      s.step_id === stepId ? { ...s, completed: nextDone } : s
+    );
+    setR2Steps(nextSteps);
+    try {
+      localStorage.setItem('l2h_r2_learning_steps_v1', JSON.stringify(nextSteps));
+    } catch {}
+
+    try {
+      await fetch('/api/learning/hub', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: learnerUid,
+          topic_id: target.step_id,
+          topic_title: target.title,
+          related_skill: target.skill_name,
+          role_slug: r2TargetSlug || activeRoleSlug,
+          level_band: target.priority,
+          status: nextDone ? 'COMPLETED' : 'OPENED',
+        }),
+      });
+    } catch {}
+
+    if (nextDone) {
+      setR2Banner(
+        `Study progress saved for ${target.skill_name}. Note: studying a topic never auto-verifies a skill — pass the related Coding Arena challenge to earn an R1 badge.`
+      );
+    }
+  };
 
   // Hydrate completed learning steps from localStorage and Supabase on mount & role change
   useEffect(() => {
@@ -491,6 +643,200 @@ export default function LearningRoadmapPage() {
               {tp}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* 4B. SKILL-GAP PERSONALIZED LEARNING QUEUE */}
+      <div className="bg-white rounded-3xl border border-slate-900/10 p-5 shadow-editorial-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-900/10 pb-3">
+          <div>
+            <Badge variant="yellow">Skill-Gap Learning Integration</Badge>
+            <h2 className="font-display text-xl font-bold uppercase text-brand-ink mt-1">
+              Missing-Skill Learning Queue ({r2Steps.length})
+            </h2>
+            <p className="text-xs text-brand-ink/70">
+              Pushed directly from 60/20/20 Job Match analysis. Marking completion with evidence promotes the skill and lets you recalculate match scores.
+            </p>
+          </div>
+          <Link href={ROUTES.app.resume.jobMatch}>
+            <Button variant="accent" size="sm">
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              Recalculate Job Match &rarr;
+            </Button>
+          </Link>
+        </div>
+
+        {r2Banner && (
+          <div className="p-3 bg-emerald-50 border border-emerald-700 text-xs font-bold text-emerald-900">
+            {r2Banner}
+          </div>
+        )}
+
+        {r2Steps.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {r2Steps.map((step) => (
+              <div
+                key={step.step_id}
+                className={`p-4 border border-brand-ink/25 space-y-2 ${
+                  step.completed ? 'bg-emerald-50/60' : 'bg-brand-cream/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-brand-ink text-white">
+                    {step.priority} &bull; {step.skill_name}
+                  </span>
+                  {step.estimated_hours && (
+                    <span className="text-[11px] font-mono text-brand-ink/70">
+                      ~{step.estimated_hours}h
+                    </span>
+                  )}
+                </div>
+                <div className="font-bold text-sm text-brand-ink">{step.title}</div>
+                <p className="text-xs text-brand-ink/75">{step.action}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-ink/10">
+                  {step.resource_status === 'AVAILABLE' && step.resource_url ? (
+                    <a
+                      href={step.resource_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-brand-orange underline inline-flex items-center gap-1"
+                    >
+                      {step.resource_title || step.resource_provider} <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="text-[11px] text-brand-ink/60">
+                      Resource needed — add tutorial before marking done
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`${ROUTES.app.learning.home}?skill=${encodeURIComponent(step.skill_name)}`}
+                      className="px-2.5 py-1 border border-brand-ink/30 bg-white text-[11px] font-bold text-brand-ink hover:text-brand-orange"
+                    >
+                      Learning Hub
+                    </Link>
+                    <Link
+                      href={
+                        r1PathwaySlug
+                          ? `${ROUTES.app.practice.home}?role=${encodeURIComponent(r1PathwaySlug)}`
+                          : ROUTES.app.practice.home
+                      }
+                      className="px-2.5 py-1 border border-brand-orange bg-brand-orange text-white text-[11px] font-bold"
+                    >
+                      Code in Arena
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleR2StepEvidence(step.step_id)}
+                      className={`px-2.5 py-1 border text-[11px] font-bold ${
+                        step.completed
+                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          : 'bg-white text-brand-ink border-brand-ink hover:bg-brand-yellow/30'
+                      }`}
+                    >
+                      {step.completed ? '✓ Studied' : 'Mark Studied'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-3 bg-brand-cream/40 border border-brand-ink/15 text-xs text-brand-ink/75 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              No extra Job-Match gap steps pushed yet. Follow the 5-Level Role Path below or open Job Match.
+            </span>
+            <Link href={ROUTES.app.resume.jobMatch} className="font-bold text-brand-orange underline">
+              Compare 1 Resume vs 3 Jobs &rarr;
+            </Link>
+          </div>
+        )}
+
+        {/* 5-Level R2 Structured Curriculum Sequence */}
+        <div className="pt-3 border-t border-brand-ink/15 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">
+              5-Level Role Sequence ({fiveLevelPlan.filter((s) => s.completed).length}/{fiveLevelPlan.length} Completed)
+            </span>
+            <span className="text-[11px] text-brand-ink/65">
+              Opening a resource never auto-completes a skill.
+            </span>
+          </div>
+          <div className="space-y-3">
+            {([1, 2, 3, 4, 5] as const).map((lvl) => {
+              const lvlSteps = fiveLevelPlan.filter((s) => s.level === lvl);
+              if (lvlSteps.length === 0) return null;
+              return (
+                <div key={lvl} className="p-3 bg-brand-cream/40 border border-brand-ink/20 space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase text-brand-orange">
+                    {lvlSteps[0].levelTitle}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {lvlSteps.map((st) => {
+                      const isR1Verified = r1VerifiedSkills.some(
+                        (v) =>
+                          v.toLowerCase().includes(st.topic.toLowerCase()) ||
+                          st.topic.toLowerCase().includes(v.toLowerCase())
+                      );
+                      return (
+                      <div key={st.step_id} className="p-3 bg-white border border-brand-ink/20 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-brand-ink">{st.topic}</span>
+                          <div className="flex items-center gap-1">
+                            {isR1Verified && <Badge variant="orange">R1 Verified</Badge>}
+                            <Badge variant={st.priority === 'CRITICAL' ? 'rose' : 'yellow'}>{st.priority}</Badge>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-brand-ink/75">{st.explanation}</p>
+                        <p className="text-[11px] text-brand-ink"><strong>Task:</strong> {st.practicalTask}</p>
+                        {st.prerequisites.length > 0 && (
+                          <p className="text-[10px] text-brand-ink/65"><strong>Prereqs:</strong> {st.prerequisites.join(', ')}</p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-brand-ink/10">
+                          <div className="flex items-center gap-2">
+                            {st.resourceStatus === 'AVAILABLE' && st.resourceUrl ? (
+                              <a href={st.resourceUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-brand-orange underline inline-flex items-center gap-1">
+                                {st.resourceTitle || st.resourceProvider} <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : (
+                              <Link
+                                href={`${ROUTES.app.learning.home}?skill=${encodeURIComponent(st.skill_id)}`}
+                                className="text-[11px] font-bold text-brand-orange underline"
+                              >
+                                Find in Learning Hub
+                              </Link>
+                            )}
+                            <Link
+                              href={
+                                r1PathwaySlug
+                                  ? `${ROUTES.app.practice.home}?role=${encodeURIComponent(r1PathwaySlug)}`
+                                  : ROUTES.app.practice.home
+                              }
+                              className="text-[11px] font-bold text-brand-ink hover:text-brand-orange underline"
+                            >
+                              Practice
+                            </Link>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFiveLevelStep(st.step_id)}
+                            className={`px-2 py-0.5 border text-[10px] font-bold ${
+                              st.completed
+                                ? 'bg-emerald-700 text-white border-emerald-700'
+                                : 'bg-white text-brand-ink border-brand-ink'
+                            }`}
+                          >
+                            {st.completed ? '✓ Studied' : 'Mark Studied'}
+                          </button>
+                        </div>
+                      </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
