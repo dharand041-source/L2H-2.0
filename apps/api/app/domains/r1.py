@@ -121,7 +121,10 @@ async def get_challenge_detail(
 
 
 @router.post("/run")
-async def run_challenge_code(payload: R1RunRequest):
+async def run_challenge_code(
+    payload: R1RunRequest,
+    _user_id: str = Depends(resolve_authenticated_user),
+):
     """
     Execute user code cleanly against custom input OR public sample tests.
     NEVER records an attempt, NEVER unlocks next task, and NEVER issues a badge.

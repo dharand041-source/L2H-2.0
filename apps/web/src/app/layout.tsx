@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '../styles/globals.css';
+import { NavigationProgressShower } from '@/components/layout/navigation-progress';
 
 export const metadata: Metadata = {
   title: 'Learn-2-Hire | End-to-End Career Development & Employment Platform',
@@ -29,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-brand-cream text-brand-ink selection:bg-brand-orange selection:text-white" suppressHydrationWarning>
+        <NavigationProgressShower />
         {children}
       </body>
     </html>

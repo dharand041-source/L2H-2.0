@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { gsap } from 'gsap';
+import { triggerQuickNavShower } from '@/components/layout/navigation-progress';
 import './StaggeredMenu.css';
 
 export interface StaggeredMenuItem {
@@ -272,7 +273,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const offscreen = position === 'left' ? -100 : 100;
     closeTweenRef.current = gsap.to(all, {
       xPercent: offscreen,
-      duration: 0.18,
+      duration: 0.12,
       ease: 'power3.in',
       overwrite: 'auto',
       onComplete: () => {
@@ -363,7 +364,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     });
   }, []);
 
-  const prefetchAllRoutes = useCallback(() => {
+  const prefetchMenuLinksGently = useCallback(() => {
     const links: string[] = [];
     items.forEach((it) => {
       if (it.link && it.link.startsWith('/')) links.push(it.link);
@@ -373,26 +374,21 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         if (it.link && it.link.startsWith('/')) links.push(it.link);
       });
     });
-    socialItems.forEach((s) => {
-      if (!s.external && s.link && s.link.startsWith('/')) links.push(s.link);
+    links.forEach((href, idx) => {
+      window.setTimeout(() => {
+        try {
+          router.prefetch(href);
+        } catch {}
+      }, idx * 70);
     });
-    links.forEach((href) => {
-      try {
-        router.prefetch(href);
-      } catch {}
-    });
-  }, [items, groups, socialItems, router]);
-
-  React.useEffect(() => {
-    prefetchAllRoutes();
-  }, [prefetchAllRoutes]);
+  }, [items, groups, router]);
 
   const toggleMenu = useCallback(() => {
     const target = !openRef.current;
     openRef.current = target;
     setOpen(target);
     if (target) {
-      prefetchAllRoutes();
+      prefetchMenuLinksGently();
       onMenuOpen?.();
       playOpen();
     } else {
@@ -402,7 +398,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     animateIcon(target);
     animateColor(target);
     animateText(target);
-  }, [playOpen, playClose, animateIcon, animateColor, animateText, onMenuOpen, onMenuClose, prefetchAllRoutes]);
+  }, [playOpen, playClose, animateIcon, animateColor, animateText, onMenuOpen, onMenuClose, prefetchMenuLinksGently]);
 
   const closeMenu = useCallback(() => {
     if (openRef.current) {
@@ -420,19 +416,17 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     (e: React.MouseEvent, item: StaggeredMenuItem) => {
       if (item.onClick) {
         e.preventDefault();
+        triggerQuickNavShower(item.label);
         closeMenu();
         item.onClick();
         return;
       }
-      if (item.link.startsWith('/')) {
-        e.preventDefault();
-        closeMenu();
-        router.push(item.link);
-      } else {
-        closeMenu();
+      if (item.link) {
+        triggerQuickNavShower(item.link);
       }
+      closeMenu();
     },
-    [closeMenu, router]
+    [closeMenu]
   );
 
   const toggleGroup = (id: string) => {
@@ -580,11 +574,21 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                               <Link
                                 className="sm-panel-item"
                                 href={it.link}
-                                prefetch={true}
+                                prefetch={false}
                                 aria-label={it.ariaLabel || it.label}
                                 aria-current={it.isActive ? 'page' : undefined}
                                 data-active={it.isActive ? 'true' : undefined}
                                 onMouseEnter={() => {
+                                  try {
+                                    router.prefetch(it.link);
+                                  } catch {}
+                                }}
+                                onPointerDown={() => {
+                                  try {
+                                    router.prefetch(it.link);
+                                  } catch {}
+                                }}
+                                onFocus={() => {
                                   try {
                                     router.prefetch(it.link);
                                   } catch {}
@@ -624,10 +628,15 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
                     <Link
                       className="sm-panel-item"
                       href={it.link}
-                      prefetch={true}
+                      prefetch={false}
                       aria-label={it.ariaLabel || it.label}
                       data-index={idx + 1}
                       onMouseEnter={() => {
+                        try {
+                          router.prefetch(it.link);
+                        } catch {}
+                      }}
+                      onFocus={() => {
                         try {
                           router.prefetch(it.link);
                         } catch {}

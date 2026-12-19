@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateAICoachReply, getAIProviderStatus } from '@/lib/ai/provider';
+import { resolveServerLearner } from '@/lib/auth/server-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,11 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const resolved = await resolveServerLearner(request);
+    if (!resolved.authenticated) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status || 401 });
+    }
+
     const raw = await request.json();
     const parsed = CoachRequestSchema.safeParse(raw);
 

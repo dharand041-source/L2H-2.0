@@ -25,9 +25,10 @@ export async function GET(request: NextRequest) {
 
   const res = await forwardToFastApiV1(path, {
     headers: buildFastApiAuthHeaders(resolved),
-  }, 4000);
-  if (res && res.ok) {
-    return NextResponse.json(await res.json());
+  }, 15000);
+  if (res) {
+    const payload = await res.json().catch(() => ({}));
+    return NextResponse.json(payload, { status: res.status });
   }
   return NextResponse.json(
     { error: 'Coding challenge service is offline. Start `npm run dev:api` to load sequential skill pathways.' },

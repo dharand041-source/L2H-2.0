@@ -242,6 +242,8 @@ def match_learner_to_job(
         return [SKILL_BY_ID[s].canonical_name if s in SKILL_BY_ID else s for s in ids]
 
     matched_all = list(dict.fromkeys(req_matched + pref_matched + rel_matched_direct))
+    job_target_set = set(req_ids) | set(pref_ids) | set(rel_ids)
+    additional_ids = [s for s in learner_list if s not in job_target_set]
     explanation = (
         f"Scored {total_score}/100 ({fit_tier.replace('_', ' ').title()}): "
         f"Matched {len(req_matched)}/{len(req_ids)} required skills ({req_points} pts), "
@@ -256,6 +258,9 @@ def match_learner_to_job(
         "location": job.get("location", ""),
         "work_mode": job.get("work_mode", ""),
         "employment_type": job.get("employment_type", ""),
+        "experience_requirements": job.get("experience_requirements"),
+        "education_requirements": job.get("education_requirements"),
+        "posted_at": job.get("posted_at"),
         "source_name": job.get("source_name", ""),
         "availability_status": job.get("availability_status", "ACTIVE"),
         "last_verified_at": job.get("last_verified_at"),
@@ -282,12 +287,18 @@ def match_learner_to_job(
             "related_matched_count": len(rel_matched_direct),
             "related_total_count": len(rel_ids),
         },
+        "required_skills": req_ids,
+        "required_skill_names": _display_names(req_ids),
+        "preferred_skills": pref_ids,
+        "preferred_skill_names": _display_names(pref_ids),
         "matched_skills": matched_all,
         "matched_skill_names": _display_names(matched_all),
         "missing_required_skills": req_missing,
         "missing_required_skill_names": _display_names(req_missing),
         "missing_preferred_skills": pref_missing,
         "missing_preferred_skill_names": _display_names(pref_missing),
+        "additional_skills": additional_ids,
+        "additional_skill_names": _display_names(additional_ids),
         "related_partial_matches": req_partial + pref_partial,
         "top_three_missing_skills": top_three_gaps,
         "explanation": explanation,

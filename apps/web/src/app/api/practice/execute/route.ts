@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeCodeSafely, CodeExecutionRequest } from '@/lib/execution/sandbox-service';
+import { resolveServerLearner } from '@/lib/auth/server-user';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
+    const resolved = await resolveServerLearner(request);
+    if (!resolved.authenticated) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status || 401 });
+    }
+
     const body: CodeExecutionRequest = await request.json();
 
     if (!body || !body.code) {

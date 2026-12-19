@@ -25,6 +25,7 @@ import {
   Cpu,
   Lock,
   ExternalLink,
+  Download,
 } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { CAREER_ROLES_CATALOG, getCareerBySlug } from '@/lib/data/careers-data';
@@ -70,6 +71,7 @@ interface UnifiedProfilePayload {
   r2?: {
     resume_status?: string;
     latest_resume?: {
+      resume_id?: string;
       file_name: string;
       file_type: string;
       created_at: string;
@@ -305,6 +307,7 @@ export default function CandidateProfilePage() {
   const latestResumeInfo = useMemo(() => {
     if (unified?.r2?.latest_resume) {
       return {
+        resumeId: unified.r2.latest_resume.resume_id,
         fileName: unified.r2.latest_resume.file_name,
         fileType: unified.r2.latest_resume.file_type,
         uploadedAt: unified.r2.latest_resume.created_at,
@@ -313,6 +316,7 @@ export default function CandidateProfilePage() {
     }
     if (sessionResume) {
       return {
+        resumeId: undefined,
         fileName: sessionResume.file_name,
         fileType: sessionResume.file_type,
         uploadedAt: '',
@@ -321,6 +325,7 @@ export default function CandidateProfilePage() {
     }
     if (activeResume) {
       return {
+        resumeId: undefined,
         fileName: activeResume.fileName,
         fileType: activeResume.fileType,
         uploadedAt: activeResume.createdAt,
@@ -329,6 +334,24 @@ export default function CandidateProfilePage() {
     }
     return null;
   }, [unified, sessionResume, activeResume]);
+
+  const [resumeDownloadNote, setResumeDownloadNote] = useState<string | null>(null);
+  const handleDownloadPrivateResume = async () => {
+    if (!latestResumeInfo?.resumeId) return;
+    setResumeDownloadNote(null);
+    try {
+      const res = await fetch(`/api/r4/resumes/${encodeURIComponent(latestResumeInfo.resumeId)}/download-url`);
+      const data = await res.json();
+      if (!res.ok || !data?.download_url) {
+        setResumeDownloadNote(data?.detail || data?.error || 'Private resume download unavailable.');
+        return;
+      }
+      window.open(data.download_url, '_blank', 'noopener,noreferrer');
+      setResumeDownloadNote(`Issued private signed link (expires in ${data.expires_in_seconds || 60}s).`);
+    } catch {
+      setResumeDownloadNote('Could not generate signed resume download link.');
+    }
+  };
 
   // Real Profile Completion % based strictly on actual completed fields
   const completionPct = useMemo(() => {
@@ -547,6 +570,13 @@ export default function CandidateProfilePage() {
         profile_visibility: profileVisibility,
       };
 
+      const mappedShareVisibility =
+        profileVisibility === 'PUBLIC'
+          ? 'PUBLIC_LINK'
+          : profileVisibility === 'RECRUITER_OPT_IN'
+          ? 'RECRUITER_SHARED'
+          : 'PRIVATE';
+
       await Promise.all([
         fetch('/api/profile/unified', {
           method: 'PUT',
@@ -557,6 +587,11 @@ export default function CandidateProfilePage() {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(prefsPayload),
+        }),
+        fetch('/api/r4/portfolio/sharing', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visibility: mappedShareVisibility }),
         }),
       ]);
     } catch {
@@ -1365,12 +1400,25 @@ export default function CandidateProfilePage() {
                     ? ` · Uploaded ${new Date(latestResumeInfo.uploadedAt).toLocaleDateString()}`
                     : ''}
                 </div>
-                <div className="pt-1 flex gap-2">
+                <div className="pt-1 flex flex-col gap-2">
+                  {latestResumeInfo.resumeId && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      onClick={handleDownloadPrivateResume}
+                    >
+                      <Download className="w-3.5 h-3.5 mr-1.5" /> Private Signed Download (60s)
+                    </Button>
+                  )}
                   <Link href={ROUTES.app.resume.home} className="w-full">
                     <Button variant="outline" size="sm" fullWidth>
                       Upload Updated Resume &rarr;
                     </Button>
                   </Link>
+                  {resumeDownloadNote && (
+                    <p className="text-[11px] font-semibold text-brand-ink/75">{resumeDownloadNote}</p>
+                  )}
                 </div>
               </div>
             ) : (

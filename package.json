@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",
     "dev:all": "concurrently \"npm run dev --workspace=apps/web\" \"npm run dev:api\"",
-    "dev:api": "uvicorn app.main:app --reload --app-dir apps/api --port 8000",
+    "dev:api": "uvicorn app.main:app --reload --reload-dir apps/api/app --app-dir apps/api --port 8000",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

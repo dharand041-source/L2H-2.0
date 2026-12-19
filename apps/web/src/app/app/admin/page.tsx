@@ -17,6 +17,17 @@ export default function AdminDashboardPage() {
     configured: false,
     activeProvider: 'checking',
   });
+  const [auditLogs, setAuditLogs] = useState<
+    Array<{
+      id: string;
+      actor_user_id: string;
+      actor_role: string;
+      action: string;
+      module: string;
+      result: string;
+      created_at: string;
+    }>
+  >([]);
 
   useEffect(() => {
     (async () => {
@@ -36,7 +47,16 @@ export default function AdminDashboardPage() {
           .eq('id', user.id)
           .maybeSingle();
 
-        setAuthStatus(profile?.role === 'admin' ? 'AUTHORIZED' : 'FORBIDDEN');
+        const isAdmin = profile?.role === 'admin';
+        setAuthStatus(isAdmin ? 'AUTHORIZED' : 'FORBIDDEN');
+        if (isAdmin) {
+          fetch('/api/r4/admin/audit-logs?limit=25')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && Array.isArray(d.logs)) setAuditLogs(d.logs);
+            })
+            .catch(() => {});
+        }
       } catch {
         setAuthStatus('FORBIDDEN');
       }
@@ -113,6 +133,29 @@ export default function AdminDashboardPage() {
           <div className="font-display text-3xl text-brand-ink">{OPPORTUNITIES_CATALOG.length}</div>
         </Card>
       </div>
+
+      <Card className="space-y-3">
+        <h2 className="font-display text-2xl uppercase text-brand-ink">
+          Security Audit Log ({auditLogs.length})
+        </h2>
+        {auditLogs.length === 0 ? (
+          <p className="text-xs text-brand-ink/70">No server security audit events recorded yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {auditLogs.map((log) => (
+              <div key={log.id} className="p-3 bg-brand-cream border border-brand-ink/20 text-xs flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <strong>{log.action}</strong> <span className="font-mono text-brand-ink/60">[{log.module}]</span>
+                  <div className="font-mono text-[11px] text-brand-ink/70">
+                    actor={log.actor_user_id} ({log.actor_role}) &bull; {new Date(log.created_at).toLocaleString()}
+                  </div>
+                </div>
+                <Badge variant={log.result === 'ALLOWED' ? 'yellow' : 'rose'}>{log.result}</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <Card className="space-y-3">
         <h2 className="font-display text-2xl uppercase text-brand-ink">

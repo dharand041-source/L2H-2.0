@@ -59,6 +59,24 @@ export default function PortalLayout({
     }
 
     let isMounted = true;
+    let prefetchStarted = false;
+    const timers: number[] = [];
+
+    const scheduleBackgroundPrefetch = () => {
+      if (prefetchStarted || !isMounted) return;
+      prefetchStarted = true;
+      const startDelay = 1200;
+      const stepDelay = 300;
+      PREFETCH_ROUTES.forEach((route, idx) => {
+        const id = window.setTimeout(() => {
+          if (!isMounted) return;
+          try {
+            router.prefetch(route);
+          } catch {}
+        }, startDelay + idx * stepDelay);
+        timers.push(id);
+      });
+    };
 
     async function checkAuthFast() {
       try {
@@ -70,11 +88,7 @@ export default function PortalLayout({
 
         if (session?.user) {
           setIsAuthenticated(true);
-          PREFETCH_ROUTES.forEach((route) => {
-            try {
-              router.prefetch(route);
-            } catch {}
-          });
+          scheduleBackgroundPrefetch();
           return;
         }
 
@@ -89,6 +103,7 @@ export default function PortalLayout({
           router.replace(`${ROUTES.auth.login}?next=${encodeURIComponent(currentPath)}`);
         } else {
           setIsAuthenticated(true);
+          scheduleBackgroundPrefetch();
         }
       } catch {
         if (!isMounted) return;
@@ -108,11 +123,13 @@ export default function PortalLayout({
         router.replace(ROUTES.auth.login);
       } else if (session?.user) {
         setIsAuthenticated(true);
+        scheduleBackgroundPrefetch();
       }
     });
 
     return () => {
       isMounted = false;
+      timers.forEach((id) => window.clearTimeout(id));
       subscription.unsubscribe();
     };
   }, [router]);

@@ -40,7 +40,10 @@ FORBIDDEN_PY_MODULES = {
     "shutil", "pathlib", "ctypes", "importlib", "builtins", "pty", "signal",
     "multiprocessing", "threading", "concurrent", "asyncio", "pickle", "marshal",
 }
-FORBIDDEN_PY_CALLS = {"eval", "exec", "compile", "__import__", "open", "breakpoint", "input_file"}
+FORBIDDEN_PY_CALLS = {
+    "eval", "exec", "compile", "__import__", "open", "breakpoint", "input_file",
+    "getattr", "setattr", "delattr", "globals", "locals", "vars", "dir", "memoryview",
+}
 
 FORBIDDEN_JS_PATTERNS = [
     r"\brequire\s*\(",
@@ -54,6 +57,9 @@ FORBIDDEN_JS_PATTERNS = [
     r"\beval\s*\(",
     r"\bFunction\s*\(",
     r"\bglobalThis\b",
+    r"\bglobal\b",
+    r"\bconstructor\b",
+    r"\b__proto__\b",
 ]
 
 

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "l2h_phase2.db"
+_INITIALIZED_DBS: set[str] = set()
 
 
 def _now_iso() -> str:
@@ -30,9 +31,14 @@ def _now_iso() -> str:
 def get_conn() -> sqlite3.Connection:
     db_path = Path(os.environ.get("L2H_R2_DB_PATH", str(DEFAULT_DB_PATH)))
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path))
+    db_key = str(db_path.resolve())
+    conn = sqlite3.connect(str(db_path), timeout=15.0)
     conn.row_factory = sqlite3.Row
-    _ensure_tables(conn)
+    if db_key not in _INITIALIZED_DBS:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        _ensure_tables(conn)
+        _INITIALIZED_DBS.add(db_key)
     return conn
 
 
@@ -157,30 +163,361 @@ def _ensure_tables(conn: sqlite3.Connection) -> None:
             updated_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS user_roles (
+            user_id TEXT PRIMARY KEY,
+            role TEXT NOT NULL CHECK (role IN ('learner', 'recruiter', 'admin')),
+            updated_by TEXT NOT NULL DEFAULT 'system',
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS portfolio_shares (
+            user_id TEXT PRIMARY KEY,
+            share_slug TEXT UNIQUE NOT NULL,
+            visibility TEXT NOT NULL DEFAULT 'PRIVATE'
+                CHECK (visibility IN ('PRIVATE', 'RECRUITER_SHARED', 'PUBLIC_LINK')),
+            share_verified_skills INTEGER NOT NULL DEFAULT 1,
+            share_projects_achievements INTEGER NOT NULL DEFAULT 1,
+            share_contact_info INTEGER NOT NULL DEFAULT 0,
+            is_revoked INTEGER NOT NULL DEFAULT 0,
+            revoked_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS platform_audit_logs (
             id TEXT PRIMARY KEY,
             actor_user_id TEXT NOT NULL,
+            actor_role TEXT NOT NULL DEFAULT 'learner',
             action TEXT NOT NULL,
             module TEXT NOT NULL,
+            target_resource_type TEXT,
+            target_resource_id TEXT,
+            result TEXT NOT NULL DEFAULT 'ALLOWED',
+            request_id TEXT,
             details_json TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
         """
     )
+    existing_cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(platform_audit_logs)").fetchall()
+    }
+    for col_name, col_ddl in (
+        ("actor_role", "TEXT NOT NULL DEFAULT 'learner'"),
+        ("target_resource_type", "TEXT"),
+        ("target_resource_id", "TEXT"),
+        ("result", "TEXT NOT NULL DEFAULT 'ALLOWED'"),
+        ("request_id", "TEXT"),
+    ):
+        if col_name not in existing_cols:
+            conn.execute(f"ALTER TABLE platform_audit_logs ADD COLUMN {col_name} {col_ddl}")
     conn.commit()
 
 
-def log_audit_event(actor_user_id: str, action: str, module: str, details: Dict[str, Any]) -> None:
+_SENSITIVE_DETAIL_KEYS = {
+    "password",
+    "token",
+    "access_token",
+    "refresh_token",
+    "secret",
+    "secret_key",
+    "service_role",
+    "raw_text",
+    "resume_text",
+    "authorization",
+    "jwt",
+    "code",
+}
+
+
+def _sanitize_audit_details(details: Dict[str, Any]) -> Dict[str, Any]:
+    cleaned: Dict[str, Any] = {}
+    for k, v in (details or {}).items():
+        kl = str(k).lower()
+        if any(bad in kl for bad in _SENSITIVE_DETAIL_KEYS):
+            cleaned[k] = "[REDACTED]"
+        elif isinstance(v, dict):
+            cleaned[k] = _sanitize_audit_details(v)
+        elif isinstance(v, str) and len(v) > 300:
+            cleaned[k] = v[:300] + "..."
+        else:
+            cleaned[k] = v
+    return cleaned
+
+
+def log_audit_event(
+    actor_user_id: str,
+    action: str,
+    module: str,
+    details: Dict[str, Any],
+    *,
+    actor_role: str = "learner",
+    target_resource_type: Optional[str] = None,
+    target_resource_id: Optional[str] = None,
+    result: str = "ALLOWED",
+    request_id: Optional[str] = None,
+) -> None:
     conn = get_conn()
     try:
         conn.execute(
             """
-            INSERT INTO platform_audit_logs (id, actor_user_id, action, module, details_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO platform_audit_logs (
+                id, actor_user_id, actor_role, action, module,
+                target_resource_type, target_resource_id, result, request_id,
+                details_json, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (str(uuid.uuid4()), actor_user_id, action, module, json.dumps(details), _now_iso()),
+            (
+                str(uuid.uuid4()),
+                actor_user_id,
+                normalize_role(actor_role),
+                action,
+                module,
+                target_resource_type,
+                target_resource_id,
+                result,
+                request_id or str(uuid.uuid4())[:12],
+                json.dumps(_sanitize_audit_details(details)),
+                _now_iso(),
+            ),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def list_audit_logs(
+    limit: int = 100,
+    action: Optional[str] = None,
+    result: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    conn = get_conn()
+    try:
+        sql = "SELECT * FROM platform_audit_logs WHERE 1=1"
+        params: List[Any] = []
+        if action:
+            sql += " AND action = ?"
+            params.append(action)
+        if result:
+            sql += " AND result = ?"
+            params.append(result)
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(max(1, min(limit, 500)))
+        rows = conn.execute(sql, tuple(params)).fetchall()
+        out = []
+        for r in rows:
+            item = dict(r)
+            item["details"] = json.loads(item.pop("details_json", "{}") or "{}")
+            out.append(item)
+        return out
+    finally:
+        conn.close()
+
+
+def normalize_role(raw_role: Optional[str]) -> str:
+    val = (raw_role or "").strip().lower()
+    if val in ("admin",):
+        return "admin"
+    if val in ("recruiter", "employer"):
+        return "recruiter"
+    return "learner"
+
+
+def get_trusted_user_role(user_id: str) -> str:
+    uid = (user_id or "").strip()
+    if not uid:
+        return "learner"
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT role FROM user_roles WHERE user_id = ?", (uid,)).fetchone()
+        if row:
+            return normalize_role(row["role"])
+    finally:
+        conn.close()
+    return "learner"
+
+
+def set_trusted_user_role(target_user_id: str, role: str, actor_user_id: str) -> Dict[str, Any]:
+    uid = (target_user_id or "").strip()
+    canonical_role = normalize_role(role)
+    if canonical_role not in ("learner", "recruiter", "admin"):
+        canonical_role = "learner"
+    now = _now_iso()
+    conn = get_conn()
+    try:
+        conn.execute(
+            """
+            INSERT INTO user_roles (user_id, role, updated_by, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                role = excluded.role,
+                updated_by = excluded.updated_by,
+                updated_at = excluded.updated_at
+            """,
+            (uid, canonical_role, actor_user_id, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"user_id": uid, "role": canonical_role, "updated_by": actor_user_id, "updated_at": now}
+
+
+def _default_share_slug(user_id: str) -> str:
+    clean = "".join(ch for ch in user_id.lower() if ch.isalnum())[:12] or "learner"
+    return f"l2h-{clean}-{uuid.uuid5(uuid.NAMESPACE_URL, user_id).hex[:6]}"
+
+
+def get_portfolio_share(user_id: str) -> Dict[str, Any]:
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM portfolio_shares WHERE user_id = ?", (user_id,)).fetchone()
+        if not row:
+            return {
+                "user_id": user_id,
+                "share_slug": _default_share_slug(user_id),
+                "visibility": "PRIVATE",
+                "share_verified_skills": True,
+                "share_projects_achievements": True,
+                "share_contact_info": False,
+                "is_revoked": False,
+                "revoked_at": None,
+                "updated_at": None,
+            }
+        return {
+            "user_id": row["user_id"],
+            "share_slug": row["share_slug"],
+            "visibility": row["visibility"],
+            "share_verified_skills": bool(row["share_verified_skills"]),
+            "share_projects_achievements": bool(row["share_projects_achievements"]),
+            "share_contact_info": bool(row["share_contact_info"]),
+            "is_revoked": bool(row["is_revoked"]),
+            "revoked_at": row["revoked_at"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+    finally:
+        conn.close()
+
+
+def upsert_portfolio_share(
+    user_id: str,
+    *,
+    visibility: Optional[str] = None,
+    share_verified_skills: Optional[bool] = None,
+    share_projects_achievements: Optional[bool] = None,
+    share_contact_info: Optional[bool] = None,
+    rotate_slug: bool = False,
+) -> Dict[str, Any]:
+    current = get_portfolio_share(user_id)
+    now = _now_iso()
+    next_vis = visibility if visibility in ("PRIVATE", "RECRUITER_SHARED", "PUBLIC_LINK") else current["visibility"]
+    next_slug = _default_share_slug(f"{user_id}:{now}") if rotate_slug else current["share_slug"]
+    next_skills = current["share_verified_skills"] if share_verified_skills is None else bool(share_verified_skills)
+    next_proj = current["share_projects_achievements"] if share_projects_achievements is None else bool(share_projects_achievements)
+    next_contact = current["share_contact_info"] if share_contact_info is None else bool(share_contact_info)
+    # Re-enabling visibility clears revocation
+    is_revoked = 1 if next_vis == "PRIVATE" else 0
+    revoked_at = now if is_revoked else None
+
+    conn = get_conn()
+    try:
+        conn.execute(
+            """
+            INSERT INTO portfolio_shares (
+                user_id, share_slug, visibility, share_verified_skills,
+                share_projects_achievements, share_contact_info, is_revoked,
+                revoked_at, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                share_slug = excluded.share_slug,
+                visibility = excluded.visibility,
+                share_verified_skills = excluded.share_verified_skills,
+                share_projects_achievements = excluded.share_projects_achievements,
+                share_contact_info = excluded.share_contact_info,
+                is_revoked = excluded.is_revoked,
+                revoked_at = excluded.revoked_at,
+                updated_at = excluded.updated_at
+            """,
+            (
+                user_id,
+                next_slug,
+                next_vis,
+                1 if next_skills else 0,
+                1 if next_proj else 0,
+                1 if next_contact else 0,
+                is_revoked,
+                revoked_at,
+                current.get("created_at") or now,
+                now,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return get_portfolio_share(user_id)
+
+
+def revoke_portfolio_share(user_id: str) -> Dict[str, Any]:
+    current = get_portfolio_share(user_id)
+    now = _now_iso()
+    conn = get_conn()
+    try:
+        conn.execute(
+            """
+            INSERT INTO portfolio_shares (
+                user_id, share_slug, visibility, share_verified_skills,
+                share_projects_achievements, share_contact_info, is_revoked,
+                revoked_at, created_at, updated_at
+            ) VALUES (?, ?, 'PRIVATE', ?, ?, ?, 1, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                visibility = 'PRIVATE',
+                is_revoked = 1,
+                revoked_at = excluded.revoked_at,
+                updated_at = excluded.updated_at
+            """,
+            (
+                user_id,
+                current["share_slug"],
+                1 if current["share_verified_skills"] else 0,
+                1 if current["share_projects_achievements"] else 0,
+                1 if current["share_contact_info"] else 0,
+                now,
+                current.get("created_at") or now,
+                now,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return get_portfolio_share(user_id)
+
+
+def get_portfolio_share_by_identifier(identifier: str) -> Optional[Dict[str, Any]]:
+    ident = (identifier or "").strip()
+    if not ident:
+        return None
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT * FROM portfolio_shares WHERE share_slug = ? OR user_id = ? LIMIT 1",
+            (ident, ident),
+        ).fetchone()
+        if not row:
+            return None
+        return {
+            "user_id": row["user_id"],
+            "share_slug": row["share_slug"],
+            "visibility": row["visibility"],
+            "share_verified_skills": bool(row["share_verified_skills"]),
+            "share_projects_achievements": bool(row["share_projects_achievements"]),
+            "share_contact_info": bool(row["share_contact_info"]),
+            "is_revoked": bool(row["is_revoked"]),
+            "revoked_at": row["revoked_at"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
     finally:
         conn.close()
 
@@ -195,7 +532,7 @@ def get_latest_resume_extraction_summary(user_id: str) -> Optional[Dict[str, Any
             return None
         row = conn.execute(
             """
-            SELECT file_name, file_type, status, education_json, experience_json, projects_json, created_at
+            SELECT id, file_name, file_type, file_size_bytes, status, education_json, experience_json, projects_json, created_at
             FROM r2_resume_extractions
             WHERE user_id = ?
             ORDER BY created_at DESC LIMIT 1
@@ -205,8 +542,10 @@ def get_latest_resume_extraction_summary(user_id: str) -> Optional[Dict[str, Any
         if not row:
             return None
         return {
+            "resume_id": row["id"],
             "file_name": row["file_name"],
             "file_type": row["file_type"],
+            "file_size_bytes": row["file_size_bytes"],
             "status": row["status"],
             "education": json.loads(row["education_json"] or "[]"),
             "experience": json.loads(row["experience_json"] or "[]"),

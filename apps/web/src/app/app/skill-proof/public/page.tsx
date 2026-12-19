@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ShieldCheck, Lock } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Lock, EyeOff } from 'lucide-react';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
 import { SettingsStore, DEFAULT_PLATFORM_SETTINGS } from '@/lib/settings';
@@ -12,17 +12,35 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SymbolicBadgeGrid, SymbolicBadgeItem } from '@/components/skill-proof/symbolic-badge-grid';
 
+interface PortfolioShareState {
+  share_slug: string;
+  visibility: 'PRIVATE' | 'RECRUITER_SHARED' | 'PUBLIC_LINK';
+  share_verified_skills: boolean;
+  share_projects_achievements: boolean;
+  share_contact_info: boolean;
+  is_revoked: boolean;
+}
+
 export default function PublicSkillProofPage() {
   const { state } = useCandidateState();
   const [allowPublic, setAllowPublic] = useState(DEFAULT_PLATFORM_SETTINGS.allowEmployerSkillReceipts);
   const [r1Badges, setR1Badges] = useState<SymbolicBadgeItem[]>([]);
   const [completedChallenges, setCompletedChallenges] = useState(0);
+  const [shareConfig, setShareConfig] = useState<PortfolioShareState>({
+    share_slug: '',
+    visibility: 'PRIVATE',
+    share_verified_skills: true,
+    share_projects_achievements: true,
+    share_contact_info: false,
+    is_revoked: false,
+  });
+  const [shareStatusMsg, setShareStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const s = SettingsStore.getSettings();
     setAllowPublic(s.allowEmployerSkillReceipts);
 
-    const uid = state.user.email || state.user.id || 'demo-learner';
+    const uid = state.user.id || state.user.email || 'demo-learner';
     fetch(`/api/r1/challenges?portfolio=1&user_id=${encodeURIComponent(uid)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -33,7 +51,57 @@ export default function PublicSkillProofPage() {
         setCompletedChallenges(Number(d.completed_challenges_count || 0));
       })
       .catch(() => {});
+
+    fetch('/api/r4/portfolio/sharing')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.sharing) {
+          setShareConfig(d.sharing);
+          if (d.sharing.visibility !== 'PRIVATE' && !d.sharing.is_revoked) {
+            setAllowPublic(true);
+          }
+        }
+      })
+      .catch(() => {});
   }, [state.user.email, state.user.id]);
+
+  const updateSharing = async (patch: Partial<PortfolioShareState>) => {
+    setShareStatusMsg(null);
+    try {
+      const res = await fetch('/api/r4/portfolio/sharing', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (res.ok && data?.sharing) {
+        setShareConfig(data.sharing);
+        setAllowPublic(data.sharing.visibility !== 'PRIVATE' && !data.sharing.is_revoked);
+        SettingsStore.saveSettings({
+          allowEmployerSkillReceipts: data.sharing.visibility !== 'PRIVATE',
+        });
+        setShareStatusMsg('Portfolio sharing permissions updated.');
+      }
+    } catch {
+      setShareStatusMsg('Unable to update server sharing permissions.');
+    }
+  };
+
+  const revokeSharing = async () => {
+    setShareStatusMsg(null);
+    try {
+      const res = await fetch('/api/r4/portfolio/sharing', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data?.sharing) {
+        setShareConfig(data.sharing);
+        setAllowPublic(false);
+        SettingsStore.saveSettings({ allowEmployerSkillReceipts: false });
+        setShareStatusMsg('Portfolio access revoked. Recruiter requests are now denied.');
+      }
+    } catch {
+      setShareStatusMsg('Unable to revoke portfolio sharing.');
+    }
+  };
 
   const role = getCareerBySlug(state.targetCareerSlug);
   const verifiedSkills = state.skills.filter((s) => s.currentLevel !== 'L0' && (s.evidenceCount || 0) > 0);
@@ -44,10 +112,79 @@ export default function PublicSkillProofPage() {
         <Link href={ROUTES.app.skillProof.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
           <ArrowLeft className="w-4 h-4" /> Verified Portfolio
         </Link>
-        <Badge variant={allowPublic ? 'yellow' : 'rose'}>
-          {allowPublic ? 'Employer Receipt Disclosure Enabled' : 'Private Only'}
+        <Badge variant={allowPublic && !shareConfig.is_revoked ? 'yellow' : 'rose'}>
+          {shareConfig.is_revoked
+            ? 'Sharing Revoked'
+            : shareConfig.visibility !== 'PRIVATE' || allowPublic
+            ? `Shared (${shareConfig.visibility})`
+            : 'Private Only'}
         </Badge>
       </div>
+
+      {/* Explicit R4 Consent & Revocation Controls */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">
+              Controlled Portfolio Visibility (R4)
+            </h2>
+            <p className="text-[11px] text-brand-ink/70 mt-0.5">
+              Private original resumes, applications, and interview prep history are never shared with recruiters.
+              {shareConfig.share_slug ? ` Share ID: ${shareConfig.share_slug}` : ''}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={shareConfig.visibility}
+              onChange={(e) =>
+                updateSharing({
+                  visibility: e.target.value as 'PRIVATE' | 'RECRUITER_SHARED' | 'PUBLIC_LINK',
+                })
+              }
+              className="px-3 py-1.5 bg-brand-cream border border-brand-ink/20 text-xs font-bold text-brand-ink"
+              aria-label="Portfolio sharing visibility"
+            >
+              <option value="PRIVATE">Private (Owner Only)</option>
+              <option value="RECRUITER_SHARED">Recruiters Only</option>
+              <option value="PUBLIC_LINK">Shared Link</option>
+            </select>
+            {shareConfig.visibility !== 'PRIVATE' && !shareConfig.is_revoked && (
+              <Button variant="outline" size="sm" onClick={revokeSharing}>
+                <EyeOff className="w-3.5 h-3.5 mr-1" /> Revoke Access
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2 border-t border-brand-ink/10 text-xs">
+          <label className="inline-flex items-center gap-2 font-semibold text-brand-ink cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shareConfig.share_verified_skills}
+              onChange={(e) => updateSharing({ share_verified_skills: e.target.checked })}
+            />
+            Share Verified Skills &amp; Badges
+          </label>
+          <label className="inline-flex items-center gap-2 font-semibold text-brand-ink cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shareConfig.share_projects_achievements}
+              onChange={(e) => updateSharing({ share_projects_achievements: e.target.checked })}
+            />
+            Share Projects &amp; Achievements
+          </label>
+          <label className="inline-flex items-center gap-2 font-semibold text-brand-ink cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shareConfig.share_contact_info}
+              onChange={(e) => updateSharing({ share_contact_info: e.target.checked })}
+            />
+            Explicitly Share Contact Details
+          </label>
+        </div>
+
+        {shareStatusMsg && <p className="text-[11px] font-bold text-brand-orange">{shareStatusMsg}</p>}
+      </Card>
 
       {!allowPublic ? (
         <Card className="p-8 text-center space-y-4">

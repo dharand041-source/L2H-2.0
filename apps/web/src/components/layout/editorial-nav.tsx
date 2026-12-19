@@ -59,15 +59,8 @@ export const EditorialNav: React.FC = () => {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (isMounted && session?.user) {
-          setIsAuthenticated(true);
-          return;
-        }
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
         if (isMounted) {
-          setIsAuthenticated(Boolean(user));
+          setIsAuthenticated(Boolean(session?.user));
         }
       } catch {}
     }

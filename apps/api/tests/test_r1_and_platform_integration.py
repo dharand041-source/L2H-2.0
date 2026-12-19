@@ -242,7 +242,40 @@ def test_complete_end_to_end_platform_flow(isolated_env):
     assert int_eval.json()["overall_score"] >= 50
     assert client.get(f"/api/v1/interview/history?user_id={uid}").json()["count"] == 1
 
-    # 5. Unified 5-Factor Job Matching
+    # 5. Unified 5-Factor Job Matching (via deterministic R3 synced store)
+    import asyncio
+    from app.providers.job import JobProvider
+    from app.services.r3_sync import synchronize_live_opportunities
+
+    class _SeedProvider(JobProvider):
+        @property
+        def provider_name(self) -> str:
+            return "greenhouse"
+
+        async def health_check(self) -> bool:
+            return True
+
+        async def verify_listing_freshness(self, external_id: str) -> bool:
+            return bool(external_id)
+
+        async def fetch_opportunities(self, **kwargs):
+            return [
+                {
+                    "external_id": "gh-py-e2e-1",
+                    "source": "greenhouse",
+                    "source_name": "Greenhouse (Test)",
+                    "company_name": "Stripe",
+                    "title": "Python Backend Developer",
+                    "description": "Build FastAPI and Python microservices backed by PostgreSQL, SQL, and Docker.",
+                    "location": "Remote",
+                    "work_mode": "Remote",
+                    "employment_type": "FULL_TIME",
+                    "apply_url": "https://boards.greenhouse.io/example/jobs/1",
+                }
+            ]
+
+    asyncio.run(synchronize_live_opportunities(providers_override=[_SeedProvider()]))
+
     match_res = client.post(
         "/api/v1/jobs/unified-match",
         json={"user_id": uid, "target_role_slug": "python-developer", "limit": 5},

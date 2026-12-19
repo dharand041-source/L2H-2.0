@@ -15,12 +15,15 @@ from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, Field
 
 from app.core.auth import resolve_authenticated_user, resolve_mutation_user
-from app.r2.job_integration import fetch_r3_standardized_jobs
-from app.r2.skill_catalog import normalize_skill_token
+from app.r2.job_integration import extract_job_requirements, fetch_r3_standardized_jobs
+from app.r2.learning_engine import get_learning_resource_for_skill
+from app.r2.skill_catalog import SKILL_BY_ID, normalize_skill_token
 from app.r2.store import get_learner_skills
 from app.services.platform_store import (
     get_all_r1_progress,
+    get_latest_resume_extraction_summary,
     get_preferences,
+    get_profile_details,
     list_applications,
     list_interview_sessions,
     list_learning_topic_progress,
@@ -31,6 +34,7 @@ from app.services.platform_store import (
     upsert_application,
 )
 from app.services.r1_challenge_bank import CHALLENGE_BY_ID
+from app.services.r3_sync import list_synced_opportunities, synchronize_live_opportunities
 
 router = APIRouter(tags=["Connected Learner Platform"])
 
@@ -370,8 +374,40 @@ async def get_interview_history(user_id: str = Depends(resolve_authenticated_use
 class UnifiedJobMatchRequest(BaseModel):
     user_id: Optional[str] = None
     target_role_slug: Optional[str] = None
+    employment_type: Optional[str] = None
+    include_expired: bool = False
     custom_jobs: Optional[List[Dict[str, Any]]] = None
-    limit: int = Field(default=12, ge=1, le=200)
+    limit: int = Field(default=30, ge=1, le=200)
+
+
+def _skill_display_name(skill_id: str) -> str:
+    spec = SKILL_BY_ID.get(skill_id)
+    return spec.canonical_name if spec else skill_id.replace("-", " ").title()
+
+
+def _find_learning_link(skill_id: str) -> Optional[Dict[str, Any]]:
+    norm = skill_id.lower().strip()
+    for topic in LEARNING_CURRICULUM_CATALOG:
+        ts_spec = normalize_skill_token(topic["skill"])
+        ts_id = ts_spec.skill_id if ts_spec else topic["skill"].lower().replace(" ", "-")
+        if ts_id == norm:
+            return {
+                "topic_id": topic["topic_id"],
+                "title": topic["topic_title"],
+                "provider": topic["provider"],
+                "url": topic["url"],
+                "learning_hub_href": f"/app/learning?skill={norm}",
+            }
+    res = get_learning_resource_for_skill(norm)
+    if res:
+        return {
+            "topic_id": f"r2-{norm}",
+            "title": res["title"],
+            "provider": res["provider"],
+            "url": res["url"],
+            "learning_hub_href": f"/app/learning?skill={norm}",
+        }
+    return None
 
 
 @router.post("/jobs/unified-match")
@@ -381,28 +417,39 @@ async def unified_job_matching(
     authorization: Optional[str] = Header(default=None),
 ):
     """
-    Scores jobs using the Section 12.3 5-factor formula while preserving exact skill origin:
-      - Required skill match: 40%
-      - Verified R1 skill evidence: 20%
-      - Experience & education fit: 15%
-      - Career role alignment: 15%
+    Scores live-synced R3 jobs & internships using the 5-factor formula while preserving
+    exact skill provenance and treating unknown job/learner metadata neutrally:
+      - Required skill compatibility: 40%
+      - Relevant R1-verified evidence: 20% (confidence boost; missing badge never means lacking skill)
+      - Education & experience eligibility: 15%
+      - Target career role alignment: 15%
       - Location & work preferences: 10%
     """
     uid = resolve_mutation_user(payload.user_id, resolved_user, authorization)
     prefs = get_preferences(uid)
+    details = get_profile_details(uid)
+    resume_summary = get_latest_resume_extraction_summary(uid)
     target_role = payload.target_role_slug or prefs.get("target_role_slug") or ""
 
     r2_skills = get_learner_skills(uid)
     confirmed_ids = {s["skill_id"] for s in r2_skills if s.get("is_confirmed")}
     extracted_ids = {s["skill_id"] for s in r2_skills if str(s.get("source_type", "")).upper() == "RESUME"}
+    learning_topics = list_learning_topic_progress(uid)
+    learning_ids = {
+        (normalize_skill_token(t["related_skill"]).skill_id if normalize_skill_token(t["related_skill"]) else str(t["related_skill"]).lower().replace(" ", "-"))
+        for t in learning_topics
+        if t.get("related_skill")
+    }
+
     badges = list_r1_badges(uid)
     verified_raw = [b["verified_skill"] for b in badges if b.get("status") == "EARNED"]
     verified_ids = set()
     for vs in verified_raw:
         spec = normalize_skill_token(vs)
         verified_ids.add(spec.skill_id if spec else vs.lower().replace(" ", "-"))
-    # Map challenge verification skills cleanly to base role language/domain too
     for b in badges:
+        if b.get("status") != "EARNED":
+            continue
         if b.get("role_slug") == "python-developer":
             verified_ids.add("python")
         elif b.get("role_slug") == "data-analyst":
@@ -410,24 +457,73 @@ async def unified_job_matching(
         elif b.get("role_slug") == "ai-ml-engineer":
             verified_ids.update({"python", "machine-learning"})
 
-    all_learner_ids = confirmed_ids | extracted_ids | verified_ids
+    all_held_ids = confirmed_ids | extracted_ids | verified_ids
     pref_modes = {m.lower() for m in prefs.get("preferred_work_modes", [])}
     pref_locs = {l.lower() for l in prefs.get("preferred_locations", [])}
 
-    jobs = payload.custom_jobs if payload.custom_jobs else await fetch_r3_standardized_jobs()
+    # Resolve genuine learner education & experience for eligibility checks
+    learner_edu = (details.get("education") or []) or (resume_summary.get("education") if resume_summary else []) or []
+    learner_exp_items = (resume_summary.get("experience") if resume_summary else []) or []
+    learner_years = len(learner_exp_items)
+
+    sync_status_meta: Optional[Dict[str, Any]] = None
+    feed_state = "CUSTOM"
+    if payload.custom_jobs is not None:
+        jobs = payload.custom_jobs
+    else:
+        synced = list_synced_opportunities(
+            employment_type=payload.employment_type,
+            role_slug=target_role or None,
+            include_expired=payload.include_expired,
+            limit=max(payload.limit, 60),
+        )
+        if not synced["sync_status"].get("has_synced"):
+            await synchronize_live_opportunities(trigger_type="initial_bootstrap", limit_per_source=15)
+            synced = list_synced_opportunities(
+                employment_type=payload.employment_type,
+                role_slug=target_role or None,
+                include_expired=payload.include_expired,
+                limit=max(payload.limit, 60),
+            )
+        jobs = synced["opportunities"]
+        sync_status_meta = synced["sync_status"]
+        feed_state = (
+            "LIVE_AVAILABLE"
+            if len(jobs) > 0
+            else ("FEED_UNAVAILABLE" if sync_status_meta.get("status") == "FAILED" else "NO_LISTINGS")
+        )
+
     results = []
     for j in jobs[: payload.limit]:
         req_raw = j.get("required_skills") or []
-        req_ids = []
+        pref_raw = j.get("preferred_skills") or []
+        req_ids: List[str] = []
         for r in req_raw:
             sp = normalize_skill_token(str(r))
-            req_ids.append(sp.skill_id if sp else str(r).lower().replace(" ", "-"))
+            sid = sp.skill_id if sp else str(r).lower().replace(" ", "-")
+            if sid and sid not in req_ids:
+                req_ids.append(sid)
 
-        matched = []
-        missing = []
+        pref_ids: List[str] = []
+        for r in pref_raw:
+            sp = normalize_skill_token(str(r))
+            sid = sp.skill_id if sp else str(r).lower().replace(" ", "-")
+            if sid and sid not in req_ids and sid not in pref_ids:
+                pref_ids.append(sid)
+
+        if not req_ids and j.get("description"):
+            extracted = extract_job_requirements(str(j.get("description") or ""))
+            req_ids = extracted["required_skills"]
+            if not pref_ids:
+                pref_ids = extracted["preferred_skills"]
+
+        matched: List[Dict[str, Any]] = []
+        missing_unconfirmed: List[Dict[str, Any]] = []
+        missing_ids: List[str] = []
         verified_hits = 0
+
         for sid in req_ids:
-            if sid in all_learner_ids:
+            if sid in all_held_ids:
                 origins = []
                 if sid in verified_ids:
                     origins.append("R1_VERIFIED")
@@ -436,36 +532,136 @@ async def unified_job_matching(
                     origins.append("CONFIRMED")
                 if sid in extracted_ids:
                     origins.append("RESUME_EXTRACTED")
-                matched.append({"skill_id": sid, "origins": origins})
+                if sid in learning_ids:
+                    origins.append("LEARNING_IN_PROGRESS")
+                matched.append({
+                    "skill_id": sid,
+                    "canonical_name": _skill_display_name(sid),
+                    "origins": origins,
+                })
             else:
-                missing.append(sid)
+                missing_ids.append(sid)
+                missing_unconfirmed.append({
+                    "skill_id": sid,
+                    "canonical_name": _skill_display_name(sid),
+                    "requirement_type": "REQUIRED",
+                    "in_learning": sid in learning_ids,
+                    "learning_resource": _find_learning_link(sid),
+                })
 
-        req_ratio = (len(matched) / len(req_ids)) if req_ids else 0.0
-        ver_ratio = (verified_hits / max(len(req_ids), 1)) if verified_ids else 0.0
-        exp_edu_score = 15.0 if j.get("fresher_eligible", True) or "entry" in str(j.get("experience_level", "")).lower() or "0-" in str(j.get("experience_level", "")) else 8.0
+        for sid in pref_ids:
+            if sid in all_held_ids and not any(m["skill_id"] == sid for m in matched):
+                origins = []
+                if sid in verified_ids:
+                    origins.append("R1_VERIFIED")
+                if sid in confirmed_ids:
+                    origins.append("CONFIRMED")
+                if sid in extracted_ids:
+                    origins.append("RESUME_EXTRACTED")
+                matched.append({
+                    "skill_id": sid,
+                    "canonical_name": _skill_display_name(sid),
+                    "origins": origins,
+                    "is_preferred": True,
+                })
+            elif sid not in all_held_ids and sid not in missing_ids:
+                missing_unconfirmed.append({
+                    "skill_id": sid,
+                    "canonical_name": _skill_display_name(sid),
+                    "requirement_type": "PREFERRED",
+                    "in_learning": sid in learning_ids,
+                    "learning_resource": _find_learning_link(sid),
+                })
+
+        job_skill_universe = set(req_ids) | set(pref_ids)
+        additional_skills = [
+            {"skill_id": sid, "canonical_name": _skill_display_name(sid)}
+            for sid in sorted(all_held_ids)
+            if sid not in job_skill_universe
+        ]
+
+        # 1. Required skills (40%)
+        req_ratio = (sum(1 for m in matched if not m.get("is_preferred")) / len(req_ids)) if req_ids else 0.0
+        req_pts = round(req_ratio * 40.0, 1)
+
+        # 2. R1 verified confidence boost (20%) — absence of badge never marks skill missing
+        ver_ratio = (verified_hits / max(len(req_ids), 1)) if (req_ids and verified_hits > 0) else 0.0
+        ver_pts = round(ver_ratio * 20.0, 1)
+
+        # 3. Education & Experience (15%) — treat unknown requirements as unknown neutral (not failure)
+        exp_req = j.get("experience_requirements") or j.get("experience_level")
+        edu_req = j.get("education_requirements")
+        exp_score = 7.5
+        edu_score = 7.5
+        eligibility_notes: List[str] = []
+
+        if exp_req:
+            exp_low = str(exp_req).lower()
+            m_yrs = re.search(r"(\d+)\s*(?:\+|-|years?|yrs?)", exp_low)
+            req_min_yrs = int(m_yrs.group(1)) if m_yrs else 0
+            if "fresher" in exp_low or "entry" in exp_low or "grad" in exp_low or "intern" in str(j.get("employment_type", "")).lower():
+                exp_score = 7.5
+            elif req_min_yrs > 0 and learner_years == 0:
+                exp_score = 3.0
+                eligibility_notes.append(f"Experience listed ({exp_req}) exceeds recorded history.")
+            elif req_min_yrs > learner_years:
+                exp_score = 4.5
+        else:
+            eligibility_notes.append("Experience requirements unspecified by source (treated neutrally).")
+
+        if edu_req:
+            if len(learner_edu) > 0:
+                edu_score = 7.5
+            else:
+                edu_score = 4.5
+                eligibility_notes.append(f"Education requested ({edu_req}); add education to profile if applicable.")
+        exp_edu_score = round(exp_score + edu_score, 1)
+
+        # 4. Career role alignment (15%)
         role_align_score = 15.0 if (not target_role or j.get("role_slug") == target_role) else 6.0
 
+        # 5. Location & work preference (10%)
         wm = str(j.get("work_mode") or ("Remote" if j.get("is_remote") else "Onsite")).lower()
         loc_txt = str(j.get("location") or "").lower()
-        pref_score = 10.0 if (not pref_modes and not pref_locs) or (wm in pref_modes) or any(pl in loc_txt for pl in pref_locs) else 4.0
+        if not pref_modes and not pref_locs:
+            pref_score = 10.0
+        elif wm in pref_modes or any(pl in loc_txt for pl in pref_locs):
+            pref_score = 10.0
+        else:
+            pref_score = 4.0
 
-        req_pts = round(req_ratio * 40.0, 1)
-        ver_pts = round(ver_ratio * 20.0, 1)
-        total = min(100, round(req_pts + ver_pts + exp_edu_score + role_align_score + pref_score)) if req_ids else None
+        insufficient = len(req_ids) == 0 and len(pref_ids) == 0
+        total = None if insufficient else min(100, round(req_pts + ver_pts + exp_edu_score + role_align_score + pref_score))
+
+        explanation = (
+            "Skill requirements were not itemized cleanly by this posting; review the original listing directly."
+            if insufficient
+            else (
+                f"Estimated compatibility {total}%: matched {sum(1 for m in matched if not m.get('is_preferred'))}/{len(req_ids)} required skills "
+                f"({verified_hits} verified via R1 challenges). "
+                + (" ".join(eligibility_notes) if eligibility_notes else "Education and role alignment evaluated.")
+            )
+        )
 
         results.append({
             "job_id": j.get("job_id") or j.get("id"),
             "company_name": j.get("company_name") or j.get("companyName"),
             "job_title": j.get("job_title") or j.get("title"),
+            "role_slug": j.get("role_slug"),
+            "employment_type": j.get("employment_type") or "FULL_TIME",
             "location": j.get("location"),
-            "work_mode": j.get("work_mode") or ("Remote" if j.get("is_remote") else "Onsite"),
-            "experience_level": j.get("experience_level"),
+            "work_mode": j.get("work_mode") or ("Remote" if j.get("is_remote") else "Not specified"),
+            "experience_requirements": exp_req,
+            "education_requirements": edu_req,
+            "posted_at": j.get("posted_at"),
+            "availability_status": j.get("availability_status", "ACTIVE"),
             "description": j.get("description"),
             "original_application_url": j.get("original_application_url") or j.get("applyUrl"),
             "source_name": j.get("source_name") or j.get("source"),
             "last_verified_at": j.get("last_verified_at"),
             "match_score": total,
-            "weights_model": "40% Req + 20% Verified + 15% Exp/Edu + 15% Role + 10% Location/Work (calibration baseline)",
+            "insufficient_data": insufficient,
+            "weights_model": "40% Req + 20% R1 Verified Confidence + 15% Exp/Edu + 15% Role + 10% Location/Work (compatibility estimate, not hiring guarantee)",
             "breakdown": {
                 "required_40": req_pts,
                 "verified_evidence_20": ver_pts,
@@ -474,12 +670,25 @@ async def unified_job_matching(
                 "location_work_10": pref_score,
             },
             "required_skills": req_ids,
+            "required_skill_names": [_skill_display_name(s) for s in req_ids],
+            "preferred_skills": pref_ids,
+            "preferred_skill_names": [_skill_display_name(s) for s in pref_ids],
             "matched_skills": matched,
-            "missing_skills": missing,
+            "missing_skills": missing_ids,
+            "missing_or_unconfirmed_skills": missing_unconfirmed,
+            "additional_skills": additional_skills,
+            "explanation": explanation,
         })
 
     results.sort(key=lambda r: (r["match_score"] is not None, r["match_score"] or -1), reverse=True)
-    return {"user_id": uid, "target_role_slug": target_role, "matches": results}
+    return {
+        "user_id": uid,
+        "target_role_slug": target_role,
+        "feed_state": feed_state,
+        "sync_status": sync_status_meta,
+        "confirmed_skill_count": len(confirmed_ids),
+        "matches": results,
+    }
 
 
 # ==================== 4. APPLICATION TRACKER ====================

@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         method: 'POST',
         headers: buildFastApiAuthHeaders(resolved),
         body: forwardForm,
-      }, 6000);
+      }, 25000);
 
       if (apiRes) {
         const data = await apiRes.json();

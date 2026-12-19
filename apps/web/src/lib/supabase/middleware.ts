@@ -105,31 +105,53 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
-    // Fast-path for internal Next.js RSC navigations & link prefetches when auth cookie exists:
-    // Use local session check (<1ms) unless near expiry, avoiding remote getUser() latency on every click.
-    if (isRSC) {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+interface MwCacheEntry {
+  userId: string;
+  role: string;
+  expiresAt: number;
+}
 
-      if (session?.user) {
-        const expiresAt = session.expires_at ? session.expires_at * 1000 : Infinity;
-        if (expiresAt - Date.now() > 60_000) {
-          if (isAuthPath) {
+const globalForMwCache = globalThis as typeof globalThis & {
+  __l2hMwAuthCache?: Map<string, MwCacheEntry>;
+};
+const MW_AUTH_CACHE =
+  globalForMwCache.__l2hMwAuthCache ??
+  (globalForMwCache.__l2hMwAuthCache = new Map<string, MwCacheEntry>());
+const MW_CACHE_TTL_MS = 30_000;
+
+    // Fast-path for verified Supabase sessions within 30s cache window (prevents slow remote
+    // getUser() network hops on every link click while preserving expiry & role security).
+    const isRoleRestrictedPath = pathname.startsWith('/app/admin') || pathname.startsWith('/app/employer');
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    const accessToken = session?.access_token;
+    const jwtExpiresAt = session?.expires_at ? session.expires_at * 1000 : Infinity;
+
+    if (accessToken && jwtExpiresAt - Date.now() > 60_000) {
+      if (isRSC && !isRoleRestrictedPath && session?.user) {
+        if (isAuthPath) {
+          return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+        }
+        return supabaseResponse;
+      }
+
+      const cached = MW_AUTH_CACHE.get(accessToken);
+      if (cached && cached.expiresAt > Date.now()) {
+        if (isRoleRestrictedPath) {
+          if (pathname.startsWith('/app/admin') && cached.role !== 'admin') {
             return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
           }
-          return supabaseResponse;
+          if (
+            pathname.startsWith('/app/employer') &&
+            cached.role !== 'employer' &&
+            cached.role !== 'recruiter' &&
+            cached.role !== 'admin'
+          ) {
+            return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+          }
         }
-      }
-    }
-
-    // Also use fast local session check for standard browser route transitions when token is well within expiry
-    const {
-      data: { session: activeSession },
-    } = await supabase.auth.getSession();
-    if (activeSession?.user) {
-      const expiresAt = activeSession.expires_at ? activeSession.expires_at * 1000 : Infinity;
-      if (expiresAt - Date.now() > 120_000) {
         if (isAuthPath) {
           return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
         }
@@ -142,7 +164,41 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user && isProtectedPath) {
+      if (accessToken) MW_AUTH_CACHE.delete(accessToken);
       return NextResponse.redirect(getSafeRedirectUrl(request, '/auth/login', { next: fullRequestedPath }));
+    }
+
+    let userRole = 'student';
+    if (user && (isRoleRestrictedPath || accessToken)) {
+      const { data: profileRow } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle();
+      userRole = String(profileRow?.role || 'student').toLowerCase();
+
+      if (accessToken) {
+        if (MW_AUTH_CACHE.size > 300) MW_AUTH_CACHE.clear();
+        MW_AUTH_CACHE.set(accessToken, {
+          userId: user.id,
+          role: userRole,
+          expiresAt: Math.min(Date.now() + MW_CACHE_TTL_MS, jwtExpiresAt - 5_000),
+        });
+      }
+    }
+
+    if (user && isRoleRestrictedPath) {
+      if (pathname.startsWith('/app/admin') && userRole !== 'admin') {
+        return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+      }
+      if (
+        pathname.startsWith('/app/employer') &&
+        userRole !== 'employer' &&
+        userRole !== 'recruiter' &&
+        userRole !== 'admin'
+      ) {
+        return NextResponse.redirect(getSafeRedirectUrl(request, '/app/dashboard'));
+      }
     }
 
     if (user && isAuthPath) {

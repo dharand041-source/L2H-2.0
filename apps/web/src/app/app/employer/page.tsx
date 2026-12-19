@@ -1,15 +1,17 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
   Building2,
   CheckCircle2,
   Plus,
+  ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { OpportunityItem } from '@/lib/data/opportunities-data';
 import { EmployerOpportunitiesStore } from '@/lib/data/activity-stores';
 import { useCandidateState } from '@/lib/data/state-store';
@@ -23,6 +25,54 @@ import { Button } from '@/components/ui/button';
 export default function EmployerPortalPage() {
   const { state, updateApplicationStatus } = useCandidateState();
   const { customJobs } = useAllOpportunities();
+
+  const [authStatus, setAuthStatus] = useState<'LOADING' | 'AUTHORIZED' | 'FORBIDDEN'>('LOADING');
+  const [sharedCandidates, setSharedCandidates] = useState<
+    Array<{
+      share_slug: string;
+      full_name: string;
+      headline: string;
+      target_role_slug: string;
+      verified_skills: string[];
+      badges_count: number;
+    }>
+  >([]);
+
+  useEffect(() => {
+    (async () => {
+      if (!isSupabaseConfigured()) {
+        setAuthStatus('FORBIDDEN');
+        return;
+      }
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) {
+          setAuthStatus('FORBIDDEN');
+          return;
+        }
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+        const role = String(profile?.role || '').toLowerCase();
+        const ok = role === 'employer' || role === 'recruiter' || role === 'admin';
+        setAuthStatus(ok ? 'AUTHORIZED' : 'FORBIDDEN');
+        if (ok) {
+          fetch('/api/r4/recruiter/candidates')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && Array.isArray(d.candidates)) setSharedCandidates(d.candidates);
+            })
+            .catch(() => {});
+        }
+      } catch {
+        setAuthStatus('FORBIDDEN');
+      }
+    })();
+  }, []);
 
   const [companyName, setCompanyName] = useState('Kestrel Cloud Labs');
   const [workEmail, setWorkEmail] = useState('talent@kestrelcloud.io');
@@ -109,6 +159,33 @@ export default function EmployerPortalPage() {
     setDescription('');
     setPublishNotice(`Published "${newJob.title}" at ${newJob.companyName} live to L2H feeds!`);
   };
+
+  if (authStatus === 'LOADING') {
+    return (
+      <div className="py-20 text-center text-xs font-bold uppercase text-[#1E293B]/70">
+        Verifying Recruiter / Employer Authorization...
+      </div>
+    );
+  }
+
+  if (authStatus === 'FORBIDDEN') {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <div className="bg-white rounded-3xl border border-rose-200 p-8 text-center space-y-4 shadow-sm">
+          <ShieldAlert className="w-12 h-12 text-rose-600 mx-auto" />
+          <span className="inline-block px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-bold uppercase">
+            403 &bull; Recruiter Role Required
+          </span>
+          <h1 className="font-display text-3xl uppercase text-[#1E293B]">
+            Recruiter Authorization Required
+          </h1>
+          <p className="text-xs text-[#475569] leading-relaxed max-w-lg mx-auto">
+            Access to recruiter portals and explicitly shared candidate portfolios is restricted to authenticated accounts with a server-verified <code className="font-mono">employer</code>, <code className="font-mono">recruiter</code>, or <code className="font-mono">admin</code> role.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in">
@@ -374,6 +451,39 @@ export default function EmployerPortalPage() {
                       {j.salary} &bull; {j.location}
                     </div>
                   </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <h3 className="font-display text-base font-bold uppercase text-[#1E293B]">
+              Shared Candidate Portfolios ({sharedCandidates.length})
+            </h3>
+            {sharedCandidates.length === 0 ? (
+              <p className="text-xs text-[#475569]">
+                Only learners who have explicitly enabled Recruiter or Shared Link portfolio visibility appear here. Private resumes and contact details remain hidden unless permitted.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {sharedCandidates.map((cand) => (
+                  <div
+                    key={cand.share_slug}
+                    className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#1E293B]">{cand.full_name}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF2FF] text-[#4F46E5]">
+                        {cand.badges_count} Badges
+                      </span>
+                    </div>
+                    {cand.headline && <div className="text-[11px] text-[#475569]">{cand.headline}</div>}
+                    {cand.verified_skills.length > 0 && (
+                      <div className="text-[10px] font-semibold text-[#1E293B]/80">
+                        Verified: {cand.verified_skills.join(', ')}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             )}

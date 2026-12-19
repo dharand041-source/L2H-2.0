@@ -229,6 +229,35 @@ def process_resume_bytes(
             "file_size_bytes": size,
         }
 
+    # Magic-byte verification to prevent extension/MIME spoofing
+    if ext == ".pdf" and not content_bytes.lstrip().startswith(b"%PDF-"):
+        return {
+            "ok": False,
+            "status": "CORRUPTED",
+            "error": "File header does not match valid PDF signature (%PDF-).",
+            "file_name": safe_name,
+            "file_type": "PDF",
+            "file_size_bytes": size,
+        }
+    if ext == ".docx" and not content_bytes.startswith((b"PK\x03\x04", b"PK\x05\x06")):
+        return {
+            "ok": False,
+            "status": "CORRUPTED",
+            "error": "File header does not match valid DOCX archive signature.",
+            "file_name": safe_name,
+            "file_type": "DOCX",
+            "file_size_bytes": size,
+        }
+    if ext == ".txt" and b"\x00" in content_bytes[:4096]:
+        return {
+            "ok": False,
+            "status": "UNSUPPORTED",
+            "error": "Binary bytes detected inside TXT upload.",
+            "file_name": safe_name,
+            "file_type": "TXT",
+            "file_size_bytes": size,
+        }
+
     extracted_text = ""
     extractor_used = "utf-8"
     page_count = 1

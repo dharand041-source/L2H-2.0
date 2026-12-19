@@ -57,6 +57,21 @@ const WEAK_STARTERS = [
   'involved in',
 ];
 
+const PDF_INTERNAL_OPERATOR_RE =
+  /(?:^\/(?:Producer|Creator|Author|Title|CreationDate|ModDate|Type|Subtype|Filter|FlateDecode|FontDescriptor|BaseFont|Encoding|Resources|XObject|ExtGState|StructTreeRoot|Catalog|Pages|MediaBox|CropBox|Annots|Rect|Border|BS|Dest|Action|URI|A|CA|ca|LC|LJ|LW|ML|SA|BM|F)\b|<<|>>|\bendobj\b|\bxref\b|\bstartxref\b|\btrailer\b)/i;
+
+export function isCorruptedPdfBinaryDump(text: string): boolean {
+  const sample = (text || '').slice(0, 2000);
+  if (!sample.trim()) return false;
+  const lines = sample.split('\n').slice(0, 30);
+  const operatorLines = lines.filter((l) => PDF_INTERNAL_OPERATOR_RE.test(l.trim())).length;
+  return (
+    operatorLines >= 3 ||
+    sample.includes('/Producer (') ||
+    sample.includes('/FlateDecode') ||
+    (sample.includes('/Type /Annot') && sample.includes('/Subtype /Link'))
+  );
+}
 export function extractRoleBenchmarkKeywords(role: CareerRoleDetail): string[] {
   const raw = [
     ...role.codingLanguages.map((l) => l.replace(/\s*\([^)]*\)/g, '').trim()),
@@ -274,19 +289,29 @@ export async function extractTextFromUploadedResume(file: File): Promise<string>
     if (clean.length > 1) textChunks.push(clean);
   }
   if (textChunks.length >= 4) {
-    return textChunks.join('\n');
+    const joined = textChunks.join('\n');
+    if (!isCorruptedPdfBinaryDump(joined)) {
+      return joined;
+    }
   }
 
-  // Readable ASCII fallback if PDF isn't compressed streams
+  // Strictly reject compressed/binary PDF streams containing PostScript dictionary tokens
   const asciiMatches = latin1.match(/[A-Za-z0-9@.,:;+\-/()&% \n]{20,}/g) || [];
   const filtered = asciiMatches
     .map((s) => s.trim())
-    .filter((s) => !s.includes('obj') && !s.includes('endobj') && !s.includes('xref') && /[a-z]{3,}/i.test(s));
+    .filter(
+      (s) =>
+        !s.includes('obj') &&
+        !s.includes('endobj') &&
+        !s.includes('xref') &&
+        !PDF_INTERNAL_OPERATOR_RE.test(s) &&
+        /[a-z]{3,}/i.test(s)
+    );
 
   const combined = filtered.join('\n').trim();
-  if (combined.length < 40) {
+  if (combined.length < 40 || isCorruptedPdfBinaryDump(combined)) {
     throw new Error(
-      'Could not extract selectable text from this compressed/scanned file. Please paste your resume text cleanly or upload a TXT / standard DOCX.'
+      'Could not extract selectable text from this compressed PDF without the backend parser running. Please retry upload or paste your resume text cleanly.'
     );
   }
   return combined;

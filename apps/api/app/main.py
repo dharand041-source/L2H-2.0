@@ -1,9 +1,11 @@
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+import os
 import time
 
 from app.core.config import settings
+from app.core.rate_limit import check_rate_limit
 from app.domains.careers import router as careers_router
 from app.domains.assessments import router as assessments_router
 from app.domains.skills import router as skills_router
@@ -13,6 +15,8 @@ from app.domains.r2 import router as r2_router
 from app.domains.profile import router as profile_router
 from app.domains.r1 import router as r1_router
 from app.domains.platform import router as platform_router
+from app.domains.r3 import router as r3_router
+from app.domains.r4 import router as r4_router
 
 def create_application() -> FastAPI:
     """Builds and configures the FastAPI service with CORS, timing telemetry, and domain routers."""
@@ -34,10 +38,15 @@ def create_application() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Telemetry and Timing Middleware
+    # Telemetry, Rate Limiting, and Timing Middleware
     @app.middleware("http")
     async def add_process_time_header(request: Request, call_next):
         start_time = time.time()
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            try:
+                check_rate_limit(request, scope="api")
+            except HTTPException as exc:
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)
         response = await call_next(request)
         process_time = time.time() - start_time
         response.headers["X-Process-Time"] = f"{process_time:.4f}s"
@@ -64,6 +73,8 @@ def create_application() -> FastAPI:
     app.include_router(profile_router, prefix=settings.API_V1_PREFIX)
     app.include_router(r1_router, prefix=settings.API_V1_PREFIX)
     app.include_router(platform_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(r3_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(r4_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

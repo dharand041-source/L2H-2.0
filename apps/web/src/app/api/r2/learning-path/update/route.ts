@@ -1,16 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { forwardToFastApi } from '@/lib/r2/api-proxy';
 import { R2_LEARNING_RESOURCES, normalizeSkillTokenTS } from '@/lib/r2/r2-engine';
+import { buildFastApiAuthHeaders, resolveServerLearner } from '@/lib/auth/server-user';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const resolved = await resolveServerLearner(request, body?.user_id);
+    if (!resolved.authenticated) {
+      return NextResponse.json({ error: resolved.error }, { status: resolved.status || 401 });
+    }
+
+    const payload = { ...body, user_id: resolved.learnerKey };
     const apiRes = await forwardToFastApi('/learning-path/update', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildFastApiAuthHeaders(resolved),
+      },
+      body: JSON.stringify(payload),
     });
     if (apiRes && apiRes.ok) {
       return NextResponse.json(await apiRes.json());
