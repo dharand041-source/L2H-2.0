@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, Search, Sparkles } from 'lucide-react';
 import {
   CAREER_CATEGORY_FILTERS,
@@ -25,6 +26,7 @@ export function CareerRolePicker({
   roles = PRIMARY_CAREER_ROLES,
   compact = false,
 }: CareerRolePickerProps) {
+  const tCareer = useTranslations('Career');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CareerCategoryFilter>('All Roles');
 
@@ -74,7 +76,7 @@ export function CareerRolePicker({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search roles, skills, or languages (e.g. Python, SQL, React)..."
+          placeholder={tCareer('pickerSearchPlaceholder')}
           className="w-full h-11 pl-11 pr-4 bg-white border border-slate-300 rounded-xl text-sm font-medium text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#4F46E5] transition-colors"
         />
       </div>
@@ -103,9 +105,9 @@ export function CareerRolePicker({
       {/* Minimal Role Grid */}
       {filteredRoles.length === 0 ? (
         <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center">
-          <p className="text-sm font-semibold text-[#1E293B]">No career roles match your search.</p>
+          <p className="text-sm font-semibold text-[#1E293B]">{tCareer('pickerNoMatch')}</p>
           <p className="text-xs text-[#475569] mt-1">
-            Try clearing the search bar or switching back to All Roles.
+            {tCareer('pickerNoMatchHint')}
           </p>
         </div>
       ) : (
@@ -133,12 +135,12 @@ export function CareerRolePicker({
                       {isRecommended && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#1E293B] border border-amber-200">
                           <Sparkles className="w-3 h-3 text-amber-600" />
-                          Recommended for You
+                          {tCareer('recommendedForYou')}
                         </span>
                       )}
                       {isSelected && (
                         <span
-                          aria-label="Selected role"
+                          aria-label={tCareer('selectedRoleAria')}
                           className="w-5 h-5 rounded-full bg-[#4F46E5] text-white inline-flex items-center justify-center"
                         >
                           <Check className="w-3.5 h-3.5" />

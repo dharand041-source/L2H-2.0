@@ -142,6 +142,9 @@ export const ROUTES = {
       detail: (id: string) => `/app/opportunities/${id}`,
     },
 
+    // Live Hackathons, Workshops & Technical Competitions
+    events: '/app/events',
+
     // Company Profiles & Verified Employer Portal
     companies: {
       home: '/app/companies',

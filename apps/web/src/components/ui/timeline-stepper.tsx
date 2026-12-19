@@ -1,7 +1,9 @@
 'use client';
 
+import { Link } from '@/i18n/navigation';
 import React from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
 import { CheckCircle2, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +24,7 @@ export interface TimelineStepperProps {
  * 21st.dev-inspired compact milestone stepper adapted to Learn2Hire's editorial grid.
  */
 export function TimelineStepper({ steps, className }: TimelineStepperProps) {
+  const tComp = useTranslations('Components');
   return (
     <div
       className={cn(
@@ -31,10 +34,10 @@ export function TimelineStepper({ steps, className }: TimelineStepperProps) {
     >
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] font-bold uppercase tracking-wider text-brand-ink/70">
-          Learn &rarr; Prove &rarr; Get Hired Journey
+          {tComp('timelineHeader')}
         </span>
         <span className="text-[11px] font-mono font-bold text-brand-orange">
-          {steps.filter((s) => s.completed).length} / {steps.length} Stages Complete
+          {tComp('timelineStagesComplete', { done: steps.filter((s) => s.completed).length, total: steps.length })}
         </span>
       </div>
 

@@ -9,6 +9,9 @@
  *   so the UI can tell the user honestly rather than pretending a rule-based reply came from AI.
  */
 
+import type { AppLocale } from '@/i18n/routing';
+import { normalizeLocale } from '@/i18n/locale-utils';
+
 export interface AIChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -20,6 +23,7 @@ export interface AICoachContext {
   stage?: string;
   weakSkills?: string[];
   strongSkills?: string[];
+  locale?: AppLocale | string;
 }
 
 export interface AIProviderStatus {
@@ -58,7 +62,18 @@ export function getAIProviderStatus(): AIProviderStatus {
   };
 }
 
+function getCoachLanguageInstruction(locale: AppLocale): string {
+  if (locale === 'te') {
+    return 'Respond entirely in Telugu (తెలుగు). Preserve technical terminology where necessary. Keep the response concise and structured.';
+  }
+  if (locale === 'hi') {
+    return 'Respond entirely in Hindi (हिन्दी). Preserve technical terminology where necessary. Keep the response concise and structured.';
+  }
+  return 'Respond entirely in English. Preserve technical terminology where necessary. Keep the response concise and structured.';
+}
+
 function buildSystemPrompt(ctx?: AICoachContext): string {
+  const locale = normalizeLocale(ctx?.locale);
   // Data minimization: only pass role/skill/progress summary, never email/phone/user IDs.
   const roleLine = ctx?.targetRoleTitle ? `Target Role: ${ctx.targetRoleTitle}` : 'Target Role: Not yet selected';
   const scoreLine =
@@ -80,6 +95,7 @@ function buildSystemPrompt(ctx?: AICoachContext): string {
     'Give practical, honest, concise guidance grounded ONLY in the candidate telemetry provided below.',
     'Never fabricate employer outcomes, fake job postings, or unverified skill mastery.',
     'Recommend open, free learning resources (MDN, freeCodeCamp, CS50, SQLBolt, NPTEL/SWAYAM, official docs) when suggesting study steps.',
+    getCoachLanguageInstruction(locale),
     '',
     'Candidate Context:',
     roleLine,
@@ -203,6 +219,19 @@ export async function generateAICoachReply(
   context?: AICoachContext
 ): Promise<AIGenerationResult> {
   const status = getAIProviderStatus();
+  const locale = normalizeLocale(context?.locale);
+
+  const unconfiguredMsg: Record<AppLocale, string> = {
+    en: 'AI Career Coach provider is not configured on this server. Add GEMINI_API_KEY, OPENAI_API_KEY, or GROQ_API_KEY to your server environment (.env.local) to enable live AI coaching.',
+    te: 'ఈ సర్వర్‌లో AI కెరీర్ కోచ్ ప్రొవైడర్ కాన్ఫిగర్ చేయబడలేదు. లైవ్ AI కోచింగ్ కోసం మీ సర్వర్ (.env.local) లో GEMINI_API_KEY, OPENAI_API_KEY లేదా GROQ_API_KEY జోడించండి.',
+    hi: 'इस सर्वर पर AI करियर कोच प्रदाता कॉन्फ़िगर नहीं है। लाइव AI कोचिंग सक्षम करने के लिए अपने सर्वर (.env.local) में GEMINI_API_KEY, OPENAI_API_KEY या GROQ_API_KEY जोड़ें।',
+  };
+
+  const unreachableMsg: Record<AppLocale, string> = {
+    en: 'The configured AI provider could not be reached right now. Please retry shortly.',
+    te: 'ప్రస్తుతం కాన్ఫిగర్ చేసిన AI ప్రొవైడర్‌ను సంప్రదించడం సాధ్యం కాలేదు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
+    hi: 'कॉन्फ़िगर किए गए AI प्रदाता से अभी संपर्क नहीं हो सका। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
+  };
 
   if (!status.configured) {
     return {
@@ -210,8 +239,7 @@ export async function generateAICoachReply(
       configured: false,
       aiPowered: false,
       provider: 'UNCONFIGURED',
-      reply:
-        'AI Career Coach provider is not configured on this server. Add GEMINI_API_KEY, OPENAI_API_KEY, or GROQ_API_KEY to your server environment (.env.local) to enable live AI coaching.',
+      reply: unconfiguredMsg[locale],
       error: 'No server AI provider key configured.',
     };
   }
@@ -239,7 +267,7 @@ export async function generateAICoachReply(
       configured: true,
       aiPowered: false,
       provider: status.activeProvider.toUpperCase(),
-      reply: 'The configured AI provider could not be reached right now. Please retry shortly.',
+      reply: unreachableMsg[locale],
       error: err instanceof Error ? err.message : 'AI provider request failed.',
     };
   }

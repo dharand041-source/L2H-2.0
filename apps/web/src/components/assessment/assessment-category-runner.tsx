@@ -1,8 +1,9 @@
 'use client';
 
+import { Link, useRouter } from '@/i18n/navigation';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
 import { Clock, ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import {
   generateAssessmentBlueprint,
@@ -32,6 +33,19 @@ export function AssessmentCategoryRunner({
 }: AssessmentCategoryRunnerProps) {
   const router = useRouter();
   const { state, recordAssessmentCompletion } = useCandidateState();
+  const tComp = useTranslations('Components');
+  const tCommon = useTranslations('Common');
+  const tAssess = useTranslations('Assessments');
+  const categoryKeyMap: Record<string, { titleKey: string; badgeKey: string }> = {
+    advanced: { titleKey: 'cat_advanced_title', badgeKey: 'cat_advanced_badge' },
+    aptitude: { titleKey: 'cat_aptitude_title', badgeKey: 'cat_aptitude_badge' },
+    company: { titleKey: 'cat_company_title', badgeKey: 'cat_company_badge' },
+    logical: { titleKey: 'cat_logical_title', badgeKey: 'cat_logical_badge' },
+    role: { titleKey: 'cat_role_title', badgeKey: 'cat_role_badge' },
+    technical: { titleKey: 'cat_technical_title', badgeKey: 'cat_technical_badge' },
+  };
+  const resolvedBadge = categoryKeyMap[categoryId] ? tAssess(categoryKeyMap[categoryId].badgeKey) : badgeText;
+  const resolvedTitle = categoryKeyMap[categoryId] ? tAssess(categoryKeyMap[categoryId].titleKey) : title;
   const roleSlug = state.targetCareerSlug || 'full-stack-developer';
   const currentRole = getCareerBySlug(roleSlug);
 
@@ -105,9 +119,9 @@ export function AssessmentCategoryRunner({
   if (questions.length === 0) {
     return (
       <div className="max-w-3xl mx-auto py-16 text-center space-y-4">
-        <p className="text-sm font-bold text-brand-ink">No unattempted questions available for this configuration.</p>
+        <p className="text-sm font-bold text-brand-ink">{tComp('noQuestions')}</p>
         <Link href={ROUTES.app.assessments.home}>
-          <Button variant="primary">Back to Assessments</Button>
+          <Button variant="primary">{tComp('backToAssessments')}</Button>
         </Link>
       </div>
     );
@@ -121,23 +135,23 @@ export function AssessmentCategoryRunner({
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between pb-3 border-b border-brand-ink/20">
         <Link href={ROUTES.app.assessments.home} className="text-xs font-bold uppercase text-brand-ink flex items-center gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Assessments Hub
+          <ArrowLeft className="w-4 h-4" /> {tComp('assessmentsHub')}
         </Link>
         <div className="flex items-center gap-3 text-xs font-bold uppercase text-brand-ink/70">
           <Clock className="w-3.5 h-3.5 text-brand-orange" />
-          <span>{answeredCount}/{questions.length} Answered</span>
+          <span>{tComp('answeredCount', { answered: answeredCount, total: questions.length })}</span>
         </div>
       </div>
 
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <span className="editorial-badge bg-brand-rose text-white text-[10px]">{badgeText}</span>
+          <span className="editorial-badge bg-brand-rose text-white text-[10px]">{resolvedBadge}</span>
           <span className="text-xs font-mono font-bold uppercase text-brand-ink/70">
-            {currentRole?.title || 'Target Role'}
+            {currentRole?.title || tCommon('candidate')}
           </span>
         </div>
         <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-tight text-brand-ink">
-          {title}
+          {resolvedTitle}
         </h1>
       </div>
 
@@ -167,7 +181,7 @@ export function AssessmentCategoryRunner({
             <span className="text-xs font-semibold text-brand-ink/70">{currentQuestion.topic}</span>
           </div>
           <span className="text-[11px] font-mono font-bold text-brand-ink/60 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-brand-orange" /> Anti-Repetition Verified
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-orange" /> {tComp('antiRepVerified')}
           </span>
         </div>
 
@@ -205,7 +219,7 @@ export function AssessmentCategoryRunner({
             disabled={currentIndex === 0}
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
           >
-            &larr; Previous
+            &larr; {tCommon('previous')}
           </Button>
 
           {currentIndex < questions.length - 1 ? (
@@ -214,11 +228,11 @@ export function AssessmentCategoryRunner({
               size="sm"
               onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
             >
-              Next Question <ArrowRight className="w-3.5 h-3.5 ml-1 inline" />
+              {tCommon('next')} <ArrowRight className="w-3.5 h-3.5 ml-1 inline" />
             </Button>
           ) : (
             <Button variant="accent" size="md" disabled={isSubmitting} onClick={handleSubmit}>
-              {isSubmitting ? 'Evaluating...' : 'Submit Assessment →'}
+              {isSubmitting ? tComp('evaluatingBtn') : tComp('submitAssessmentBtn')}
             </Button>
           )}
         </div>

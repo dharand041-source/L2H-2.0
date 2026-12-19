@@ -19,6 +19,8 @@ export function getFastApiOrigin(): string {
   return (process.env.API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 }
 
+import { normalizeLocale, LOCALE_COOKIE_NAME } from '@/i18n/locale-utils';
+
 export async function forwardToFastApiV1(
   fullV1Path: string,
   init: RequestInit = {},
@@ -31,8 +33,24 @@ export async function forwardToFastApiV1(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const cleanPath = fullV1Path.startsWith('/') ? fullV1Path : `/${fullV1Path}`;
+    const hdrs = new Headers(init.headers);
+    if (!hdrs.has('X-L2H-Locale')) {
+      try {
+        const { cookies, headers: nextHeaders } = await import('next/headers');
+        const reqHeaderLocale = nextHeaders().get('x-l2h-locale') || nextHeaders().get('x-next-intl-locale');
+        const cookieLocale = cookies().get(LOCALE_COOKIE_NAME)?.value;
+        const resolvedLocale = normalizeLocale(reqHeaderLocale || cookieLocale);
+        hdrs.set('X-L2H-Locale', resolvedLocale);
+        if (!hdrs.has('Accept-Language')) {
+          hdrs.set('Accept-Language', resolvedLocale);
+        }
+      } catch {
+        // Ignore outside Next.js request context (e.g. unit tests)
+      }
+    }
     const res = await fetch(`${getFastApiOrigin()}/api/v1${cleanPath}`, {
       ...init,
+      headers: hdrs,
       signal: controller.signal,
       cache: 'no-store',
     });

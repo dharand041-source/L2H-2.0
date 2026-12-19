@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
       employment_type: body?.employment_type || undefined,
       include_expired: Boolean(body?.include_expired),
       limit: Math.min(Number(body?.limit || 40), 200),
+      locale: body?.locale || undefined,
     };
     if (Array.isArray(body?.custom_jobs) && body.custom_jobs.length > 0) {
       forwardPayload.custom_jobs = body.custom_jobs;

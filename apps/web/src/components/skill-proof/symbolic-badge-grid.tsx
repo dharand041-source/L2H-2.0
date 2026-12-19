@@ -1,7 +1,9 @@
 'use client';
 
+import { Link } from '@/i18n/navigation';
 import React, { useState } from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
 import {
   Award,
   Code2,
@@ -53,16 +55,17 @@ export const SymbolicBadgeGrid: React.FC<{
   emptyMessage?: string;
 }> = ({ badges, emptyMessage }) => {
   const [selected, setSelected] = useState<SymbolicBadgeItem | null>(null);
+  const tSkills = useTranslations('Skills');
+  const tComp = useTranslations('Components');
 
   if (!badges || badges.length === 0) {
     return (
       <div className="p-5 rounded-2xl bg-brand-cream/70 border border-slate-900/10 text-xs text-brand-ink/75 flex flex-wrap items-center justify-between gap-3">
         <span>
-          {emptyMessage ||
-            'No verified skill badges earned yet. Pass sequential challenges in Coding Arena to unlock visual skill badges.'}
+          {emptyMessage || tSkills('noBadges')}
         </span>
         <Link href={ROUTES.app.practice.home} className="font-bold text-brand-orange hover:underline">
-          Open Coding Arena &rarr;
+          {tSkills('openArena')} &rarr;
         </Link>
       </div>
     );
@@ -112,8 +115,8 @@ export const SymbolicBadgeGrid: React.FC<{
               <Badge variant="orange">{selected.status}</Badge>
             </div>
             <div className="text-brand-ink/80">
-              Verified Skill: <strong>{selected.verified_skill}</strong> &bull; Pathway:{' '}
-              <code>{selected.role_slug}</code> &bull; Challenge: <code>{selected.challenge_id}</code> &bull; Awarded:{' '}
+              {tComp('verifiedSkillLabel')} <strong>{selected.verified_skill}</strong> &bull; {tComp('pathwayLabel')}{' '}
+              <code>{selected.role_slug}</code> &bull; {tComp('challengeLabel')} <code>{selected.challenge_id}</code> &bull; {tComp('awardedLabel')}{' '}
               {selected.award_date.slice(0, 10)}
             </div>
           </div>
@@ -122,13 +125,13 @@ export const SymbolicBadgeGrid: React.FC<{
               href={selected.evidence_reference || ROUTES.app.skillProof.home}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-orange text-white font-bold hover:opacity-95"
             >
-              Inspect Submission <ExternalLink className="w-3 h-3" />
+              {tComp('inspectSubmission')} <ExternalLink className="w-3 h-3" />
             </Link>
             <button
               type="button"
               onClick={() => setSelected(null)}
               className="p-1.5 rounded-xl bg-white border border-slate-900/10 text-brand-ink/60 hover:text-brand-ink"
-              aria-label="Close badge details"
+              aria-label={tComp('closeBadgeAria')}
             >
               <X className="w-4 h-4" />
             </button>

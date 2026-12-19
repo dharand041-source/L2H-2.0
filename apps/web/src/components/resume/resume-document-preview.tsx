@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   AlertCircle,
   ChevronLeft,
@@ -220,6 +221,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
   const resolvedSize = formatBytes(preview?.file_size_bytes || fileSizeBytes);
   const pageCount = preview?.page_count || 1;
   const currentPage = preview?.current_page || page;
+  const tRes = useTranslations('ResumeUI');
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -241,7 +243,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
                 <ChevronLeft className="w-4 h-4" />
               </Button>
               <span className="text-xs font-bold text-[#1E293B] px-1 whitespace-nowrap">
-                Page {currentPage} / {pageCount}
+                {tRes('pageOf', { current: currentPage, total: pageCount })}
               </span>
               <Button
                 type="button"
@@ -258,7 +260,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
           ) : (
             <span className="text-xs font-bold text-[#1E293B] inline-flex items-center gap-1.5 whitespace-nowrap">
               <FileText className="w-3.5 h-3.5 text-[#4F46E5]" />
-              {resolvedFileType} Preview
+              {tRes('docPreviewTitle', { type: resolvedFileType })}
             </span>
           )}
         </div>
@@ -300,11 +302,11 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
             >
               {fitMode === 'width' ? (
                 <>
-                  <Minimize2 className="w-3.5 h-3.5 mr-1" /> Fit Page
+                  <Minimize2 className="w-3.5 h-3.5 mr-1" /> {tRes('fitPage')}
                 </>
               ) : (
                 <>
-                  <Maximize2 className="w-3.5 h-3.5 mr-1" /> Fit Width
+                  <Maximize2 className="w-3.5 h-3.5 mr-1" /> {tRes('fitWidth')}
                 </>
               )}
             </Button>
@@ -321,7 +323,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
               className="rounded-xl h-8 px-2.5 text-xs font-bold whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 mr-1" />
-              {downloading ? 'Opening...' : 'Original'}
+              {downloading ? tRes('openingBtn') : tRes('originalBtn')}
             </Button>
           )}
 
@@ -334,7 +336,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
             className="rounded-xl h-8 px-3 bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold whitespace-nowrap"
           >
             <Upload className="w-3.5 h-3.5 mr-1" />
-            Replace
+            {tRes('replaceBtn')}
           </Button>
         </div>
         </div>
@@ -350,7 +352,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-center">
             <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
             <p className="text-xs font-bold text-[#1E293B]">
-              {isProcessing ? 'Processing uploaded resume...' : 'Rendering original document preview...'}
+              {isProcessing ? tRes('processingResume') : tRes('renderingPreview')}
             </p>
           </div>
         ) : preview?.ok && preview.preview_type === 'PDF' && preview.image_data_url ? (
@@ -430,14 +432,14 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
 
             {preview.truncated && (
               <div className="pt-3 border-t border-slate-200 text-xs text-[#475569]">
-                Preview truncated for display speed on a large document. Use &ldquo;View / Download Original&rdquo; to inspect the full file.
+                {tRes('previewTruncated')}
               </div>
             )}
           </div>
         ) : localPdfBlobUrl && resolvedFileType === 'PDF' ? (
           <div className="space-y-2">
             <div className="text-[11px] font-semibold text-[#475569] text-center">
-              Displaying local session PDF preview while server preview is offline.
+              {tRes('localPdfFallback')}
             </div>
             <object
               data={localPdfBlobUrl}
@@ -445,7 +447,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
               className="w-full h-[600px] rounded-xl border border-slate-300 bg-white"
             >
               <p className="p-6 text-center text-xs text-[#475569]">
-                Your browser cannot display embedded PDF objects inline. Use View / Download Original or retry server preview.
+                {tRes('pdfUnsupported')}
               </p>
             </object>
           </div>
@@ -453,11 +455,10 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 max-w-lg mx-auto">
             <AlertCircle className="w-8 h-8 text-[#DC2626] mx-auto" />
             <h3 className="font-display text-base font-bold uppercase text-[#1E293B]">
-              Document Preview Unavailable
+              {tRes('previewUnavailable')}
             </h3>
             <p className="text-xs text-[#475569]">
-              {error ||
-                'Upload a PDF, DOCX, or TXT resume to preview your original document formatting here.'}
+              {error || tRes('previewUnavailableDesc')}
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               {resumeId && (
@@ -468,7 +469,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
                   onClick={() => fetchPreview(page, zoom)}
                   className="rounded-xl text-xs font-bold"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry Preview
+                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> {tRes('retryPreview')}
                 </Button>
               )}
               <Button
@@ -478,7 +479,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
                 onClick={onRequestReplace}
                 className="rounded-xl bg-[#4F46E5] text-white text-xs font-bold"
               >
-                Upload New Resume
+                {tRes('uploadNewResume')}
               </Button>
             </div>
           </div>

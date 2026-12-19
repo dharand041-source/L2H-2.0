@@ -10,6 +10,7 @@
  * 3. Starts Supabase PKCE Google OAuth pointing to `${window.location.origin}/auth/callback`.
  */
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { isSupabaseConfigured, supabase, SUPABASE_CONFIG_ERROR } from '@/lib/supabase';
 import { ROUTES } from '@/lib/routes';
 
@@ -47,6 +48,7 @@ export function GoogleOAuthButton({
   onError,
   onMessage,
 }: GoogleOAuthButtonProps) {
+  const t = useTranslations('Auth');
   const [isLoading, setIsLoading] = useState(false);
   const configured = isSupabaseConfigured();
 
@@ -133,7 +135,7 @@ export function GoogleOAuthButton({
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
           />
         </svg>
-        <span>{isLoading ? 'CONTINUING WITH GOOGLE...' : 'CONTINUE WITH GOOGLE'}</span>
+        <span>{isLoading ? t('continuingWithGoogle') : t('continueWithGoogle')}</span>
       </button>
 
       {!configured && (

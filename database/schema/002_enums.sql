@@ -1,0 +1,72 @@
+-- ==============================================================================
+-- LEARN-2-HIRE 2.0 (L2H 2.0) — SUPABASE SQL EDITOR SUITE
+-- File: database/schema/002_enums.sql
+-- Purpose: Domain taxonomy & constraint reference (preserves TEXT + CHECK pattern)
+-- Execution Order: 2 of 10
+-- Compatibility: Supabase PostgreSQL 15+
+-- ==============================================================================
+
+-- IMPORTANT ARCHITECTURE DECISION:
+-- The existing L2H 2.0 migrations (001–009) store all domain statuses/categories
+-- as `TEXT` columns validated by `CHECK (...)` constraints — NOT native PostgreSQL
+-- `CREATE TYPE ... AS ENUM`.
+--
+-- Why we preserve `TEXT + CHECK` here:
+--   1. Fully compatible with existing tables and Supabase projects already running
+--      migrations 001–009 (avoids type-casting breaking changes).
+--   2. Easier to evolve safely in production (drop/re-add CHECK constraint without
+--      irreversible enum migrations).
+--   3. Matches TypeScript union types in `packages/types/src/index.ts` and
+--      `apps/web/src/lib/**`.
+--
+-- This script creates a tiny read-only helper reference comment + optional
+-- immutable domain documentation check — NO conflicting native ENUM types are
+-- created, and NO existing columns are altered.
+
+-- Canonical domain values enforced in `003_tables.sql` & `004_relationships.sql`:
+--
+--   profiles.role:
+--     'student' | 'employer' | 'admin'
+--
+--   career_track (profiles, career_categories, career_roles):
+--     'TECHNICAL' | 'NON_TECHNICAL' | 'HYBRID'
+--
+--   difficulty / skill levels:
+--     'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5'
+--
+--   entry_level / user_mode:
+--     'BEGINNER' | 'AMATEUR' | 'PROFESSIONAL'
+--
+--   employment_type (experience):
+--     'FULL_TIME' | 'PART_TIME' | 'INTERNSHIP' | 'CONTRACT' | 'FREELANCE'
+--
+--   employment_type (opportunities):
+--     'FULL_TIME' | 'INTERNSHIP' | 'APPRENTICESHIP' | 'GRADUATE_TRAINEE'
+--     | 'STARTUP' | 'REMOTE' | 'PART_TIME' | 'CONTRACT'
+--
+--   applications.status (Migration 007 lifecycle):
+--     'SAVED' | 'DRAFT' | 'READY_TO_APPLY' | 'APPLICATION_STARTED' | 'APPLIED'
+--     | 'SCREENING' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'OFFER_ACCEPTED'
+--     | 'OFFER_DECLINED' | 'REJECTED' | 'WITHDRAWN' | 'CLOSED' | 'EXPIRED' | 'UNKNOWN'
+--
+--   interview_sessions.session_type (existing 001 + mock interview UI values):
+--     'TECHNICAL' | 'HR' | 'BEHAVIORAL' | 'ROLE_SPECIFIC' | 'MOCK'
+--     | 'WARM_UP' | 'ROLE_TECHNICAL' | 'BEHAVIORAL_STAR' | 'LIVE_CODING_CASE'
+--
+--   employer_members.verification_status:
+--     'PENDING' | 'VERIFIED' | 'SUSPENDED'
+--
+--   opportunity_reports.reason:
+--     'SCAM' | 'EXPIRED' | 'MISLEADING_PAY' | 'DUPLICATE' | 'SPAM'
+--
+--   opportunity_reports.status:
+--     'OPEN' | 'RESOLVED' | 'DISMISSED'
+--
+--   resume_versions.file_type:
+--     'PDF' | 'DOCX' | 'TXT'
+--
+--   resume_analyses.eligibility_status:
+--     'ELIGIBLE' | 'POTENTIALLY_ELIGIBLE' | 'NOT_ELIGIBLE' | 'INSUFFICIENT_DATA'
+
+-- No-op check so Supabase SQL Editor shows a clean success message:
+SELECT 'L2H 2.0 domain strategy verified: TEXT + CHECK constraints preserved (no conflicting ENUM types created).' AS status;

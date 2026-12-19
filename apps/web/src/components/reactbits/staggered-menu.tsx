@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { gsap } from 'gsap';
+import { useTranslations } from 'next-intl';
+import { Link, useRouter } from '@/i18n/navigation';
 import { triggerQuickNavShower } from '@/components/layout/navigation-progress';
 import './StaggeredMenu.css';
 
@@ -81,6 +81,9 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   footerAction,
 }) => {
   const router = useRouter();
+  const tNav = useTranslations('Navigation');
+  const menuLabel = tNav('menu');
+  const closeLabel = tNav('close');
   const [open, setOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const openRef = useRef(false);
@@ -92,7 +95,11 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   const iconRef = useRef<HTMLSpanElement | null>(null);
   const textInnerRef = useRef<HTMLSpanElement | null>(null);
   const textWrapRef = useRef<HTMLSpanElement | null>(null);
-  const [textLines, setTextLines] = useState<string[]>(['Menu', 'Close']);
+  const [textLines, setTextLines] = useState<string[]>([menuLabel, closeLabel]);
+
+  React.useEffect(() => {
+    setTextLines(openRef.current ? [closeLabel, menuLabel] : [menuLabel, closeLabel]);
+  }, [menuLabel, closeLabel]);
 
   const openTlRef = useRef<gsap.core.Timeline | null>(null);
   const closeTweenRef = useRef<gsap.core.Tween | null>(null);
@@ -341,13 +348,13 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     if (!inner) return;
     textCycleAnimRef.current?.kill();
 
-    const currentLabel = opening ? 'Menu' : 'Close';
-    const targetLabel = opening ? 'Close' : 'Menu';
+    const currentLabel = opening ? menuLabel : closeLabel;
+    const targetLabel = opening ? closeLabel : menuLabel;
     const cycles = 3;
     const seq = [currentLabel];
     let last = currentLabel;
     for (let i = 0; i < cycles; i++) {
-      last = last === 'Menu' ? 'Close' : 'Menu';
+      last = last === menuLabel ? closeLabel : menuLabel;
       seq.push(last);
     }
     if (last !== targetLabel) seq.push(targetLabel);
@@ -362,7 +369,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       duration: 0.5 + lineCount * 0.07,
       ease: 'power4.out',
     });
-  }, []);
+  }, [menuLabel, closeLabel]);
 
   const prefetchMenuLinksGently = useCallback(() => {
     const links: string[] = [];
@@ -506,7 +513,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           <button
             ref={toggleBtnRef}
             className="sm-toggle"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? tNav('closeMenuAria') : tNav('openMenuAria')}
             aria-expanded={open}
             aria-controls="staggered-menu-panel"
             onClick={toggleMenu}
@@ -660,8 +667,8 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
           {footerAction && <div className="pt-2">{footerAction}</div>}
 
           {displaySocials && socialItems && socialItems.length > 0 && (
-            <div className="sm-socials" aria-label="Quick links">
-              <h3 className="sm-socials-title">Quick Links</h3>
+            <div className="sm-socials" aria-label={tNav('quickLinks')}>
+              <h3 className="sm-socials-title">{tNav('quickLinks')}</h3>
               <ul className="sm-socials-list" role="list">
                 {socialItems.map((s, i) => (
                   <li key={s.label + i} className="sm-socials-item">

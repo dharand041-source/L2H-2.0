@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -66,6 +67,7 @@ export function ResumeTextHighlightsBox({
   onAddKeyword,
   onRequestReupload,
 }: ResumeTextHighlightsBoxProps) {
+  const tRes = useTranslations('ResumeUI');
   const [editMode, setEditMode] = useState(false);
 
   const isBinaryCorrupt = useMemo(
@@ -125,12 +127,10 @@ export function ResumeTextHighlightsBox({
       <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-200">
         <div>
           <h2 className="font-display text-lg font-bold uppercase text-[#1E293B]">
-            Full Resume Text &amp; ATS Highlights
+            {tRes('highlightsTitle')}
           </h2>
           <p className="text-[11px] text-[#475569]">
-            Weak bullets highlight in <span className="font-bold text-[#DC2626]">red</span>; missing keywords in{' '}
-            <span className="font-bold text-amber-700">yellow</span>; matched skills in{' '}
-            <span className="font-bold text-[#16A34A]">green</span>.
+            {tRes('highlightsLegend')}
           </p>
         </div>
 
@@ -144,11 +144,11 @@ export function ResumeTextHighlightsBox({
           >
             {editMode ? (
               <>
-                <Eye className="w-3.5 h-3.5 mr-1" /> View Highlights
+                <Eye className="w-3.5 h-3.5 mr-1" /> {tRes('viewHighlights')}
               </>
             ) : (
               <>
-                <Edit3 className="w-3.5 h-3.5 mr-1" /> Edit Text
+                <Edit3 className="w-3.5 h-3.5 mr-1" /> {tRes('editText')}
               </>
             )}
           </Button>
@@ -159,7 +159,7 @@ export function ResumeTextHighlightsBox({
             onClick={onRequestReupload}
             className="rounded-xl text-xs font-bold h-8 px-2.5"
           >
-            <Upload className="w-3.5 h-3.5 mr-1" /> Re-upload
+            <Upload className="w-3.5 h-3.5 mr-1" /> {tRes('reupload')}
           </Button>
         </div>
       </div>
@@ -170,7 +170,7 @@ export function ResumeTextHighlightsBox({
           <div className="text-xs font-bold text-[#1E293B] flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
             <span>
-              Keyword Gaps Detected ({missingKeywords.length} missing for {roleTitle})
+              {tRes('keywordGapsDetected', { count: missingKeywords.length, role: roleTitle })}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -193,7 +193,7 @@ export function ResumeTextHighlightsBox({
       {!isBinaryCorrupt && structuralGaps.length > 0 && (
         <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wide text-amber-900">
-            Needed ATS Structure Improvements ({structuralGaps.length})
+            {tRes('neededAtsStructure', { count: structuralGaps.length })}
           </div>
           <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-900">
             {structuralGaps.map((g) => (
@@ -209,10 +209,10 @@ export function ResumeTextHighlightsBox({
           <FileWarning className="w-8 h-8 text-amber-700 mx-auto" />
           <div className="space-y-1">
             <div className="text-xs font-bold uppercase text-[#1E293B]">
-              Cached Binary PDF Stream Detected
+              {tRes('cachedBinaryTitle')}
             </div>
             <p className="text-xs text-[#475569] leading-relaxed">
-              An older upload stored raw PDF stream operators instead of readable text. Click Re-upload to extract clean text with the Python PyMuPDF parser.
+              {tRes('cachedBinaryDesc')}
             </p>
           </div>
           <Button
@@ -222,7 +222,7 @@ export function ResumeTextHighlightsBox({
             onClick={onRequestReupload}
             className="rounded-xl bg-[#4F46E5] text-white text-xs font-bold"
           >
-            <Upload className="w-3.5 h-3.5 mr-1.5" /> Re-upload Clean Resume
+            <Upload className="w-3.5 h-3.5 mr-1.5" /> {tRes('reuploadCleanBtn')}
           </Button>
         </div>
       ) : editMode ? (
@@ -235,12 +235,12 @@ export function ResumeTextHighlightsBox({
             className="w-full p-3.5 rounded-2xl border border-slate-300 bg-[#F8FAFC] text-xs font-mono text-[#1E293B] leading-relaxed focus:outline-none focus:border-[#4F46E5]"
           />
           <p className="text-[11px] text-[#475569]">
-            Edits save automatically and recalculate your ATS highlights &amp; readiness score in real time.
+            {tRes('editsSaveAuto')}
           </p>
         </div>
       ) : nonEmptyLines.length === 0 ? (
         <div className="p-6 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs text-[#475569] text-center">
-          Upload or paste your resume to inspect the complete extracted text and ATS improvement highlights here.
+          {tRes('uploadOrPasteInspect')}
         </div>
       ) : (
         <div className="max-h-[560px] overflow-y-auto pr-1 space-y-1.5 text-xs leading-relaxed">
@@ -262,14 +262,14 @@ export function ResumeTextHighlightsBox({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-[#DC2626]">
-                      Needs ATS fix: {weak.reason}
+                      {tRes('needsAtsFix', { reason: weak.reason })}
                     </span>
                     <button
                       type="button"
                       onClick={() => onEnhanceBullet(idx, weak.suggestedRewrite)}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white font-bold transition-colors shrink-0"
                     >
-                      <Sparkles className="w-3 h-3" /> Apply ATS Fix
+                      <Sparkles className="w-3 h-3" /> {tRes('applyAtsFix')}
                     </button>
                   </div>
                 </div>
@@ -297,7 +297,7 @@ export function ResumeTextHighlightsBox({
             missingKeywords.length === 0 && (
               <div className="mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#16A34A] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                Every line and keyword meets current ATS benchmarks for {roleTitle}.
+                {tRes('allLinesMeetBenchmarks', { role: roleTitle })}
               </div>
             )}
         </div>

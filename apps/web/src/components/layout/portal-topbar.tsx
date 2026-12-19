@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/navigation';
 import { Bell, Settings, Target, ChevronRight, Award, Check, AlertTriangle, X } from 'lucide-react';
+import { LanguageSelector } from './language-selector';
 import { ROUTES } from '@/lib/routes';
 import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
@@ -17,6 +18,8 @@ export const PortalTopbar: React.FC = () => {
   const { state, setTargetRole } = useCandidateState();
   const { isOpen, toggle } = useSidebar();
   const pathname = usePathname();
+  const tNav = useTranslations('Navigation');
+  const tCommon = useTranslations('Common');
   const currentRole = getCareerBySlug(state.targetCareerSlug);
 
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
@@ -76,8 +79,8 @@ export const PortalTopbar: React.FC = () => {
               toggle();
             }}
             className="inline-flex items-center justify-center p-1.5 sm:p-2 rounded-xl bg-white border border-slate-900/10 shadow-editorial-sm text-brand-ink hover:text-brand-orange hover:bg-brand-yellow/30 transition-all cursor-pointer shrink-0"
-            title={isOpen ? 'Hide Sidebar (Ctrl+B)' : 'Show Sidebar (Ctrl+B)'}
-            aria-label={isOpen ? 'Hide Sidebar' : 'Show Sidebar'}
+            title={isOpen ? tNav('hideSidebarTitle') : tNav('showSidebarTitle')}
+            aria-label={isOpen ? tNav('hideSidebarTitle') : tNav('showSidebarTitle')}
           >
             <svg
               viewBox="0 0 24 24"
@@ -98,19 +101,20 @@ export const PortalTopbar: React.FC = () => {
             type="button"
             onClick={() => setIsSwitcherOpen(true)}
             className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white border border-slate-900/10 shadow-editorial-sm text-xs font-semibold tracking-wide text-brand-ink hover:text-brand-orange transition-colors truncate max-w-[140px] xs:max-w-[180px] sm:max-w-none shrink text-left"
-            title="Click to Switch Active Career Role"
+            title={tNav('switchCareerTooltip')}
           >
             <Target className="w-3.5 h-3.5 text-brand-orange shrink-0" />
-            <span className="truncate">{currentRole ? currentRole.title : 'Select Career Goal'}</span>
+            <span className="truncate">{currentRole ? currentRole.title : tNav('selectCareerGoal')}</span>
             <ChevronRight className="w-3 h-3 text-brand-ink/40 shrink-0" />
           </button>
           <span className="hidden md:inline-block text-xs font-semibold text-brand-ink/60 truncate">
-            Stage: <span className="font-bold text-brand-ink uppercase">{state.stage.replace(/_/g, ' ')}</span>
+            {tNav('stageLabel')} <span className="font-bold text-brand-ink uppercase">{state.stage.replace(/_/g, ' ')}</span>
           </span>
         </div>
 
       {/* Right Controls - guaranteed to fit smoothly on all screens */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <LanguageSelector compact />
 
         {/* Readiness Meter Pill */}
         <Link
@@ -118,14 +122,14 @@ export const PortalTopbar: React.FC = () => {
           className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-brand-yellow/60 border border-slate-900/10 text-xs font-bold text-brand-ink hover:bg-brand-yellow transition-colors shadow-editorial-sm shrink-0"
         >
           <Award className="w-3.5 h-3.5 text-brand-ink shrink-0" />
-          <span><span className="hidden sm:inline">Readiness: </span><strong className="text-brand-orange">{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : 'Setup'}</strong></span>
+          <span><span className="hidden sm:inline">{tNav('readiness')}: </span><strong className="text-brand-orange">{state.assessmentScore !== undefined && state.assessmentScore > 0 ? `${state.readinessScore}%` : tNav('selectGoal')}</strong></span>
         </Link>
 
         {/* Notifications Icon with live unread count */}
         <Link
           href={ROUTES.app.notifications}
           className="relative p-2 rounded-xl bg-white border border-slate-900/10 text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
-          aria-label="Notifications"
+          aria-label={tNav('notificationsAria')}
         >
           <Bell className="w-4 h-4" />
           {unreadNotifications > 0 && (
@@ -139,7 +143,7 @@ export const PortalTopbar: React.FC = () => {
         <Link
           href={ROUTES.app.settings}
           className="p-2 rounded-xl bg-white border border-slate-900/10 text-brand-ink hover:text-brand-orange transition-colors shadow-editorial-sm shrink-0"
-          aria-label="Platform Settings"
+          aria-label={tNav('settingsAria')}
         >
           <Settings className="w-4 h-4" />
         </Link>
@@ -160,17 +164,17 @@ export const PortalTopbar: React.FC = () => {
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-[#EEF0FA]/60">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#475569] block">
-                  Active Career Goal Context
+                  {tNav('activeCareerGoalContext')}
                 </span>
                 <h3 className="font-display text-lg sm:text-xl font-bold uppercase text-[#1E293B]">
-                  Change Career Role
+                  {tNav('changeCareerRole')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSwitcherOpen(false)}
                 className="p-1.5 rounded-lg border border-slate-200 bg-white text-[#1E293B] hover:border-[#4F46E5] transition-colors"
-                aria-label="Close"
+                aria-label={tCommon('close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -192,7 +196,7 @@ export const PortalTopbar: React.FC = () => {
                 onClick={() => setIsSwitcherOpen(false)}
                 className="text-xs font-bold uppercase text-[#4F46E5] hover:underline flex items-center gap-1"
               >
-                Browse Career Atlas &rarr;
+                {tNav('browseCareerAtlas')}
               </Link>
               <div className="flex items-center gap-2">
                 <Button
@@ -204,7 +208,7 @@ export const PortalTopbar: React.FC = () => {
                   }}
                   className="text-xs rounded-xl"
                 >
-                  Cancel
+                  {tCommon('cancel')}
                 </Button>
                 <Button
                   variant="accent"
@@ -218,7 +222,7 @@ export const PortalTopbar: React.FC = () => {
                   }}
                   className="text-xs rounded-xl bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-50"
                 >
-                  Save Career Goal &rarr;
+                  {tNav('saveCareerGoal')}
                 </Button>
               </div>
             </div>
@@ -239,18 +243,18 @@ export const PortalTopbar: React.FC = () => {
             <div className="flex items-center gap-3 text-brand-orange pb-2 border-b border-brand-ink/20">
               <AlertTriangle className="w-6 h-6 shrink-0" />
               <h3 className="font-display text-lg font-bold uppercase text-brand-ink">
-                Change Career?
+                {tNav('changeCareerConfirmTitle')}
               </h3>
             </div>
 
             <p className="text-xs sm:text-sm text-brand-ink/80 leading-relaxed">
-              Your current assessment belongs to: <strong className="text-brand-ink uppercase">{currentRole?.title}</strong>.
+              {tNav('changeCareerCurrentPrefix')} <strong className="text-brand-ink uppercase">{currentRole?.title}</strong>.
             </p>
             <p className="text-xs sm:text-sm text-brand-ink/80 leading-relaxed">
-              Your new assessment will belong to: <strong className="text-brand-orange uppercase">{targetRoleTitle}</strong>.
+              {tNav('changeCareerNewPrefix')} <strong className="text-brand-orange uppercase">{targetRoleTitle}</strong>.
             </p>
             <div className="p-3 bg-brand-cream border border-brand-ink/30 text-xs text-brand-ink/70">
-              ✓ Your current assessment answers will remain safely saved in your career history.
+              {tNav('changeCareerSavedNote')}
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-3">
@@ -259,14 +263,14 @@ export const PortalTopbar: React.FC = () => {
                 size="md"
                 onClick={handleCancelChange}
               >
-                Keep Current
+                {tNav('keepCurrent')}
               </Button>
               <Button
                 variant="accent"
                 size="md"
                 onClick={handleConfirmChange}
               >
-                Change Career &rarr;
+                {tNav('changeCareerAction')}
               </Button>
             </div>
           </div>

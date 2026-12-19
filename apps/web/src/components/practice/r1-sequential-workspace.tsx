@@ -1,7 +1,10 @@
 'use client';
 
+import { Link } from '@/i18n/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { getLocaleHeaders } from '@/i18n/locale-utils';
+
 import {
   Award,
   BookOpen,
@@ -79,6 +82,8 @@ export const R1SequentialWorkspace: React.FC<{
   requestedChallengeId,
   onChallengePassed,
 }) => {
+  const tArena = useTranslations('ArenaUI');
+  const locale = useLocale();
   const initialRole =
     inferR1RoleFromChallengeId(requestedChallengeId) ||
     (requestedRoleSlug && ['python-developer', 'data-analyst', 'ai-ml-engineer'].includes(requestedRoleSlug)
@@ -106,7 +111,9 @@ export const R1SequentialWorkspace: React.FC<{
 
   const loadRoles = useCallback(async () => {
     try {
-      const res = await fetch(`/api/r1/challenges?user_id=${encodeURIComponent(userId)}`);
+      const res = await fetch(`/api/r1/challenges?user_id=${encodeURIComponent(userId)}`, {
+        headers: getLocaleHeaders(locale),
+      });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         setErrorMsg(d?.error || 'Could not reach sequential challenge service.');
@@ -126,7 +133,8 @@ export const R1SequentialWorkspace: React.FC<{
     async (slug: string, preserveActive = false) => {
       try {
         const res = await fetch(
-          `/api/r1/challenges?role_slug=${encodeURIComponent(slug)}&user_id=${encodeURIComponent(userId)}`
+          `/api/r1/challenges?role_slug=${encodeURIComponent(slug)}&user_id=${encodeURIComponent(userId)}`,
+          { headers: getLocaleHeaders(locale) }
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -151,7 +159,8 @@ export const R1SequentialWorkspace: React.FC<{
     async (cid: string) => {
       try {
         const res = await fetch(
-          `/api/r1/challenges?challenge_id=${encodeURIComponent(cid)}&user_id=${encodeURIComponent(userId)}`
+          `/api/r1/challenges?challenge_id=${encodeURIComponent(cid)}&user_id=${encodeURIComponent(userId)}`,
+          { headers: getLocaleHeaders(locale) }
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -207,7 +216,7 @@ export const R1SequentialWorkspace: React.FC<{
     try {
       const res = await fetch('/api/r1/challenges', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getLocaleHeaders(locale) },
         body: JSON.stringify({
           action: 'run',
           user_id: userId,
@@ -288,7 +297,7 @@ export const R1SequentialWorkspace: React.FC<{
     try {
       const res = await fetch('/api/r1/challenges', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getLocaleHeaders(locale) },
         body: JSON.stringify({
           action: 'submit',
           user_id: userId,
@@ -383,10 +392,10 @@ export const R1SequentialWorkspace: React.FC<{
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge variant={active ? 'orange' : 'paper'}>
-                  {r.completed_count}/{r.total_challenges} Passed
+                  {tArena('passedRatio', { passed: r.completed_count, total: r.total_challenges })}
                 </Badge>
                 <span className="text-[11px] font-mono font-bold text-brand-ink/70">
-                  {r.earned_badges_count} Badges
+                  {tArena('badgesRatio', { count: r.earned_badges_count })}
                 </span>
               </div>
               <div className="font-display text-lg font-bold uppercase text-brand-ink mt-2.5">
@@ -402,14 +411,14 @@ export const R1SequentialWorkspace: React.FC<{
       <div className="bg-white rounded-3xl border border-slate-900/10 shadow-editorial p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">
-            Sequential Progression (Level 1 Beginner &rarr; Level 4 Advanced)
+            {tArena('sequentialHeader')}
           </span>
           <div className="flex items-center gap-3 text-xs">
             <Link href={ROUTES.app.skillProof.home} className="font-bold text-brand-orange hover:underline">
-              Verified Portfolio &amp; Badges &rarr;
+              {tArena('verifiedPortfolioLink')}
             </Link>
             <Link href={ROUTES.app.learning.home} className="font-bold text-brand-ink hover:underline">
-              Next: Learning Hub &rarr;
+              {tArena('nextLearningHubLink')}
             </Link>
           </div>
         </div>
@@ -456,14 +465,14 @@ export const R1SequentialWorkspace: React.FC<{
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="yellow">#{activeChallenge.sequence_number} &bull; {activeChallenge.difficulty_label}</Badge>
                   <Badge variant={activeChallenge.badge_status === 'EARNED' ? 'orange' : 'paper'}>
-                    Badge: {activeChallenge.badge_status}
+                    {tArena('badgeLabel', { status: activeChallenge.badge_status })}
                   </Badge>
                 </div>
                 <h2 className="font-display text-2xl font-bold uppercase text-brand-ink">
                   {activeChallenge.title}
                 </h2>
                 <div className="text-xs font-semibold text-brand-ink/70">
-                  Role: {activeChallenge.role_slug.replace(/-/g, ' ').toUpperCase()} &bull; Skill: <strong>{activeChallenge.skill_tested}</strong>
+                  {tArena('rolePrefix')} {activeChallenge.role_slug.replace(/-/g, ' ').toUpperCase()} &bull; {tArena('skillPrefix')} <strong>{activeChallenge.skill_tested}</strong>
                 </div>
               </div>
 
@@ -471,38 +480,38 @@ export const R1SequentialWorkspace: React.FC<{
                 <div className="p-3.5 rounded-2xl bg-[#FDE68A]/55 border border-slate-900/10 text-xs font-bold text-brand-ink flex items-center gap-2">
                   <Lock className="w-4 h-4 shrink-0" />
                   <span>
-                    Locked for submission — you can view the problem description, and unlock Submit by passing challenge #{activeChallenge.sequence_number - 1}.
+                    {tArena('lockedNotice', { prev: activeChallenge.sequence_number - 1 })}
                   </span>
                 </div>
               )}
 
               <div className="space-y-3 text-xs leading-relaxed text-brand-ink">
                 <div>
-                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60">Description</div>
+                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60">{tArena('descHeading')}</div>
                   <p className="mt-0.5">{activeChallenge.description}</p>
                 </div>
                 <div>
-                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60">Instructions</div>
+                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60">{tArena('instructionsHeading')}</div>
                   <p className="mt-0.5">{activeChallenge.instructions}</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-2xl bg-brand-cream/70 border border-slate-900/10">
                   <div>
-                    <div className="font-bold uppercase text-[10px] text-brand-ink/60">Input / Output Format</div>
+                    <div className="font-bold uppercase text-[10px] text-brand-ink/60">{tArena('ioFormatHeading')}</div>
                     <div className="font-mono text-[11px]">{activeChallenge.io_format}</div>
                   </div>
                   <div>
-                    <div className="font-bold uppercase text-[10px] text-brand-ink/60">Constraints</div>
+                    <div className="font-bold uppercase text-[10px] text-brand-ink/60">{tArena('constraintsHeading')}</div>
                     <div className="font-mono text-[11px]">{activeChallenge.constraints}</div>
                   </div>
                 </div>
 
                 <div>
-                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60 mb-1.5">Examples</div>
+                  <div className="font-extrabold uppercase text-[10px] text-brand-ink/60 mb-1.5">{tArena('examplesHeading')}</div>
                   <div className="space-y-2">
                     {activeChallenge.examples.map((ex, idx) => (
                       <div key={idx} className="p-3 rounded-2xl bg-brand-cream/55 border border-slate-900/10 font-mono text-[11px]">
-                        <div><strong>In:</strong> {ex.input}</div>
-                        <div><strong>Expected Out:</strong> {ex.output}</div>
+                        <div><strong>{tArena('inPrefix')}</strong> {ex.input}</div>
+                        <div><strong>{tArena('expectedOutPrefix')}</strong> {ex.output}</div>
                       </div>
                     ))}
                   </div>
@@ -516,7 +525,7 @@ export const R1SequentialWorkspace: React.FC<{
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-brand-orange" />
                   <label htmlFor="seq-lang-select" className="text-xs font-bold uppercase text-brand-ink">
-                    Language:
+                    {tArena('languageLabel')}
                   </label>
                   <select
                     id="seq-lang-select"
@@ -524,8 +533,8 @@ export const R1SequentialWorkspace: React.FC<{
                     onChange={(e) => handleLanguageChange(e.target.value as 'python' | 'javascript')}
                     className="h-9 px-3 rounded-xl border border-slate-900/15 bg-brand-cream/50 text-xs font-bold text-brand-ink focus:outline-none focus:border-brand-orange"
                   >
-                    <option value="python">Python 3 (Isolated Sandbox)</option>
-                    <option value="javascript">JavaScript (Node Isolated)</option>
+                    <option value="python">{tArena('langPython')}</option>
+                    <option value="javascript">{tArena('langJs')}</option>
                   </select>
                 </div>
 
@@ -538,7 +547,7 @@ export const R1SequentialWorkspace: React.FC<{
                     onClick={() => handleRun(false)}
                   >
                     <Play className="w-3.5 h-3.5 mr-1" />
-                    {isExecuting && runMode === 'RUN' ? 'Running...' : 'Run Sample Tests'}
+                    {isExecuting && runMode === 'RUN' ? tArena('runningBtn') : tArena('runSampleBtn')}
                   </Button>
                   <Button
                     type="button"
@@ -549,10 +558,10 @@ export const R1SequentialWorkspace: React.FC<{
                   >
                     <Send className="w-3.5 h-3.5 mr-1" />
                     {isExecuting && runMode === 'SUBMIT'
-                      ? 'Grading...'
+                      ? tArena('gradingBtn')
                       : activeChallenge.is_unlocked
-                      ? 'Submit & Grade'
-                      : 'Locked'}
+                      ? tArena('submitGradeBtn')
+                      : tArena('lockedBtn')}
                   </Button>
                 </div>
               </div>
@@ -580,15 +589,15 @@ export const R1SequentialWorkspace: React.FC<{
                         }`}
                       >
                         {tab === 'tests'
-                          ? 'Test Cases & Verdict'
+                          ? tArena('tabTests')
                           : tab === 'output'
-                          ? 'Custom Input & Output'
-                          : `Attempts (${attemptsHistory.length})`}
+                          ? tArena('tabOutput')
+                          : tArena('tabAttempts', { count: attemptsHistory.length })}
                       </button>
                     ))}
                   </div>
                   <div className="text-[11px] font-mono text-brand-ink/70">
-                    Pass Threshold: {activeChallenge.pass_threshold}%
+                    {tArena('passThreshold', { pct: activeChallenge.pass_threshold })}
                   </div>
                 </div>
 
@@ -603,11 +612,11 @@ export const R1SequentialWorkspace: React.FC<{
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
                       <span>
-                        Verdict: {submitResult.status} &bull; Score: {submitResult.score}/100 ({submitResult.passed_tests}/{submitResult.total_tests} tests) &bull; Attempt #{submitResult.attempt_number} &bull; {submitResult.execution_time_ms} ms
+                        {tArena('verdictLine', { status: submitResult.status, score: submitResult.score, passed: submitResult.passed_tests, total: submitResult.total_tests, attempt: submitResult.attempt_number, ms: submitResult.execution_time_ms })}
                       </span>
                       {submitResult.badge_awarded && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-yellow text-brand-ink border border-slate-900/10">
-                          <Award className="w-3.5 h-3.5" /> Earned: {submitResult.badge_awarded.badge_title}
+                          <Award className="w-3.5 h-3.5" /> {tArena('earnedBadge', { title: submitResult.badge_awarded.badge_title })}
                         </span>
                       )}
                     </div>
@@ -620,7 +629,7 @@ export const R1SequentialWorkspace: React.FC<{
                       {!submitResult.passed && submitResult.remediation_topic && (
                         <Link href={`${ROUTES.app.learning.home}?skill=${encodeURIComponent(activeChallenge.skill_tested)}&challenge=${encodeURIComponent(activeChallenge.challenge_id)}`}>
                           <Button type="button" variant="outline" size="sm">
-                            <BookOpen className="w-3.5 h-3.5 mr-1" /> Study {submitResult.remediation_topic} in Learning Hub &rarr;
+                            <BookOpen className="w-3.5 h-3.5 mr-1" /> {tArena('studyInHub', { topic: submitResult.remediation_topic })}
                           </Button>
                         </Link>
                       )}
@@ -631,7 +640,7 @@ export const R1SequentialWorkspace: React.FC<{
                           size="sm"
                           onClick={() => handleSelectChallenge(nextUnlockedChallenge)}
                         >
-                          Unlock Next: #{nextUnlockedChallenge.sequence_number} {nextUnlockedChallenge.title} <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                          {tArena('unlockNextChallenge', { seq: nextUnlockedChallenge.sequence_number, title: nextUnlockedChallenge.title })} <ChevronRight className="w-3.5 h-3.5 ml-1" />
                         </Button>
                       )}
                     </div>
@@ -643,7 +652,7 @@ export const R1SequentialWorkspace: React.FC<{
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="seq-custom-stdin" className="font-bold uppercase text-[10px] text-brand-ink/70">
-                          Custom Input (stdin)
+                          {tArena('customInputLabel')}
                         </label>
                         <Button
                           type="button"
@@ -652,7 +661,7 @@ export const R1SequentialWorkspace: React.FC<{
                           disabled={isExecuting}
                           onClick={() => handleRun(true)}
                         >
-                          Run Custom Input
+                          {tArena('runCustomInputBtn')}
                         </Button>
                       </div>
                       <textarea
@@ -661,17 +670,17 @@ export const R1SequentialWorkspace: React.FC<{
                         value={customInput}
                         onChange={(e) => setCustomInput(e.target.value)}
                         className="w-full p-2.5 rounded-2xl border border-slate-900/15 bg-brand-cream/40 font-mono text-xs focus:outline-none focus:border-brand-orange"
-                        placeholder="Enter test stdin lines here..."
+                        placeholder={tArena('customInputPlaceholder')}
                       />
                     </div>
                     <div>
                       <div className="font-bold uppercase text-[10px] text-brand-ink/70 mb-1">
-                        Program Output
+                        {tArena('programOutputLabel')}
                       </div>
                       <pre className="p-3 rounded-2xl bg-brand-cream/55 border border-slate-900/10 font-mono text-xs min-h-[60px] max-h-40 overflow-auto whitespace-pre-wrap">
                         {runResult?.error
                           ? `Error (${runResult.status}):\n${runResult.error}`
-                          : runResult?.stdout ?? 'Click "Run Custom Input" or "Run Sample Tests" to inspect stdout.'}
+                          : runResult?.stdout ?? tArena('outputEmptyHint')}
                       </pre>
                     </div>
                   </div>
@@ -689,13 +698,13 @@ export const R1SequentialWorkspace: React.FC<{
                             <div className="font-bold text-brand-ink">{tc.name}</div>
                             {tc.actual_output !== undefined && (
                               <div className="text-brand-ink/75">
-                                Actual: <code>{tc.actual_output || '(empty)'}</code> | Expected: <code>{tc.expected}</code>
+                                {tArena('actualLabel')} <code>{tc.actual_output || '(empty)'}</code> | {tArena('expectedLabel')} <code>{tc.expected}</code>
                               </div>
                             )}
                           </div>
                           {'passed' in tc && (
                             <Badge variant={tc.passed ? 'yellow' : 'rose'}>
-                              {tc.passed ? 'PASSED' : 'FAILED'}
+                              {tc.passed ? tArena('passedStatus') : tArena('failedStatus')}
                             </Badge>
                           )}
                         </div>
@@ -705,10 +714,10 @@ export const R1SequentialWorkspace: React.FC<{
                       <div className="p-3 rounded-2xl bg-[#FDE68A]/55 border border-slate-900/10 flex items-center justify-between text-xs">
                         <span className="font-bold inline-flex items-center gap-1.5">
                           <ShieldCheck className="w-4 h-4 text-brand-orange" />
-                          Private Hidden Evaluation ({submitResult.hidden_summary.hidden_passed}/{submitResult.hidden_summary.hidden_total} Passed)
+                          {tArena('hiddenEval', { passed: submitResult.hidden_summary.hidden_passed, total: submitResult.hidden_summary.hidden_total })}
                         </span>
                         <span className="text-[11px] text-brand-ink/65">
-                          Inputs &amp; expected outputs hidden by security policy
+                          {tArena('hiddenPolicyNote')}
                         </span>
                       </div>
                     )}
@@ -724,7 +733,7 @@ export const R1SequentialWorkspace: React.FC<{
                           className="p-3 rounded-2xl bg-brand-cream/55 border border-slate-900/10 flex items-center justify-between gap-2"
                         >
                           <div>
-                            <span className="font-bold">Attempt #{att.attempt_number}</span> &bull; {att.language} &bull;{' '}
+                            <span className="font-bold">{tArena('attemptNum', { num: att.attempt_number })}</span> &bull; {att.language} &bull;{' '}
                             <span className="font-mono">{att.status}</span>
                           </div>
                           <div className="font-mono font-bold">
@@ -733,7 +742,7 @@ export const R1SequentialWorkspace: React.FC<{
                         </div>
                       ))
                     ) : (
-                      <p className="text-brand-ink/70">No permanent submissions recorded for this challenge yet.</p>
+                      <p className="text-brand-ink/70">{tArena('noAttemptsYet')}</p>
                     )}
                   </div>
                 )}

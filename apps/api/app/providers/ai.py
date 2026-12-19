@@ -13,6 +13,7 @@ import json
 import httpx
 from app.providers.base import BaseProvider
 from app.core.config import settings
+from app.core.i18n import get_ai_language_instruction, normalize_locale, t_backend
 from app.schemas.domain_schemas import (
     DifficultyLevel,
     EligibilityReport,
@@ -75,8 +76,10 @@ def _level_num(lvl: str) -> int:
 def compute_deterministic_skill_gaps(
     user_skills: List[Dict[str, Any]],
     required_skills: List[Dict[str, Any]],
+    locale: Optional[str] = "en",
 ) -> List[SkillGapRead]:
     """Compute quantitative skill gaps without fabricating mastery."""
+    loc = normalize_locale(locale)
     user_map = {str(s.get("name", "")).lower().strip(): s for s in user_skills}
     gaps: List[SkillGapRead] = []
     for idx, req in enumerate(required_skills):
@@ -97,9 +100,9 @@ def compute_deterministic_skill_gaps(
                 gap_steps=diff,
                 priority=priority,
                 recommended_action=(
-                    f"Complete structured study and verified practice in {name} to reach {req_lvl}."
+                    t_backend("gap_action", loc, skill=name, level=req_lvl)
                     if diff > 0
-                    else f"Maintain {name} proficiency ({cur_lvl}) with applied projects."
+                    else t_backend("maintain_action", loc, skill=name, level=cur_lvl)
                 ),
             )
         )
@@ -157,11 +160,14 @@ class GeminiAIAdapter(AIProvider):
         difficulty: DifficultyLevel,
         concept: str,
         excluded_prompts: List[str],
+        locale: Optional[str] = "en",
     ) -> Optional[Dict[str, Any]]:
+        lang_instruction = get_ai_language_instruction(locale)
         prompt = (
             f"Generate 1 original multiple-choice assessment question as strict JSON with keys "
             f"prompt, options (4 items), correct_answer, explanation for skill '{skill_name}', "
-            f"concept '{concept}', difficulty '{difficulty.value}'. Avoid: {excluded_prompts[:5]}"
+            f"concept '{concept}', difficulty '{difficulty.value}'. Avoid: {excluded_prompts[:5]}. "
+            f"{lang_instruction}"
         )
         raw = await self._generate_text("Return valid JSON only without markdown fences.", prompt)
         try:
@@ -175,12 +181,16 @@ class GeminiAIAdapter(AIProvider):
         candidate_answer: str,
         target_role: str,
         level: DifficultyLevel,
+        locale: Optional[str] = "en",
     ) -> Dict[str, Any]:
+        loc = normalize_locale(locale)
+        lang_instruction = get_ai_language_instruction(loc)
         sys_prompt = (
             "Evaluate the candidate interview answer strictly and fairly. Return JSON with keys: "
             "technical_correctness_score (0-100), communication_score (0-100), "
             "problem_solving_score (0-100), structural_clarity_score (0-100), overall_score (0-100), "
-            "strengths (string[]), areas_for_improvement (string[]), detailed_report (string)."
+            "strengths (string[]), areas_for_improvement (string[]), detailed_report (string). "
+            f"{lang_instruction}"
         )
         user_prompt = (
             f"Target Role: {target_role}\nDifficulty: {level.value}\n"
@@ -189,17 +199,17 @@ class GeminiAIAdapter(AIProvider):
         raw = await self._generate_text(sys_prompt, user_prompt)
         try:
             parsed = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
-            parsed["disclaimer"] = (
-                "AI-generated interview feedback is an educational tool and does not guarantee employment outcomes."
-            )
+            parsed["disclaimer"] = t_backend("interview_disclaimer", loc)
             parsed["ai_powered"] = True
+            parsed["locale"] = loc
             return parsed
         except Exception:
             return {
                 "overall_score": 0.0,
                 "detailed_report": raw,
                 "ai_powered": True,
-                "disclaimer": "AI-generated interview feedback is an educational tool and does not guarantee employment outcomes.",
+                "locale": loc,
+                "disclaimer": t_backend("interview_disclaimer", loc),
             }
 
     async def match_job_eligibility(
@@ -213,7 +223,9 @@ class GeminiAIAdapter(AIProvider):
 def compute_deterministic_eligibility(
     user_profile: Dict[str, Any],
     job_spec: Dict[str, Any],
+    locale: Optional[str] = "en",
 ) -> EligibilityReport:
+    loc = normalize_locale(locale)
     user_skills = {str(s).lower().strip() for s in user_profile.get("skills", [])}
     req_skills = [str(s) for s in job_spec.get("required_skills", [])]
     matched = [s for s in req_skills if s.lower().strip() in user_skills]
@@ -231,7 +243,7 @@ def compute_deterministic_eligibility(
             EligibilityFactor(
                 factor="Required Skills Coverage",
                 verdict="STRONG" if ratio >= 80 else ("PARTIAL" if ratio >= 40 else "MISSING"),
-                notes=f"Matched {len(matched)} of {len(req_skills)} stated skills.",
+                notes=t_backend("eligibility_notes", loc, matched=len(matched), total=len(req_skills)),
             )
         ],
     )
@@ -275,17 +287,23 @@ class MockAIAdapter(AIProvider):
         candidate_answer: str,
         target_role: str,
         level: DifficultyLevel,
+        locale: Optional[str] = "en",
     ) -> Dict[str, Any]:
+        loc = normalize_locale(locale)
         return {
             "technical_correctness_score": 85.0,
             "communication_score": 80.0,
             "problem_solving_score": 88.0,
             "structural_clarity_score": 82.0,
             "overall_score": 84.0,
-            "strengths": ["Clear explanation of core principles", "Concrete examples given"],
-            "areas_for_improvement": ["Could mention trade-offs of chosen approach"],
-            "detailed_report": "Deterministic test adapter output (not a live AI evaluation).",
-            "disclaimer": "AI interview evaluation is an educational preparatory tool and does not guarantee employment outcomes.",
+            "strengths": [
+                t_backend("mock_strength_1", loc),
+                t_backend("mock_strength_2", loc),
+            ],
+            "areas_for_improvement": [t_backend("mock_improve_1", loc)],
+            "detailed_report": t_backend("mock_report", loc),
+            "locale": loc,
+            "disclaimer": t_backend("interview_disclaimer", loc),
         }
 
     async def match_job_eligibility(

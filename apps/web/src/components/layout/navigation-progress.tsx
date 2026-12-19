@@ -1,8 +1,8 @@
 'use client';
 
+import { usePathname } from '@/i18n/navigation';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
-
+import { useSearchParams } from 'next/navigation';
 export function triggerQuickNavShower(hrefOrLabel?: string): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(

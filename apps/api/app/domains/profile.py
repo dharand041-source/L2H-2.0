@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, Field
 
 from app.core.auth import resolve_authenticated_user, resolve_mutation_user
+from app.core.i18n import resolve_request_locale, t_backend
 from app.r2.store import get_learner_skills
 from app.services.platform_store import (
     get_all_r1_progress,
@@ -101,52 +102,59 @@ def _compute_next_action(
     learning_count: int,
     interview_count: int,
     app_count: int,
+    locale: str = "en",
 ) -> dict:
     if not has_resume and confirmed_count == 0:
         return {
             "stage": "R2_RESUME_ANALYSIS",
-            "title": "Start With Resume & Skill Extraction",
-            "cta": "Open Resume Studio",
+            "title": t_backend("next_r2_title", locale),
+            "cta": t_backend("next_r2_cta", locale),
             "href": "/app/resume",
         }
     if r1_passed_total == 0:
         return {
             "stage": "R1_SEQUENTIAL_CHALLENGES",
-            "title": "Prove Practical Skills in Coding Challenges",
-            "cta": "Start Role Challenge #1",
+            "title": t_backend("next_r1_title", locale),
+            "cta": t_backend("next_r1_cta", locale),
             "href": "/app/practice",
         }
     if learning_count == 0:
         return {
             "stage": "LEARNING_HUB",
-            "title": "Bridge Skill Gaps & Challenge Weaknesses in Learning Hub",
-            "cta": "Open Learning Hub",
+            "title": t_backend("next_lh_title", locale),
+            "cta": t_backend("next_lh_cta", locale),
             "href": "/app/learning",
         }
     if interview_count == 0:
         return {
             "stage": "INTERVIEW_SIMULATOR",
-            "title": "Practice Role-Specific Interview Questions",
-            "cta": "Launch Interview Simulator",
+            "title": t_backend("next_int_title", locale),
+            "cta": t_backend("next_int_cta", locale),
             "href": "/app/interview/mock",
         }
     if app_count == 0:
         return {
             "stage": "JOB_MATCHING",
-            "title": "Review Matched Jobs & Save Target Opportunities",
-            "cta": "Open Job Matching",
+            "title": t_backend("next_job_title", locale),
+            "cta": t_backend("next_job_cta", locale),
             "href": "/app/resume/job-match",
         }
     return {
         "stage": "APPLICATION_TRACKER",
-        "title": "Track Submitted Applications & Upcoming Interviews",
-        "cta": "Open Application Tracker",
+        "title": t_backend("next_app_title", locale),
+        "cta": t_backend("next_app_cta", locale),
         "href": "/app/applications",
     }
 
 
 @router.get("/unified")
-async def get_unified_profile(user_id: str = Depends(resolve_authenticated_user)):
+async def get_unified_profile(
+    locale: Optional[str] = Query(default=None),
+    x_l2h_locale: Optional[str] = Header(default=None),
+    accept_language: Optional[str] = Header(default=None),
+    user_id: str = Depends(resolve_authenticated_user),
+):
+    resolved_locale = resolve_request_locale(locale, x_l2h_locale, accept_language)
     profile = get_profile_details(user_id)
     prefs = get_preferences(user_id)
     resume_latest = get_latest_resume_extraction_summary(user_id)
@@ -191,6 +199,7 @@ async def get_unified_profile(user_id: str = Depends(resolve_authenticated_user)
         learning_count=len(learning_items),
         interview_count=len(interviews),
         app_count=len(applications),
+        locale=resolved_locale,
     )
 
     upcoming_interviews = [
@@ -199,6 +208,7 @@ async def get_unified_profile(user_id: str = Depends(resolve_authenticated_user)
 
     return {
         "user_id": user_id,
+        "locale": resolved_locale,
         "profile": profile,
         "profile_completion_pct": completion_pct,
         "preferences": prefs,

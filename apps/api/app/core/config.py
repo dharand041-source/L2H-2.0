@@ -80,5 +80,12 @@ class Settings(BaseSettings):
     ADZUNA_APP_KEY: Optional[str] = None
     ADZUNA_COUNTRY: str = "in"
 
+    # External Event Providers (Stage 3: Techsnap, Brabble, Open Hackathons)
+    TECHSNAP_HACKATHONS_URL: str = "https://techsnap.in/hackathons/feed.json"
+    TECHSNAP_EVENTS_URL: str = "https://techsnap.in/events/feed.json"
+    BRABBLE_API_KEY: Optional[str] = None
+    BRABBLE_API_URL: str = "https://brabble.ai/api/listings"
+    OPEN_HACKATHONS_FEED_URL: Optional[str] = None
+
 
 settings = Settings()

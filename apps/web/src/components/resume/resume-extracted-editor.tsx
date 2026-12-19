@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Award, Briefcase, CheckCircle2, Edit3, FolderGit2, GraduationCap, Plus, Save, Trash2, User } from 'lucide-react';
 import {
   R2ResumeParseMeta,
@@ -23,6 +24,8 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
   parseMeta,
   onUpdated,
 }) => {
+  const tRes = useTranslations('ResumeUI');
+  const tCommon = useTranslations('Common');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -165,18 +168,18 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Badge variant="yellow">Area 2 &bull; Extracted Information</Badge>
+            <Badge variant="yellow">{tRes('area2Badge')}</Badge>
             {parseMeta.extractor && (
               <span className="text-[11px] font-semibold text-[#475569]">
-                Extractor: {parseMeta.extractor}
+                {tRes('extractorLabel', { name: parseMeta.extractor })}
               </span>
             )}
           </div>
           <h2 className="font-display text-xl font-bold uppercase text-[#1E293B] mt-1">
-            Personal Info, Education, Experience, Projects &amp; Certifications
+            {tRes('area2Heading')}
           </h2>
           <p className="text-xs text-[#475569]">
-            Review structured details extracted from your uploaded document and correct any mistakes without altering your original resume file.
+            {tRes('area2Sub')}
           </p>
         </div>
 
@@ -184,7 +187,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {editing ? (
             <>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditing(false)}>
-                Cancel
+                {tCommon('cancel')}
               </Button>
               <Button
                 type="button"
@@ -195,12 +198,12 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
                 className="bg-[#4F46E5] text-white"
               >
                 <Save className="w-3.5 h-3.5 mr-1.5" />
-                {saving ? 'Saving...' : 'Save Corrections'}
+                {saving ? tCommon('saving') : tRes('saveCorrections')}
               </Button>
             </>
           ) : (
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Edit Extracted Info
+              <Edit3 className="w-3.5 h-3.5 mr-1.5" /> {tRes('editExtractedInfo')}
             </Button>
           )}
         </div>
@@ -274,10 +277,10 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {/* Personal */}
           <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
             <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#4F46E5]" /> Personal Info
+              <User className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('personalInfoHeading')}
             </div>
             <div className="text-[#1E293B] space-y-0.5">
-              <div className="font-bold">{contactName || 'Name not detected'}</div>
+              <div className="font-bold">{contactName || tRes('nameNotDetected')}</div>
               {contactEmail && <div className="text-[11px] text-[#475569] truncate">{contactEmail}</div>}
               {contactPhone && <div className="text-[11px] text-[#475569]">{contactPhone}</div>}
               {contactGithub && <div className="text-[11px] text-[#4F46E5] truncate">{contactGithub}</div>}
@@ -287,7 +290,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {/* Education */}
           <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
             <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5 text-[#4F46E5]" /> Education ({educationLines.length})
+              <GraduationCap className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('educationLabel')} ({educationLines.length})
             </div>
             <div className="text-[#1E293B] space-y-1">
               {educationLines.length > 0 ? (
@@ -295,7 +298,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
                   <div key={idx} className="font-medium line-clamp-2">{lbl}</div>
                 ))
               ) : (
-                <span className="text-[#475569]">None detected yet.</span>
+                <span className="text-[#475569]">{tRes('noneDetectedYet')}</span>
               )}
             </div>
           </div>
@@ -303,7 +306,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {/* Experience */}
           <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
             <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#4F46E5]" /> Experience ({experienceLines.length})
+              <Briefcase className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('experienceLabel')} ({experienceLines.length})
             </div>
             <div className="text-[#1E293B] space-y-1">
               {parseMeta.experience && parseMeta.experience.length > 0 ? (
@@ -323,7 +326,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
                   );
                 })
               ) : (
-                <span className="text-[#475569]">No entries parsed yet.</span>
+                <span className="text-[#475569]">{tRes('noEntriesParsedYet')}</span>
               )}
             </div>
           </div>
@@ -331,7 +334,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {/* Projects */}
           <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
             <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1.5">
-              <FolderGit2 className="w-3.5 h-3.5 text-[#4F46E5]" /> Projects ({projectLines.length})
+              <FolderGit2 className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('projectsLabel')} ({projectLines.length})
             </div>
             <div className="text-[#1E293B] space-y-1">
               {parseMeta.projects && parseMeta.projects.length > 0 ? (
@@ -344,7 +347,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
                   );
                 })
               ) : (
-                <span className="text-[#475569]">No projects detected yet.</span>
+                <span className="text-[#475569]">{tRes('noProjectsDetectedYet')}</span>
               )}
             </div>
           </div>
@@ -352,7 +355,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
           {/* Certifications */}
           <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">
             <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-[#4F46E5]" /> Certifications ({certificationLines.length})
+              <Award className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('certificationsLabel')} ({certificationLines.length})
             </div>
             <div className="text-[#1E293B] space-y-1">
               {certificationLines.length > 0 ? (
@@ -360,7 +363,7 @@ export const ResumeExtractedEditor: React.FC<ResumeExtractedEditorProps> = ({
                   <div key={idx} className="font-medium line-clamp-2">{c}</div>
                 ))
               ) : (
-                <span className="text-[#475569]">None detected yet.</span>
+                <span className="text-[#475569]">{tRes('noneDetectedYet')}</span>
               )}
             </div>
           </div>

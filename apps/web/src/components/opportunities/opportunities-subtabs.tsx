@@ -1,7 +1,9 @@
 'use client';
 
+import { Link } from '@/i18n/navigation';
 import React from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
 import { ROUTES } from '@/lib/routes';
 import { useSavedOpportunities } from '@/lib/opportunities/opportunity-utils';
 
@@ -19,14 +21,15 @@ interface OpportunitiesSubTabsProps {
 
 export function OpportunitiesSubTabs({ activeTab }: OpportunitiesSubTabsProps) {
   const { savedCount } = useSavedOpportunities();
+  const tComp = useTranslations('Components');
 
   const tabs: { key: OpportunityTabKey; label: string; href: string }[] = [
-    { key: 'all', label: 'All Feeds', href: ROUTES.app.opportunities.home },
-    { key: 'jobs', label: 'Full-Time Jobs', href: ROUTES.app.opportunities.jobs },
-    { key: 'internships', label: 'Internships', href: ROUTES.app.opportunities.internships },
-    { key: 'saved', label: `Saved (${savedCount})`, href: ROUTES.app.opportunities.saved },
-    { key: 'companies', label: 'Companies', href: ROUTES.app.companies.home },
-    { key: 'applications', label: 'Application Tracker', href: ROUTES.app.applications.home },
+    { key: 'all', label: tComp('tabAllFeeds'), href: ROUTES.app.opportunities.home },
+    { key: 'jobs', label: tComp('tabFullTimeJobs'), href: ROUTES.app.opportunities.jobs },
+    { key: 'internships', label: tComp('tabInternships'), href: ROUTES.app.opportunities.internships },
+    { key: 'saved', label: tComp('tabSavedCount', { count: savedCount }), href: ROUTES.app.opportunities.saved },
+    { key: 'companies', label: tComp('tabCompanies'), href: ROUTES.app.companies.home },
+    { key: 'applications', label: tComp('tabTracker'), href: ROUTES.app.applications.home },
   ];
 
   return (

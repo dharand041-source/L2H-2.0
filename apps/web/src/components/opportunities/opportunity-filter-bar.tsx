@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import {
   CompensationCategoryType,
@@ -49,6 +50,7 @@ export function OpportunityFilterBar({
   showInternshipPills = true,
   extraChipSlot,
 }: OpportunityFilterBarProps) {
+  const tComp = useTranslations('Components');
   const hasActiveFilters =
     Boolean(filters.keyword.trim()) ||
     Boolean(filters.location.trim()) ||
@@ -79,7 +81,7 @@ export function OpportunityFilterBar({
             type="text"
             value={filters.keyword}
             onChange={(e) => onChange({ ...filters, keyword: e.target.value })}
-            placeholder="Keyword / Skill (e.g. React, Python, SQL)..."
+            placeholder={tComp('filterKeywordPlaceholder')}
             className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 bg-white text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           />
         </div>
@@ -90,7 +92,7 @@ export function OpportunityFilterBar({
             type="text"
             value={filters.location}
             onChange={(e) => onChange({ ...filters, location: e.target.value })}
-            placeholder="Location / City (e.g. Chennai, Bangalore, Remote)"
+            placeholder={tComp('filterLocationPlaceholder')}
             className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 bg-white text-sm text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           />
         </div>
@@ -98,14 +100,14 @@ export function OpportunityFilterBar({
         <div className="relative md:col-span-3 flex items-center">
           <SlidersHorizontal className="w-4 h-4 text-[#475569] absolute left-3.5 pointer-events-none" />
           <select
-            aria-label="Sort opportunities"
+            aria-label={tComp('sortAria')}
             value={filters.sortBy}
             onChange={(e) => onChange({ ...filters, sortBy: e.target.value as OpportunitySortType })}
             className="w-full h-11 pl-10 pr-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-[#1E293B] focus:outline-none focus:border-[#4F46E5]"
           >
-            <option value="BEST_MATCH">Sort: Best Match</option>
-            <option value="NEWEST">Sort: Newest Verified</option>
-            <option value="COMPENSATION">Sort: Highest Pay</option>
+            <option value="BEST_MATCH">{tComp('sortBestMatch')}</option>
+            <option value="NEWEST">{tComp('sortNewest')}</option>
+            <option value="COMPENSATION">{tComp('sortCompensation')}</option>
           </select>
         </div>
       </div>
@@ -119,7 +121,13 @@ export function OpportunityFilterBar({
             onClick={() => onChange({ ...filters, workMode: mode })}
             className={pillClass(filters.workMode === mode)}
           >
-            {mode === 'ALL' ? 'All Work Modes' : mode}
+            {mode === 'ALL'
+              ? tComp('allWorkModes')
+              : mode === 'Remote'
+              ? tComp('modeRemote')
+              : mode === 'Hybrid'
+              ? tComp('modeHybrid')
+              : tComp('modeOnsite')}
           </button>
         ))}
 
@@ -129,7 +137,7 @@ export function OpportunityFilterBar({
             onClick={() => onChange({ ...filters, paidOnly: !filters.paidOnly })}
             className={pillClass(filters.paidOnly)}
           >
-            Paid Stipend / Disclosed
+            {tComp('paidStipendOnly')}
           </button>
         )}
 
@@ -138,7 +146,7 @@ export function OpportunityFilterBar({
           onClick={() => onChange({ ...filters, fresherOnly: !filters.fresherOnly })}
           className={pillClass(filters.fresherOnly)}
         >
-          0–1 YOE Fresher
+          {tComp('fresherOnly')}
         </button>
 
         <button
@@ -146,22 +154,22 @@ export function OpportunityFilterBar({
           onClick={() => onChange({ ...filters, verifiedOnly: !filters.verifiedOnly })}
           className={pillClass(filters.verifiedOnly)}
         >
-          Verified Employer / ATS Only
+          {tComp('verifiedOnly')}
         </button>
 
         <select
-          aria-label="Filter by region"
+          aria-label={tComp('regionAria')}
           value={filters.region || 'ALL'}
           onChange={(e) => onChange({ ...filters, region: e.target.value as OpportunityFilterState['region'] })}
           className="h-8 px-3 rounded-full text-xs font-bold border border-slate-200 bg-white text-[#475569] focus:outline-none focus:border-[#4F46E5]"
         >
-          <option value="ALL">Region: India &amp; Global</option>
-          <option value="INDIA">Region: India</option>
-          <option value="INTERNATIONAL">Region: International</option>
+          <option value="ALL">{tComp('regionAll')}</option>
+          <option value="INDIA">{tComp('regionIndia')}</option>
+          <option value="INTERNATIONAL">{tComp('regionInternational')}</option>
         </select>
 
         <select
-          aria-label="Filter by compensation disclosure"
+          aria-label={tComp('compAria')}
           value={filters.compensationStatus || 'ALL'}
           onChange={(e) =>
             onChange({
@@ -171,15 +179,15 @@ export function OpportunityFilterBar({
           }
           className="h-8 px-3 rounded-full text-xs font-bold border border-slate-200 bg-white text-[#475569] focus:outline-none focus:border-[#4F46E5]"
         >
-          <option value="ALL">Compensation: All</option>
-          <option value="PAID">Paid</option>
-          <option value="UNPAID">Unpaid</option>
-          <option value="NOT_DISCLOSED">Not Disclosed</option>
+          <option value="ALL">{tComp('compAll')}</option>
+          <option value="PAID">{tComp('compPaid')}</option>
+          <option value="UNPAID">{tComp('compUnpaid')}</option>
+          <option value="NOT_DISCLOSED">{tComp('compNotDisclosed')}</option>
         </select>
 
         {showInternshipPills && (
           <select
-            aria-label="Filter by internship duration"
+            aria-label={tComp('durationAria')}
             value={filters.durationMonths || 'ALL'}
             onChange={(e) =>
               onChange({
@@ -189,20 +197,20 @@ export function OpportunityFilterBar({
             }
             className="h-8 px-3 rounded-full text-xs font-bold border border-slate-200 bg-white text-[#475569] focus:outline-none focus:border-[#4F46E5]"
           >
-            <option value="ALL">Duration: Any</option>
-            <option value="1-3">1–3 Months</option>
-            <option value="4-6">4–6 Months</option>
-            <option value="6+">6+ Months</option>
+            <option value="ALL">{tComp('durationAll')}</option>
+            <option value="1-3">{tComp('duration1_3')}</option>
+            <option value="4-6">{tComp('duration4_6')}</option>
+            <option value="6+">{tComp('duration6Plus')}</option>
           </select>
         )}
 
         <select
-          aria-label="Filter by career role track"
+          aria-label={tComp('roleTrackAria')}
           value={filters.roleTrack || 'ALL'}
           onChange={(e) => onChange({ ...filters, roleTrack: e.target.value })}
           className="h-8 px-3 rounded-full text-xs font-bold border border-slate-200 bg-white text-[#475569] focus:outline-none focus:border-[#4F46E5]"
         >
-          <option value="ALL">All Career Roles</option>
+          <option value="ALL">{tComp('allCareerRoles')}</option>
           <option value="ai-ml-engineer">AI / ML Engineer</option>
           <option value="data-analyst">Data Analyst</option>
           <option value="python-developer">Python Developer</option>

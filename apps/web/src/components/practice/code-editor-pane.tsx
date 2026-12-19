@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Copy, Check, Minus, Plus, RotateCcw } from 'lucide-react';
 
 interface CodeEditorPaneProps {
@@ -18,6 +19,8 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   onReset,
   readOnly = false,
 }) => {
+  const tComp = useTranslations('Components');
+  const tCommon = useTranslations('Common');
   const [fontSize, setFontSize] = useState<number>(13);
   const [copied, setCopied] = useState<boolean>(false);
   const gutterRef = useRef<HTMLDivElement | null>(null);
@@ -65,7 +68,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             {language === 'python' ? 'main.py' : 'main.js'}
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-900/10 text-[10px] font-mono text-brand-ink/70 uppercase">
-            Tab = 4 spaces
+            {tComp('tabSpaces')}
           </span>
         </div>
 
@@ -74,8 +77,8 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             type="button"
             onClick={() => setFontSize((f) => Math.max(11, f - 1))}
             className="p-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-brand-cream/50 text-brand-ink"
-            aria-label="Decrease font size"
-            title="Smaller font"
+            aria-label={tComp('decreaseFont')}
+            title={tComp('decreaseFont')}
           >
             <Minus className="w-3 h-3" />
           </button>
@@ -84,8 +87,8 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             type="button"
             onClick={() => setFontSize((f) => Math.min(18, f + 1))}
             className="p-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-brand-cream/50 text-brand-ink"
-            aria-label="Increase font size"
-            title="Larger font"
+            aria-label={tComp('increaseFont')}
+            title={tComp('increaseFont')}
           >
             <Plus className="w-3 h-3" />
           </button>
@@ -95,14 +98,14 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             className="px-2.5 py-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-brand-cream/50 text-[11px] font-bold text-brand-ink inline-flex items-center gap-1"
           >
             {copied ? <Check className="w-3 h-3 text-brand-orange" /> : <Copy className="w-3 h-3" />}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? tComp('copied') : tComp('copy')}
           </button>
           <button
             type="button"
             onClick={onReset}
             className="px-2.5 py-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-brand-cream/50 text-[11px] font-bold text-brand-ink inline-flex items-center gap-1"
           >
-            <RotateCcw className="w-3 h-3" /> Reset
+            <RotateCcw className="w-3 h-3" /> {tCommon('reset')}
           </button>
         </div>
       </div>
@@ -121,7 +124,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
         </div>
         <textarea
           ref={textareaRef}
-          aria-label="Code editor"
+          aria-label={tComp('codeEditorAria')}
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"

@@ -1,7 +1,9 @@
 'use client';
 
+import { Link } from '@/i18n/navigation';
 import React, { useMemo } from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
 import { AlertCircle, BookOpen, Briefcase, CheckCircle2, ExternalLink, RefreshCw, Sparkles, TrendingUp } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
@@ -50,6 +52,7 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
   loading,
   onRefresh,
 }) => {
+  const tRes = useTranslations('ResumeUI');
   const analysis = useMemo(() => {
     const matchedCounts = new Map<string, number>();
     const missingCounts = new Map<string, { name: string; count: number; href?: string }>();
@@ -107,18 +110,18 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
       <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <Badge variant="yellow">Area 4 &bull; Skill Analysis</Badge>
+            <Badge variant="yellow">{tRes('area4Badge')}</Badge>
             <h2 className="font-display text-xl font-bold uppercase text-[#1E293B] mt-1">
-              Matched, Missing &amp; Live Opportunity Demand
+              {tRes('area4Heading')}
             </h2>
             <p className="text-xs text-[#475569]">
-              Computed from your confirmed skills and {matches.length} currently synced live opportunities.
-              {lastSyncedAt ? ` Last sync: ${new Date(lastSyncedAt).toLocaleString()}.` : ''}
+              {tRes('area4Sub', { count: matches.length })}
+              {lastSyncedAt ? ` ${tRes('lastSyncPrefix')} ${new Date(lastSyncedAt).toLocaleString()}.` : ''}
             </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={onRefresh} disabled={loading}>
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Live Analysis
+            {tRes('refreshLiveAnalysis')}
           </Button>
         </div>
 
@@ -128,13 +131,13 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
               <AlertCircle className="w-4 h-4 text-[#4F46E5] shrink-0 mt-0.5" />
               <span>
                 {feedState === 'FEED_UNAVAILABLE'
-                  ? 'Live job feed is temporarily unavailable, so market skill demand cannot currently be verified. No synthetic listings were substituted.'
-                  : 'Confirm your skills above or refresh the live feed to see opportunity demand analysis.'}
+                  ? tRes('feedUnavailableNotice')
+                  : tRes('confirmSkillsPrompt')}
               </span>
             </div>
             <Link href={ROUTES.app.learning.home}>
               <Button type="button" variant="outline" size="sm">
-                Explore Learning Hub &rarr;
+                {tRes('exploreLearningHub')}
               </Button>
             </Link>
           </div>
@@ -142,7 +145,7 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
               <div className="font-bold uppercase tracking-wider text-[10px] text-emerald-900">
-                Matched Skills ({analysis.matchedList.length})
+                {tRes('matchedSkillsCount', { count: analysis.matchedList.length })}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.matchedList.slice(0, 8).map(([skill, cnt]) => (
@@ -151,14 +154,14 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                   </span>
                 ))}
                 {analysis.matchedList.length === 0 && (
-                  <span className="text-emerald-900/70">Confirm extracted skills to see matches.</span>
+                  <span className="text-emerald-900/70">{tRes('confirmToSeeMatches')}</span>
                 )}
               </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2">
               <div className="font-bold uppercase tracking-wider text-[10px] text-amber-900">
-                Missing / Unconfirmed ({analysis.missingList.length})
+                {tRes('missingUnconfirmedCount', { count: analysis.missingList.length })}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.missingList.slice(0, 8).map((item) => (
@@ -166,20 +169,20 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                     key={item.id}
                     href={item.href || ROUTES.app.learning.home}
                     className="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[11px] font-bold text-amber-950 hover:bg-amber-100 inline-flex items-center gap-1"
-                    title="Open Learning Hub resource"
+                    title={tRes('exploreLearningHub')}
                   >
                     {item.name} ({item.count}) <BookOpen className="w-2.5 h-2.5" />
                   </Link>
                 ))}
                 {analysis.missingList.length === 0 && (
-                  <span className="text-amber-900/70">No unconfirmed gaps detected across active roles.</span>
+                  <span className="text-amber-900/70">{tRes('noUnconfirmedGaps')}</span>
                 )}
               </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#EEF2FF]/70 border border-[#4F46E5]/20 space-y-2">
               <div className="font-bold uppercase tracking-wider text-[10px] text-[#1E293B]">
-                Additional Profile Skills ({analysis.additionalList.length})
+                {tRes('additionalSkillsCount', { count: analysis.additionalList.length })}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.additionalList.slice(0, 8).map((skill) => (
@@ -192,7 +195,7 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
 
             <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
               <div className="font-bold uppercase tracking-wider text-[10px] text-[#475569] flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5 text-[#4F46E5]" /> Live Opportunity Demand
+                <TrendingUp className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('liveDemandHeading')}
               </div>
               <div className="space-y-1">
                 {analysis.topDemand.slice(0, 5).map(([skill, cnt]) => (
@@ -213,17 +216,17 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
       <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <Badge variant="yellow">Area 5 &bull; Live Jobs &amp; Internships</Badge>
+            <Badge variant="yellow">{tRes('area5Badge')}</Badge>
             <h2 className="font-display text-xl font-bold uppercase text-[#1E293B] mt-1">
-              Real-Time Job &amp; Internship Matches
+              {tRes('area5Heading')}
             </h2>
             <p className="text-xs text-[#475569]">
-              Matches your confirmed resume skills and R1 evidence against live synced employer listings.
+              {tRes('area5Sub')}
             </p>
           </div>
           <Link href={ROUTES.app.resume.jobMatch}>
             <Button variant="accent" size="sm" className="rounded-xl bg-[#4F46E5] text-white">
-              <Briefcase className="w-3.5 h-3.5 mr-1.5" /> Open Full Job Matches &amp; Filters &rarr;
+              <Briefcase className="w-3.5 h-3.5 mr-1.5" /> {tRes('openFullMatches')}
             </Button>
           </Link>
         </div>
@@ -232,11 +235,11 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
           <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-xs text-[#475569] flex items-center justify-between gap-3">
             <span>
               {feedState === 'FEED_UNAVAILABLE'
-                ? 'Live opportunity sources could not be reached. Please retry synchronization shortly.'
-                : 'No live job or internship matches available for your current filters.'}
+                ? tRes('feedOfflineJobs')
+                : tRes('noLiveMatches')}
             </span>
             <Link href={ROUTES.app.resume.jobMatch} className="font-bold text-[#4F46E5] underline shrink-0">
-              Open Job Matches &rarr;
+              {tRes('openJobMatches')}
             </Link>
           </div>
         ) : (
@@ -244,11 +247,11 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
             {/* Relevant Live Jobs */}
             <div className="space-y-3">
               <div className="text-xs font-extrabold uppercase tracking-wider text-[#1E293B] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" /> Top Live Jobs ({topJobs.length})
+                <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" /> {tRes('topLiveJobs', { count: topJobs.length })}
               </div>
               {topJobs.length === 0 ? (
                 <p className="text-xs text-[#475569] p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
-                  No active full-time listings in the current sync batch.
+                  {tRes('noActiveFullTime')}
                 </p>
               ) : (
                 topJobs.map((job) => (
@@ -261,17 +264,17 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                         </div>
                       </div>
                       <Badge variant={job.match_score !== null && job.match_score >= 60 ? 'yellow' : 'rose'}>
-                        {job.match_score !== null ? `${job.match_score}% Match` : 'Check Listing'}
+                        {job.match_score !== null ? `${job.match_score}% Match` : tRes('checkListing')}
                       </Badge>
                     </div>
                     {job.explanation && <p className="text-[11px] text-[#475569]">{job.explanation}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-[11px] text-[#475569]">
-                        Missing:{' '}
+                        {tRes('missingPrefix')}{' '}
                         {(job.missing_or_unconfirmed_skills || [])
                           .slice(0, 3)
                           .map((m) => m.canonical_name)
-                          .join(', ') || 'None'}
+                          .join(', ') || tRes('noneLabel')}
                       </span>
                       {job.original_application_url && (
                         <a
@@ -280,7 +283,7 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-bold text-[#4F46E5] hover:underline"
                         >
-                          Original Posting <ExternalLink className="w-3 h-3" />
+                          {tRes('originalPosting')} <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
                     </div>
@@ -292,11 +295,11 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
             {/* Relevant Live Internships */}
             <div className="space-y-3">
               <div className="text-xs font-extrabold uppercase tracking-wider text-[#1E293B] flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" /> Top Live Internships ({topInternships.length})
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" /> {tRes('topLiveInternships', { count: topInternships.length })}
               </div>
               {topInternships.length === 0 ? (
                 <p className="text-xs text-[#475569] p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
-                  No genuine active internship listings were reported by connected sources in this sync (none are fabricated).
+                  {tRes('noGenuineInternships')}
                 </p>
               ) : (
                 topInternships.map((intern) => (
@@ -309,17 +312,17 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                         </div>
                       </div>
                       <Badge variant={intern.match_score !== null && intern.match_score >= 60 ? 'yellow' : 'rose'}>
-                        {intern.match_score !== null ? `${intern.match_score}% Match` : 'Check Listing'}
+                        {intern.match_score !== null ? `${intern.match_score}% Match` : tRes('checkListing')}
                       </Badge>
                     </div>
                     {intern.explanation && <p className="text-[11px] text-[#475569]">{intern.explanation}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-[11px] text-[#475569]">
-                        Missing:{' '}
+                        {tRes('missingPrefix')}{' '}
                         {(intern.missing_or_unconfirmed_skills || [])
                           .slice(0, 3)
                           .map((m) => m.canonical_name)
-                          .join(', ') || 'None'}
+                          .join(', ') || tRes('noneLabel')}
                       </span>
                       {intern.original_application_url && (
                         <a
@@ -328,7 +331,7 @@ export const ResumeLiveAnalysis: React.FC<ResumeLiveAnalysisProps> = ({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-bold text-[#4F46E5] hover:underline"
                         >
-                          Original Posting <ExternalLink className="w-3 h-3" />
+                          {tRes('originalPosting')} <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
                     </div>

@@ -124,6 +124,11 @@ def _run_single_isolated_case(
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
+    if os.name == "nt":
+        # Windows C runtime requires SYSTEMROOT (for BCryptGenRandom in _Py_HashRandomization_Init)
+        for win_key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "COMSPEC"):
+            if win_key in os.environ:
+                safe_env[win_key] = os.environ[win_key]
 
     if lang == "python":
         script_path = Path(tmp_dir) / "main.py"

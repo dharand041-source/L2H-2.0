@@ -1,20 +1,21 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/navigation';
 import { Home, BookOpen, Terminal, Briefcase, User } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 
 export const MobileBottomNav: React.FC = () => {
   const pathname = usePathname();
+  const tNav = useTranslations('Navigation');
 
   const navItems = [
-    { label: 'Home', href: ROUTES.app.dashboard, icon: Home },
-    { label: 'Learn', href: ROUTES.app.learning.home, icon: BookOpen },
-    { label: 'Practice', href: ROUTES.app.practice.home, icon: Terminal },
-    { label: 'Jobs', href: ROUTES.app.opportunities.jobs, icon: Briefcase },
-    { label: 'Profile', href: ROUTES.app.profile, icon: User },
+    { label: tNav('mobileHome'), href: ROUTES.app.dashboard, icon: Home },
+    { label: tNav('mobileLearn'), href: ROUTES.app.learning.home, icon: BookOpen },
+    { label: tNav('mobilePractice'), href: ROUTES.app.practice.home, icon: Terminal },
+    { label: tNav('mobileJobs'), href: ROUTES.app.opportunities.jobs, icon: Briefcase },
+    { label: tNav('mobileProfile'), href: ROUTES.app.profile, icon: User },
   ];
 
   return (

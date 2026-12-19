@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, Field
 
 from app.core.auth import resolve_authenticated_user, resolve_mutation_user
+from app.core.i18n import resolve_request_locale, t_backend
 from app.r2.job_integration import extract_job_requirements, fetch_r3_standardized_jobs
 from app.r2.learning_engine import get_learning_resource_for_skill
 from app.r2.skill_catalog import SKILL_BY_ID, normalize_skill_token
@@ -138,8 +139,12 @@ class LearningProgressPayload(BaseModel):
 @router.get("/learning/recommendations")
 async def get_learning_recommendations(
     role_slug: Optional[str] = Query(default=None),
+    locale: Optional[str] = Query(default=None),
+    x_l2h_locale: Optional[str] = Header(default=None),
+    accept_language: Optional[str] = Header(default=None),
     user_id: str = Depends(resolve_authenticated_user),
 ):
+    resolved_locale = resolve_request_locale(locale, x_l2h_locale, accept_language)
     prefs = get_preferences(user_id)
     target_role = role_slug or prefs.get("target_role_slug") or "python-developer"
     attempts = list_r1_attempts(user_id)
@@ -163,11 +168,11 @@ async def get_learning_recommendations(
         reasons = []
         if weak_match:
             titles = [CHALLENGE_BY_ID[cid]["title"] for cid in weak_match if cid in CHALLENGE_BY_ID]
-            reasons.append(f"Recommended from coding challenge(s): {', '.join(titles[:2])}")
+            reasons.append(t_backend("learn_reason_weak", resolved_locale, titles=", ".join(titles[:2])))
         if is_r2_gap and role_match:
-            reasons.append(f"Matches unconfirmed/missing skill '{item['skill']}' for {target_role}")
+            reasons.append(t_backend("learn_reason_gap", resolved_locale, skill=item["skill"], role=target_role))
         if not reasons and role_match:
-            reasons.append(f"Aligned with {target_role} career pathway")
+            reasons.append(t_backend("learn_reason_aligned", resolved_locale, role=target_role))
 
         prog = saved_progress.get(item["topic_id"])
         priority_score = (3 if weak_match else 0) + (2 if is_r2_gap else 0) + (1 if role_match else 0)
@@ -186,6 +191,7 @@ async def get_learning_recommendations(
     return {
         "user_id": user_id,
         "role_slug": target_role,
+        "locale": resolved_locale,
         "weak_r1_challenge_ids": sorted(weak_challenge_ids),
         "recommendations": recommended,
     }
@@ -252,6 +258,7 @@ class InterviewEvaluateRequest(BaseModel):
     interview_type: str = "FULL_MOCK"
     stage_level: str = "Full Mock"
     answers: List[InterviewAnswerItem] = Field(min_length=1)
+    locale: Optional[str] = None
 
 
 @router.post("/interview/start")
@@ -308,7 +315,10 @@ async def evaluate_interview_answers(
     payload: InterviewEvaluateRequest,
     resolved_user: str = Depends(resolve_authenticated_user),
     authorization: Optional[str] = Header(default=None),
+    x_l2h_locale: Optional[str] = Header(default=None),
+    accept_language: Optional[str] = Header(default=None),
 ):
+    resolved_locale = resolve_request_locale(payload.locale, x_l2h_locale, accept_language)
     uid = resolve_mutation_user(payload.user_id, resolved_user, authorization)
     all_bank = {q["id"]: q for qs in INTERVIEW_QUESTION_BANK.values() for q in qs}
     turn_results = []
@@ -330,22 +340,22 @@ async def evaluate_interview_answers(
             "score": score,
             "word_count": words,
             "matched_concepts": hits,
-            "feedback": "Clear explanation with concrete technical terms."
+            "feedback": t_backend("interview_fb_strong", resolved_locale)
             if score >= 70
-            else "Add specific edge cases, trade-offs, complexity/metrics, or a concrete example.",
+            else t_backend("interview_fb_weak", resolved_locale),
         })
         if score >= 70:
-            strengths.append(f"Strong answer on {item.prompt[:55]}...")
+            strengths.append(t_backend("interview_strength", resolved_locale, prompt=item.prompt[:55]))
         else:
-            weak_areas.append(f"Needs deeper concrete examples for: {item.prompt[:55]}...")
+            weak_areas.append(t_backend("interview_weak", resolved_locale, prompt=item.prompt[:55]))
 
     overall = round(sum(t["score"] for t in turn_results) / max(len(turn_results), 1))
     recs = (
-        ["Practice failed R1 coding topics in Learning Hub to turn unverified claims into verified evidence."]
+        [t_backend("interview_rec_weak", resolved_locale)]
         if weak_areas
-        else ["Proceed to Job Matching to compare your verified profile against live openings."]
+        else [t_backend("interview_rec_strong", resolved_locale)]
     )
-    summary = f"Completed {len(turn_results)} interview question(s) with average score {overall}/100."
+    summary = t_backend("interview_summary", resolved_locale, count=len(turn_results), score=overall)
 
     saved = save_interview_session(
         user_id=uid,
@@ -360,7 +370,7 @@ async def evaluate_interview_answers(
         recommendations=recs,
         feedback_summary=summary,
     )
-    return {**saved, "turn_results": turn_results}
+    return {**saved, "turn_results": turn_results, "locale": resolved_locale}
 
 
 @router.get("/interview/history")
@@ -378,6 +388,7 @@ class UnifiedJobMatchRequest(BaseModel):
     include_expired: bool = False
     custom_jobs: Optional[List[Dict[str, Any]]] = None
     limit: int = Field(default=30, ge=1, le=200)
+    locale: Optional[str] = None
 
 
 def _skill_display_name(skill_id: str) -> str:
@@ -415,7 +426,10 @@ async def unified_job_matching(
     payload: UnifiedJobMatchRequest,
     resolved_user: str = Depends(resolve_authenticated_user),
     authorization: Optional[str] = Header(default=None),
+    x_l2h_locale: Optional[str] = Header(default=None),
+    accept_language: Optional[str] = Header(default=None),
 ):
+    resolved_locale = resolve_request_locale(payload.locale, x_l2h_locale, accept_language)
     """
     Scores live-synced R3 jobs & internships using the 5-factor formula while preserving
     exact skill provenance and treating unknown job/learner metadata neutrally:
@@ -634,12 +648,18 @@ async def unified_job_matching(
         total = None if insufficient else min(100, round(req_pts + ver_pts + exp_edu_score + role_align_score + pref_score))
 
         explanation = (
-            "Skill requirements were not itemized cleanly by this posting; review the original listing directly."
+            t_backend("job_match_insufficient", resolved_locale)
             if insufficient
-            else (
-                f"Estimated compatibility {total}%: matched {sum(1 for m in matched if not m.get('is_preferred'))}/{len(req_ids)} required skills "
-                f"({verified_hits} verified via R1 challenges). "
-                + (" ".join(eligibility_notes) if eligibility_notes else "Education and role alignment evaluated.")
+            else t_backend(
+                "job_match_summary",
+                resolved_locale,
+                total=total,
+                matched=sum(1 for m in matched if not m.get("is_preferred")),
+                required=len(req_ids),
+                verified=verified_hits,
+                notes=" ".join(eligibility_notes)
+                if eligibility_notes
+                else t_backend("job_match_default_notes", resolved_locale),
             )
         )
 
@@ -684,6 +704,7 @@ async def unified_job_matching(
     return {
         "user_id": uid,
         "target_role_slug": target_role,
+        "locale": resolved_locale,
         "feed_state": feed_state,
         "sync_status": sync_status_meta,
         "confirmed_skill_count": len(confirmed_ids),

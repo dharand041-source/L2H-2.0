@@ -13,6 +13,7 @@ import {
 import { COLOR_TOKENS } from '../packages/design-system/src/tokens';
 
 const APP_DIR = path.resolve(process.cwd(), 'apps/web/src/app');
+const LOCALE_APP_DIR = path.join(APP_DIR, '[locale]');
 
 function collectRouteStrings(obj: unknown): string[] {
   const results: string[] = [];
@@ -28,19 +29,19 @@ function collectRouteStrings(obj: unknown): string[] {
   return results;
 }
 
-function routeExistsInAppDir(routePath: string): boolean {
+function routeExistsInDir(baseDir: string, routePath: string): boolean {
   const clean = routePath.replace(/^\/+/, '');
   if (!clean) {
-    return fs.existsSync(path.join(APP_DIR, 'page.tsx'));
+    return fs.existsSync(path.join(baseDir, 'page.tsx'));
   }
 
-  const exactPage = path.join(APP_DIR, clean, 'page.tsx');
+  const exactPage = path.join(baseDir, clean, 'page.tsx');
   if (fs.existsSync(exactPage)) return true;
 
   // Check single dynamic segment at leaf (e.g. /app/analytics/skills -> app/analytics/[section]/page.tsx)
   const segments = clean.split('/');
   for (let i = segments.length - 1; i >= 0; i--) {
-    const parent = path.join(APP_DIR, ...segments.slice(0, i));
+    const parent = path.join(baseDir, ...segments.slice(0, i));
     if (!fs.existsSync(parent)) continue;
     const entries = fs.readdirSync(parent, { withFileTypes: true });
     for (const entry of entries) {
@@ -52,6 +53,10 @@ function routeExistsInAppDir(routePath: string): boolean {
     }
   }
   return false;
+}
+
+function routeExistsInAppDir(routePath: string): boolean {
+  return routeExistsInDir(LOCALE_APP_DIR, routePath) || routeExistsInDir(APP_DIR, routePath);
 }
 
 async function run() {
@@ -87,7 +92,15 @@ async function run() {
     'app/assessments/history/page.tsx',
   ];
   for (const rel of formerCollisions) {
-    assert.equal(fs.existsSync(path.join(APP_DIR, rel)), true, `Missing dedicated page for ${rel}`);
+    const exists =
+      fs.existsSync(path.join(LOCALE_APP_DIR, rel)) ||
+      fs.existsSync(path.join(APP_DIR, rel));
+    assert.equal(exists, true, `Missing dedicated page for ${rel}`);
+  }
+  // Validate English, Telugu, and Hindi locale message bundles exist
+  for (const locale of ['en', 'te', 'hi']) {
+    const msgPath = path.resolve(process.cwd(), 'apps/web/messages', `${locale}.json`);
+    assert.equal(fs.existsSync(msgPath), true, `Missing locale messages for ${locale}`);
   }
   console.log(`✓ All ${allRoutes.length} ROUTES entries resolve without 404s or catch-all collisions`);
 

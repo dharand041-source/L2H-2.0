@@ -13,6 +13,8 @@ import { NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { getSupabaseEnv, isValidSupabaseConfig, SUPABASE_CONFIG_ERROR } from '@/lib/supabase/config';
+import { isSupportedLocale, LOCALE_COOKIE_NAME, prefixPathnameWithLocale } from '@/i18n/locale-utils';
+import type { AppLocale } from '@/i18n/routing';
 
 function getOrigin(request: Request): string {
   const host = request.headers.get('host');
@@ -82,7 +84,9 @@ export async function GET(request: Request) {
   const error = requestUrl.searchParams.get('error');
   const errorDescription = requestUrl.searchParams.get('error_description');
   const origin = getOrigin(request);
-  const target = mode === 'signup' ? '/auth/signup' : '/auth/login';
+  const rawLocaleCookie = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+  const preferredLocale: AppLocale = isSupportedLocale(rawLocaleCookie) ? rawLocaleCookie : 'en';
+  const target = prefixPathnameWithLocale(mode === 'signup' ? '/auth/signup' : '/auth/login', preferredLocale);
 
   // Collect all auth session cookies written by Supabase SSR so every one is
   // explicitly attached to the final NextResponse.redirect(...) response.
@@ -187,7 +191,9 @@ export async function GET(request: Request) {
           }
 
           if (next) {
-            return redirectWithCookies(createRedirectUrl(origin, next));
+            return redirectWithCookies(
+              createRedirectUrl(origin, prefixPathnameWithLocale(next, preferredLocale))
+            );
           }
 
           const hasCompletedOnboarding = Boolean(
@@ -195,7 +201,10 @@ export async function GET(request: Request) {
           );
           const pendingRole = cookieStore.get('l2h_pending_role')?.value || null;
           const shouldOnboard = !existingProfile || !hasCompletedOnboarding || mode === 'signup';
-          const defaultDest = shouldOnboard ? '/onboarding' : '/app/dashboard';
+          const defaultDest = prefixPathnameWithLocale(
+            shouldOnboard ? '/onboarding' : '/app/dashboard',
+            preferredLocale
+          );
           return redirectWithCookies(
             createRedirectUrl(
               origin,
@@ -205,7 +214,7 @@ export async function GET(request: Request) {
           );
         } catch (profileErr) {
           console.error('Profile verification or creation error:', profileErr);
-          return redirectWithCookies(createRedirectUrl(origin, '/'));
+          return redirectWithCookies(createRedirectUrl(origin, prefixPathnameWithLocale('/', preferredLocale)));
         }
       }
     } catch (callbackErr: unknown) {
@@ -216,7 +225,7 @@ export async function GET(request: Request) {
   }
 
   return redirectWithCookies(
-    createRedirectUrl(origin, '/auth/login', {
+    createRedirectUrl(origin, target, {
       error: 'Authentication authorization code was not received.',
     })
   );

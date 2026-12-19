@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel
 from typing import List, Optional
 from uuid import UUID
@@ -7,6 +7,7 @@ from hashlib import sha256
 from app.schemas.domain_schemas import OpportunityRead, OpportunityType, EligibilityReport
 from app.providers.job import RemotiveJobAdapter, AdzunaJobAdapter
 from app.providers.ai import compute_deterministic_eligibility
+from app.core.i18n import resolve_request_locale
 
 router = APIRouter(prefix="/opportunities", tags=["Opportunities & Jobs"])
 
@@ -131,11 +132,19 @@ async def check_job_eligibility(
     opportunity_id: UUID,
     user_id: UUID,
     skills: Optional[str] = Query(default=None, description="Comma-separated candidate skills"),
+    locale: Optional[str] = Query(default=None, description="Response language (en, te, hi)"),
+    x_l2h_locale: Optional[str] = Header(default=None),
+    accept_language: Optional[str] = Header(default=None),
 ):
     """Deterministic qualification checker evaluating candidate skills against role requirements."""
+    resolved_locale = resolve_request_locale(locale, x_l2h_locale, accept_language)
     candidate_skills = [s.strip() for s in skills.split(",")] if skills else []
     job_spec = {
         "id": str(opportunity_id),
         "required_skills": ["JavaScript", "React", "SQL", "Node.js"],
     }
-    return compute_deterministic_eligibility({"id": str(user_id), "skills": candidate_skills}, job_spec)
+    return compute_deterministic_eligibility(
+        {"id": str(user_id), "skills": candidate_skills},
+        job_spec,
+        locale=resolved_locale,
+    )

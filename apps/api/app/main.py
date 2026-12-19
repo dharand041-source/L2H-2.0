@@ -17,6 +17,7 @@ from app.domains.r1 import router as r1_router
 from app.domains.platform import router as platform_router
 from app.domains.r3 import router as r3_router
 from app.domains.r4 import router as r4_router
+from app.domains.events import router as events_router
 
 def create_application() -> FastAPI:
     """Builds and configures the FastAPI service with CORS, timing telemetry, and domain routers."""
@@ -75,6 +76,7 @@ def create_application() -> FastAPI:
     app.include_router(platform_router, prefix=settings.API_V1_PREFIX)
     app.include_router(r3_router, prefix=settings.API_V1_PREFIX)
     app.include_router(r4_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(events_router, prefix=settings.API_V1_PREFIX)
 
     return app
 

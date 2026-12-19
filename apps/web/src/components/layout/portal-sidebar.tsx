@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { usePathname } from '@/i18n/navigation';
 import {
   LayoutDashboard,
   Compass,
@@ -23,6 +24,7 @@ import {
   Map,
   Bookmark,
   LineChart,
+  Calendar,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/routes';
 import { useCandidateState } from '@/lib/data/state-store';
@@ -32,6 +34,8 @@ import { useSidebar } from './sidebar-context';
 
 export const PortalSidebar: React.FC = () => {
   const pathname = usePathname();
+  const tNav = useTranslations('Navigation');
+  const tCommon = useTranslations('Common');
   const { state, signOut } = useCandidateState();
   const { close } = useSidebar();
   const [mounted, setMounted] = React.useState(false);
@@ -46,7 +50,7 @@ export const PortalSidebar: React.FC = () => {
   }, [pathname]);
 
   const user = {
-    name: mounted && state.user.name ? state.user.name : 'Candidate',
+    name: mounted && state.user.name ? state.user.name : tCommon('candidate'),
     email: mounted && state.user.email ? state.user.email : '',
     avatarUrl: mounted && state.user.avatarUrl ? state.user.avatarUrl : '',
   };
@@ -69,17 +73,17 @@ export const PortalSidebar: React.FC = () => {
   const navGroups: NavGroup[] = [
     {
       id: 'overview',
-      title: 'OVERVIEW',
+      title: tNav('groupOverview'),
       defaultOpen: true,
       items: [
         {
-          label: 'Career Dashboard',
+          label: tNav('careerDashboard'),
           href: ROUTES.app.dashboard,
           icon: <LayoutDashboard className="h-full w-full" />,
           isActive: pathname === ROUTES.app.dashboard,
         },
         {
-          label: 'Career Progress & Readiness',
+          label: tNav('careerProgress'),
           href: ROUTES.app.analytics.home,
           icon: <BarChart3 className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.analytics.home),
@@ -88,29 +92,29 @@ export const PortalSidebar: React.FC = () => {
     },
     {
       id: 'my-career',
-      title: 'MY CAREER',
+      title: tNav('groupMyCareer'),
       defaultOpen: true,
       items: [
         {
-          label: 'Resume & Skills',
+          label: tNav('resumeSkills'),
           href: ROUTES.app.resume.home,
           icon: <FileText className="h-full w-full" />,
           isActive: isResumeSkillsActive,
         },
         {
-          label: 'Career Paths',
+          label: tNav('careerPaths'),
           href: ROUTES.app.career.recommended,
           icon: <Compass className="h-full w-full" />,
           isActive: pathname?.startsWith('/app/career'),
         },
         {
-          label: 'Skill Gaps',
+          label: tNav('skillGaps'),
           href: ROUTES.app.skills.analysis,
           icon: <TrendingUp className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.skills.analysis),
         },
         {
-          label: 'My Learning Roadmap',
+          label: tNav('myLearningRoadmap'),
           href: ROUTES.app.learning.roadmap,
           icon: <Map className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.learning.roadmap),
@@ -119,23 +123,23 @@ export const PortalSidebar: React.FC = () => {
     },
     {
       id: 'learn-prove',
-      title: 'LEARN & PROVE',
+      title: tNav('groupLearnProve'),
       defaultOpen: true,
       items: [
         {
-          label: 'Learning Hub',
+          label: tNav('learningHub'),
           href: ROUTES.app.learning.home,
           icon: <BookOpen className="h-full w-full" />,
           isActive: isLearningHubActive,
         },
         {
-          label: 'Coding Arena',
+          label: tNav('codingArena'),
           href: ROUTES.app.practice.home,
           icon: <Terminal className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.practice.home),
         },
         {
-          label: 'Verified Portfolio',
+          label: tNav('verifiedPortfolio'),
           href: ROUTES.app.skillProof.home,
           icon: <Award className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.skillProof.home),
@@ -144,29 +148,29 @@ export const PortalSidebar: React.FC = () => {
     },
     {
       id: 'get-hired',
-      title: 'GET HIRED',
+      title: tNav('groupGetHired'),
       defaultOpen: true,
       items: [
         {
-          label: 'Interview Prep',
+          label: tNav('interviewPrep'),
           href: ROUTES.app.interview.home,
           icon: <Mic className="h-full w-full" />,
           isActive: isInterviewPrepActive,
         },
         {
-          label: 'Interview Performance',
+          label: tNav('interviewPerformance'),
           href: ROUTES.app.interview.history,
           icon: <LineChart className="h-full w-full" />,
           isActive: isInterviewPerformanceActive,
         },
         {
-          label: 'Job Matches',
+          label: tNav('jobMatches'),
           href: ROUTES.app.resume.jobMatch,
           icon: <Target className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.resume.jobMatch),
         },
         {
-          label: 'Job Openings',
+          label: tNav('jobOpenings'),
           href: ROUTES.app.opportunities.jobs,
           icon: <Briefcase className="h-full w-full" />,
           isActive:
@@ -174,45 +178,51 @@ export const PortalSidebar: React.FC = () => {
             pathname?.startsWith(ROUTES.app.opportunities.jobs),
         },
         {
-          label: 'Internships',
+          label: tNav('internships'),
           href: ROUTES.app.opportunities.internships,
           icon: <Layers className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.opportunities.internships),
         },
         {
-          label: 'Saved Opportunities',
+          label: tNav('savedOpportunities'),
           href: ROUTES.app.opportunities.saved,
           icon: <Bookmark className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.opportunities.saved),
         },
         {
-          label: 'Application Tracker',
+          label: tNav('applicationTracker'),
           href: ROUTES.app.applications.home,
           icon: <Kanban className="h-full w-full" />,
           isActive: pathname?.startsWith(ROUTES.app.applications.home),
+        },
+        {
+          label: tNav('events'),
+          href: ROUTES.app.events,
+          icon: <Calendar className="h-full w-full" />,
+          isActive: pathname?.startsWith(ROUTES.app.events),
         },
       ],
     },
     {
       id: 'account',
-      title: 'ACCOUNT',
+      title: tNav('groupAccount'),
       defaultOpen: true,
       items: [
         {
-          label: 'My Profile',
+          label: tNav('myProfile'),
           href: ROUTES.app.profile,
           icon: <User className="h-full w-full" />,
           isActive: pathname === ROUTES.app.profile,
         },
         {
-          label: 'Notifications',
+          label: tNav('notifications'),
           href: ROUTES.app.notifications,
           icon: <Bell className="h-full w-full" />,
           isActive: pathname === ROUTES.app.notifications,
           badgeCount: unreadCount,
         },
         {
-          label: 'Settings',
+          label: tNav('settings'),
           href: ROUTES.app.settings,
           icon: <Settings className="h-full w-full" />,
           isActive: pathname === ROUTES.app.settings,
@@ -222,7 +232,7 @@ export const PortalSidebar: React.FC = () => {
   ];
 
   const logoutItem = {
-    label: 'Log Out',
+    label: tNav('logOut'),
     icon: <LogOut className="h-full w-full" />,
     onClick: () => signOut(),
   };
