@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { forwardToFastApi } from '@/lib/r2/api-proxy';
 import { extractR2SkillsTS } from '@/lib/r2/r2-engine';
 import { parseResumeContent, computeNormalizedTextHash } from '@/lib/resume/resume-parser';
+import { extractResumeBinaryOnServer } from '@/lib/resume/server-binary-extractor';
 import { buildFastApiAuthHeaders, resolveServerLearner } from '@/lib/auth/server-user';
 
 export const dynamic = 'force-dynamic';
@@ -73,27 +74,49 @@ export async function POST(request: NextRequest) {
       }
 
       if (file) {
-        const nameLower = file.name.toLowerCase();
-        if (!nameLower.endsWith('.pdf') && !nameLower.endsWith('.docx') && !nameLower.endsWith('.txt')) {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const extracted = extractResumeBinaryOnServer(buffer, file.name, file.type);
+        if (!extracted.ok) {
           return NextResponse.json(
-            { ok: false, status: 'UNSUPPORTED', error: 'Unsupported format. Upload PDF, DOCX, or TXT.' },
+            {
+              ok: false,
+              status: extracted.status,
+              file_name: extracted.file_name,
+              file_type: extracted.file_type,
+              needs_ocr: extracted.needs_ocr,
+              is_scanned_pdf: extracted.is_scanned_pdf,
+              error: extracted.error || 'Could not parse uploaded resume.',
+              extractor: 'nextjs-binary-zlib',
+            },
             { status: 400 }
           );
         }
-        if (file.size === 0) {
-          return NextResponse.json(
-            { ok: false, status: 'EMPTY', error: 'Uploaded file is empty (0 bytes).' },
-            { status: 400 }
-          );
-        }
-        return NextResponse.json(
-          {
-            ok: false,
-            status: 'UNAVAILABLE',
-            error: 'Python PDF/DOCX extractor (FastAPI :8000) is offline. Start `npm run dev:api` or paste resume text.',
-          },
-          { status: 503 }
-        );
+
+        const parsed = parseResumeContent(extracted.raw_text);
+        const skills = extractR2SkillsTS(extracted.raw_text, 'RESUME');
+        return NextResponse.json({
+          ok: true,
+          status: 'PARSED',
+          resume_id: `local-${extracted.checksum.slice(0, 16)}`,
+          file_name: extracted.file_name,
+          file_type: extracted.file_type,
+          file_size_bytes: extracted.file_size_bytes,
+          checksum: extracted.checksum,
+          raw_text: extracted.raw_text,
+          extracted_text_length: extracted.raw_text.length,
+          preview_blocks: extracted.preview_blocks,
+          contact: parsed.contact,
+          education: parsed.education,
+          experience: parsed.experience,
+          projects: parsed.projects,
+          certifications: [],
+          total_years_experience: parsed.totalYearsExperience,
+          extracted_skills: skills,
+          section_detection: parsed.sectionDetection,
+          is_scanned_pdf: false,
+          needs_ocr: false,
+          extractor: 'nextjs-binary-zlib',
+        });
       }
     }
 

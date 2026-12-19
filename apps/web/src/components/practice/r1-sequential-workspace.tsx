@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ROUTES } from '@/lib/routes';
 import { mapCareerSlugToR1Pathway } from '@/lib/data/careers-data';
+import { runChallengeTestCases } from '@/lib/execution/multi-lang-evaluator';
 import { CodeEditorPane } from './code-editor-pane';
 
 interface R1RoleSummary {
@@ -217,6 +218,59 @@ export const R1SequentialWorkspace: React.FC<{
         }),
       });
       const data = await res.json();
+      if (data?.sandbox_fallback) {
+        const evalLang = activeLanguage === 'javascript' ? 'JavaScript' : 'Python';
+        if (useCustomStdin) {
+          const workerRes = await runChallengeTestCases(evalLang, code, [
+            {
+              id: 'custom',
+              name: 'Custom Input Run',
+              inputDisplay: customInput || '(none)',
+              stdin: customInput,
+              expectedOutput: '',
+              isHidden: false,
+            },
+          ]);
+          const row = workerRes.rows[0];
+          setRunResult({
+            mode: 'CUSTOM_INPUT',
+            status: row?.error ? 'RUNTIME_ERROR' : 'OK',
+            stdout: row?.actualOutput === '(empty)' ? '' : row?.actualOutput || '',
+            error: row?.error || workerRes.runtimeError || null,
+            execution_time_ms: workerRes.executionTimeMs,
+          });
+        } else {
+          const workerRes = await runChallengeTestCases(
+            evalLang,
+            code,
+            (activeChallenge.public_tests || []).map((pt, i) => ({
+              id: `pub-${i}`,
+              name: pt.name,
+              inputDisplay: pt.stdin || '(none)',
+              stdin: pt.stdin,
+              expectedOutput: pt.expected,
+              isHidden: false,
+            }))
+          );
+          setRunResult({
+            mode: 'PUBLIC_SAMPLE_RUN',
+            status: workerRes.runtimeError ? 'RUNTIME_ERROR' : workerRes.allPassed ? 'ACCEPTED' : 'WRONG_ANSWER',
+            passed_count: workerRes.passedCount,
+            total_count: workerRes.totalCount,
+            execution_time_ms: workerRes.executionTimeMs,
+            error: workerRes.runtimeError || null,
+            public_results: workerRes.rows.map((r, i) => ({
+              name: r.name,
+              stdin: activeChallenge.public_tests[i]?.stdin || '',
+              expected: r.expectedOutput,
+              actual_output: r.actualOutput,
+              passed: r.passed,
+              error: r.error,
+            })),
+          });
+        }
+        return;
+      }
       setRunResult(data);
     } catch {
       setErrorMsg('Execution request failed. Check backend connection.');
@@ -246,6 +300,43 @@ export const R1SequentialWorkspace: React.FC<{
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data?.detail || data?.error || 'Submission rejected.');
+        return;
+      }
+      if (data?.sandbox_fallback) {
+        const evalLang = activeLanguage === 'javascript' ? 'JavaScript' : 'Python';
+        const workerRes = await runChallengeTestCases(
+          evalLang,
+          code,
+          (activeChallenge.public_tests || []).map((pt, i) => ({
+            id: `pub-${i}`,
+            name: pt.name,
+            inputDisplay: pt.stdin || '(none)',
+            stdin: pt.stdin,
+            expectedOutput: pt.expected,
+            isHidden: false,
+          }))
+        );
+        setSubmitResult({
+          challenge_id: activeChallenge.challenge_id,
+          role_slug: activeChallenge.role_slug,
+          status: workerRes.allPassed ? 'PUBLIC_PASSED_SERVER_REQUIRED' : 'WRONG_ANSWER',
+          score: workerRes.totalCount > 0 ? Math.round((workerRes.passedCount / workerRes.totalCount) * 100) : 0,
+          pass_threshold: activeChallenge.pass_threshold,
+          passed: false,
+          passed_tests: workerRes.passedCount,
+          total_tests: workerRes.totalCount,
+          execution_time_ms: workerRes.executionTimeMs,
+          error:
+            'Browser Web Worker verified public sample tests, but hidden-test grading and R1 badge issuance require the FastAPI sandbox (`API_URL`).',
+          public_results: workerRes.rows.map((r, i) => ({
+            name: r.name,
+            stdin: activeChallenge.public_tests[i]?.stdin || '',
+            expected: r.expectedOutput,
+            actual_output: r.actualOutput,
+            passed: r.passed,
+            error: r.error,
+          })),
+        });
         return;
       }
       setSubmitResult(data);

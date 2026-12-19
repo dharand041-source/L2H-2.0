@@ -649,6 +649,7 @@ export async function runChallengeTestCases(
           const __lines = __stdin.replace(/\\r\\n/g, '\\n').split('\\n');
           let __lineIdx = 0;
           const readline = () => (__lineIdx < __lines.length ? __lines[__lineIdx++] : '');
+          const requireInput = () => __stdin;
           const input = readline;
           const __logs = [];
           const console = {

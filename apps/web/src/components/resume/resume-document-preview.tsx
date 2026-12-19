@@ -57,6 +57,7 @@ interface ResumeDocumentPreviewProps {
   processingStatus?: string;
   isProcessing?: boolean;
   localPdfBlobUrl?: string | null;
+  fallbackBlocks?: DocxPreviewBlock[] | null;
   onRequestReplace: () => void;
 }
 
@@ -98,6 +99,7 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
   fileSizeBytes,
   isProcessing = false,
   localPdfBlobUrl,
+  fallbackBlocks,
   onRequestReplace,
 }) => {
   const [page, setPage] = useState<number>(1);
@@ -118,8 +120,20 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
 
   const fetchPreview = useCallback(
     async (targetPage: number, targetZoom: number) => {
-      if (!resumeId) {
-        setPreview(null);
+      if (!resumeId || resumeId.startsWith('local-')) {
+        if (fallbackBlocks && fallbackBlocks.length > 0 && (fileType || '').toUpperCase() !== 'PDF') {
+          setPreview({
+            ok: true,
+            preview_type: (fileType || 'DOCX').toUpperCase(),
+            page_count: 1,
+            current_page: 1,
+            blocks: fallbackBlocks,
+            file_name: fileName,
+            file_type: fileType,
+          });
+        } else {
+          setPreview(null);
+        }
         return;
       }
       setLoading(true);
@@ -132,23 +146,39 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
         const data = await res.json();
         const detail = data?.detail || data;
         if (!res.ok || !detail?.ok) {
+          if (fallbackBlocks && fallbackBlocks.length > 0 && (fileType || '').toUpperCase() !== 'PDF') {
+            setPreview({
+              ok: true,
+              preview_type: (fileType || 'DOCX').toUpperCase(),
+              page_count: 1,
+              current_page: 1,
+              blocks: fallbackBlocks,
+              file_name: fileName,
+              file_type: fileType,
+            });
+            return;
+          }
           setPreview(null);
-          setError(
-            detail?.error ||
-              data?.error ||
-              'Document preview is temporarily unavailable for this resume.'
-          );
+          if (!localPdfBlobUrl) {
+            setError(
+              detail?.error ||
+                data?.error ||
+                'Document preview is temporarily unavailable for this resume.'
+            );
+          }
           return;
         }
         setPreview(detail);
       } catch {
         setPreview(null);
-        setError('Unable to load document preview right now. Please try again.');
+        if (!localPdfBlobUrl) {
+          setError('Unable to load document preview right now. Please try again.');
+        }
       } finally {
         setLoading(false);
       }
     },
-    [resumeId]
+    [resumeId, fallbackBlocks, fileName, fileType, localPdfBlobUrl]
   );
 
   useEffect(() => {
@@ -157,12 +187,22 @@ export const ResumeDocumentPreview: React.FC<ResumeDocumentPreviewProps> = ({
 
   const handleOpenOriginal = async () => {
     if (!resumeId) return;
+    if (resumeId.startsWith('local-') && localPdfBlobUrl) {
+      window.open(localPdfBlobUrl, '_blank', 'noopener,noreferrer');
+      setDownloadNote('Opened your current session PDF document.');
+      return;
+    }
     setDownloading(true);
     setDownloadNote(null);
     try {
       const res = await fetch(`/api/r4/resumes/${encodeURIComponent(resumeId)}/download-url`);
       const data = await res.json();
       if (!res.ok || !data?.download_url) {
+        if (localPdfBlobUrl) {
+          window.open(localPdfBlobUrl, '_blank', 'noopener,noreferrer');
+          setDownloadNote('Opened local session copy of your resume.');
+          return;
+        }
         setDownloadNote(data?.detail || data?.error || 'Could not authorize original resume download.');
         return;
       }

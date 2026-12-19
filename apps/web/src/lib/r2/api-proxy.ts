@@ -4,6 +4,17 @@
  * lets callers fall back cleanly to deterministic TypeScript logic if offline.
  */
 
+export function isRemoteBackendConfigured(): boolean {
+  if (process.env.API_URL && process.env.API_URL.trim().length > 0) {
+    return true;
+  }
+  // On Vercel serverless without an explicit external API_URL, 127.0.0.1:8000 is not running.
+  if (process.env.VERCEL) {
+    return false;
+  }
+  return true;
+}
+
 export function getFastApiOrigin(): string {
   return (process.env.API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 }
@@ -13,6 +24,9 @@ export async function forwardToFastApiV1(
   init: RequestInit = {},
   timeoutMs = 2000
 ): Promise<Response | null> {
+  if (!isRemoteBackendConfigured()) {
+    return null;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

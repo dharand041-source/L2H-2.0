@@ -20,7 +20,7 @@ import { useCandidateState } from '@/lib/data/state-store';
 import { getCareerBySlug } from '@/lib/data/careers-data';
 import { ResumeStore } from '@/lib/resume/resume-store';
 import { ResumeVersion } from '@/lib/resume/resume-types';
-import { ResumeDocumentPreview } from '@/components/resume/resume-document-preview';
+import { ResumeDocumentPreview, type DocxPreviewBlock } from '@/components/resume/resume-document-preview';
 import { ResumeExtractedEditor } from '@/components/resume/resume-extracted-editor';
 import { ResumeLiveAnalysis, type LiveMatchItem } from '@/components/resume/resume-live-analysis';
 import { ResumeTextHighlightsBox } from '@/components/resume/resume-text-highlights-box';
@@ -59,6 +59,7 @@ export default function ResumeAndATSPage() {
   const [activeResumeId, setActiveResumeId] = useState<string | null>(null);
   const [activeFileSizeBytes, setActiveFileSizeBytes] = useState<number | undefined>(undefined);
   const [localPdfBlobUrl, setLocalPdfBlobUrl] = useState<string | null>(null);
+  const [fallbackPreviewBlocks, setFallbackPreviewBlocks] = useState<DocxPreviewBlock[] | null>(null);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -287,6 +288,7 @@ export default function ResumeAndATSPage() {
           extracted = data.raw_text || '';
           nextResumeId = data.resume_id || null;
           nextFileSize = data.file_size_bytes || file.size;
+          setFallbackPreviewBlocks(Array.isArray(data.preview_blocks) ? data.preview_blocks : null);
           parsedSkills = Array.isArray(data.extracted_skills) ? data.extracted_skills : extractR2SkillsTS(extracted, 'RESUME');
           metaUpdate = {
             status: data.status,
@@ -778,6 +780,7 @@ Project Intern | Campus Tech Lab
                 processingStatus={r2ParseMeta?.status || 'PARSED'}
                 isProcessing={isProcessing}
                 localPdfBlobUrl={localPdfBlobUrl}
+                fallbackBlocks={fallbackPreviewBlocks}
                 onRequestReplace={() => setConfirmReplaceOpen(true)}
               />
             </div>
