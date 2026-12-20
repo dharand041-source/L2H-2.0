@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-20T06:20:00Z",
+  "workflows": [
+    { "name": "R1 Isolated Sandbox & Grading", "environment": "local_python_sandbox_and_sqlite", "status": "REAL INTEGRATION PASS" },
+    { "name": "R2 Skill Extraction & Job Matching", "environment": "local_fastapi_engine", "status": "REAL INTEGRATION PASS" },
+    { "name": "R3 Live Job Sync & Deduplication", "environment": "live_public_apis_and_sqlite", "status": "REAL INTEGRATION PASS" },
+    { "name": "R3 Live Events Aggregation", "environment": "live_public_feeds", "status": "REAL INTEGRATION PASS" },
+    { "name": "Playwright Full User Journey", "environment": "mock_supabase_127_0_0_1_54321", "status": "MOCK ONLY" },
+    { "name": "Live Supabase Learner/Recruiter/Admin Persistence", "environment": "remote_supabase", "status": "MANUAL CONFIRMATION REQUIRED" }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "total_pairs": 50,
+  "correct_predictions": 50,
+  "accuracy": 1.0,
+  "accuracy_pct": 100.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "classification_threshold": 45,
+  "confusion_matrix": {
+    "true_positive_good_fit": 26,
+    "false_positive": 0,
+    "true_negative_poor_fit": 24,
+    "false_negative": 0
+  },
+  "evaluation_date": "2026-12-20T05:16:05.302726+00:00",
+  "model_version": "60% required + 20% preferred + 20% related",
+  "per_role_breakdown": {
+    "frontend": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 77.67,
+      "avg_poor_score": 2.33
+    },
+    "backend": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 75.83,
+      "avg_poor_score": 2.33
+    },
+    "data_ml": {
+      "total": 12,
+      "correct": 12,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 76.17,
+      "avg_poor_score": 0.0
+    },
+    "fullstack": {
+      "total": 4,
+      "correct": 4,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 80.0,
+      "avg_poor_score": 15.5
+    },
+    "data_analyst": {
+      "total": 3,
+      "correct": 3,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 77.5,
+      "avg_poor_score": 0.0
+    },
+    "ai_llm": {
+      "total": 3,
+      "correct": 3,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 68.5,
+      "avg_poor_score": 0.0
+    },
+    "qa_automation": {
+      "total": 2,
+      "correct": 2,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 100.0,
+      "avg_poor_score": 17.0
+    },
+    "devops": {
+      "total": 2,
+      "correct": 2,
+      "accuracy_pct": 100.0,
+      "avg_good_score": 84.0,
+      "avg_poor_score": 0.0
+    }
+  },
+  "performance_benchmark": {
+    "jobs_evaluated": 200,
+    "elapsed_ms": 9.1,
+    "under_2000ms_target_met": true
+  }
+}

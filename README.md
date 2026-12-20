@@ -1,10 +1,13 @@
 # Learn-2-Hire 2.0
 
+![CI](https://github.com/dharand041-source/L2H-2.0/actions/workflows/ci-tests.yml/badge.svg)
+
 **AI-Powered Skill-to-Employment Platform**  
 **LEARN → PROVE → MATCH → GET HIRED**
 
 - **Source Repository:** [https://github.com/dharand041-source/L2H-2.0](https://github.com/dharand041-source/L2H-2.0)
 - **Live Frontend Deployment:** [https://l2-h-2-0.vercel.app/](https://l2-h-2-0.vercel.app/)
+- **Evaluation & Architecture Docs:** [EVALUATION.md](./EVALUATION.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [SECURITY.md](./SECURITY.md) | [TESTING.md](./TESTING.md) | [DEMO.md](./DEMO.md)
 - **Version:** `2.0.0`
 
 ---
@@ -686,15 +689,29 @@ docker compose up --build
 
 ### Running Tests & Benchmarks
 ```bash
+npm run verify                                                           # Full Phase-2 verification gate
 npm run test:unit                                                        # Frontend Vitest suite
 npm run test:api                                                         # FastAPI pytest suite
 npm run test:coverage                                                    # Backend pytest with >= 60% coverage gate
-python -m pytest -c apps/api/pyproject.toml apps/api/tests/ --cov=app --cov-report=term-missing
-python scripts/performance_test.py                                       # 200-job matching benchmark (< 2.00s target)
+npm run benchmark                                                        # 200-job matching benchmark (< 2.00s target)
+npm run evaluate                                                         # 50-pair R2 accuracy evaluation (>= 80% target)
 node scripts/mobile_performance_test.mjs                                 # Mid-range mobile load benchmark (against port 3010)
+node scripts/accessibility_audit.mjs                                     # WCAG 2.1 AA + 360px overflow audit
 npm run test:e2e                                                         # Playwright end-to-end tests
-npm run test:all                                                         # Full sequential pipeline (all checks + build)
+npm run test:all                                                         # Full 14-stage CI pipeline
 ```
+
+### Measured Verification Results
+| Metric | Required | Actual Measured Result | Evidence |
+|---|---|---|---|
+| Coding challenges (R1) | ≥ 10 | 30 challenges (3 roles × 10) | [docs/evidence/R1/README.md](./docs/evidence/R1/README.md) |
+| Labelled pairs & Accuracy (R2) | ≥ 50 / ≥ 80% | 50 pairs / 100.0% accuracy | [reports/accuracy-report.md](./reports/accuracy-report.md) |
+| Live job & event sources (R3) | ≥ 1 | Remotive/Adzuna + 7 free event feeds | [docs/evidence/R3/README.md](./docs/evidence/R3/README.md) |
+| Languages & 360px layout (R5) | 3 languages | en, te, hi (2,951 keys) + 0px overflow at 360px | [reports/accessibility-report.html](./reports/accessibility-report.html) |
+| 200-job matching (NFR) | < 2.00s | 0.0117s avg / 0.0127s worst | [reports/performance-report.json](./reports/performance-report.json) |
+| Backend coverage (NFR) | ≥ 60% | 83.97% (56/56 pytest passing) | [reports/coverage-summary.json](./reports/coverage-summary.json) |
+| End-to-end tests (NFR) | ≥ 1 | 5/5 Playwright tests passing | [TESTING.md](./TESTING.md) |
+| One-command setup (NFR) | 1 command | `npm run start:dev` / `docker compose up --build` | [scripts/dev-setup.mjs](./scripts/dev-setup.mjs) |
 
 ### Troubleshooting
 - **Supabase sign-in error**: Ensure `apps/web/.env.local` has valid `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` values and restart the dev server.

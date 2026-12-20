@@ -18,6 +18,7 @@
     "filter": "Filter",
     "all": "All",
     "reset": "Reset",
+    "voiceUnavailable": "Voice output is not available on this device.",
     "close": "Close",
     "open": "Open",
     "explore": "Explore",

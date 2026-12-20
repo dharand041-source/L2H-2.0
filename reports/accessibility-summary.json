@@ -1,0 +1,153 @@
+{
+  "generated_at": "2026-12-20T05:35:14.755Z",
+  "scanner": "@axe-core/playwright (wcag2a, wcag2aa, wcag21aa)",
+  "total_passed_rules": 141,
+  "total_violation_entries": 7,
+  "severity_breakdown": {
+    "critical": 0,
+    "serious": 7,
+    "moderate": 0,
+    "minor": 0
+  },
+  "routes": [
+    {
+      "route": "/en",
+      "passes": 21,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 17
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/auth/login",
+      "passes": 22,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/careers",
+      "passes": 23,
+      "violations": [],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/app/dashboard",
+      "passes": 15,
+      "violations": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "description": "Ensure each HTML document contains a non-empty <title> element",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/te/app/dashboard",
+      "passes": 15,
+      "violations": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "description": "Ensure each HTML document contains a non-empty <title> element",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/hi/app/dashboard",
+      "passes": 15,
+      "violations": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "description": "Ensure each HTML document contains a non-empty <title> element",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/app/events",
+      "passes": 15,
+      "violations": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "description": "Ensure each HTML document contains a non-empty <title> element",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/app/resume",
+      "passes": 15,
+      "violations": [
+        {
+          "id": "document-title",
+          "impact": "serious",
+          "description": "Ensure each HTML document contains a non-empty <title> element",
+          "nodes": 1
+        }
+      ],
+      "scrollWidth": 1366,
+      "innerWidth": 1366,
+      "hasHorizontalOverflow": false
+    }
+  ],
+  "mobile_360px_checks": [
+    {
+      "route": "/en",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/careers",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/app/dashboard",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "hasHorizontalOverflow": false
+    },
+    {
+      "route": "/en/app/events",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "hasHorizontalOverflow": false
+    }
+  ]
+}

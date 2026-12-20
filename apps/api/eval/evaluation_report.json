@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T04:52:30.433554+00:00",
+  "generated_at": "2026-12-20T06:21:24.381478+00:00",
   "dataset": "resume_job_pairs_50.csv",
   "total_pairs": 50,
   "decision_threshold": 45,
@@ -19,7 +19,7 @@
   },
   "performance_benchmark": {
     "jobs_evaluated": 200,
-    "elapsed_ms": 30.98,
+    "elapsed_ms": 13.12,
     "under_2000ms_target_met": true
   },
   "per_role_breakdown": {

@@ -12,6 +12,7 @@
     "dev:all": "concurrently \"npm run dev --workspace=apps/web\" \"npm run dev:api\"",
     "setup": "node scripts/dev-setup.mjs --check",
     "start:dev": "node scripts/dev-setup.mjs",
+    "start:phase2": "npm run setup && npm run start:dev",
     "dev:api": "uvicorn app.main:app --reload --reload-dir apps/api/app --app-dir apps/api --port 8000",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
@@ -22,6 +23,10 @@
     "test:api": "python -m pytest -c apps/api/pyproject.toml apps/api/tests/ -q",
     "test:coverage": "python -m pytest -c apps/api/pyproject.toml apps/api/tests/ --cov=app --cov-report=term-missing --cov-fail-under=60 -q",
     "test:perf": "python scripts/performance_test.py",
+    "benchmark": "python scripts/performance_test.py",
+    "evaluate": "python apps/api/eval/evaluate_r2.py",
+    "verify": "node scripts/verify.mjs",
+    "verify:phase2": "node scripts/verify-phase2.mjs",
     "test:e2e": "playwright test",
     "test:all": "node scripts/run-all-tests.mjs",
     "test:backend": "python -m unittest discover -s apps/api/tests -p \"test_*.py\"",
@@ -32,6 +37,7 @@
     "test:master": "npx tsx scripts/test-master-l2h-engine.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "concurrently": "^9.1.2",
     "tsx": "^4.23.16",

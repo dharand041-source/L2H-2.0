@@ -1,0 +1,14 @@
+{
+  "total_challenges": 30,
+  "role_distribution": {
+    "python-developer": 10,
+    "data-analyst": 10,
+    "ai-ml-engineer": 10
+  },
+  "passed_submission_status": "ACCEPTED",
+  "passed_count": 1,
+  "failed_submission_status": "WRONG_ANSWER",
+  "failed_passed_count": 0,
+  "execution_time_ms": 114,
+  "sandbox_mode": "local_isolated_python_-I_ast_firewall"
+}

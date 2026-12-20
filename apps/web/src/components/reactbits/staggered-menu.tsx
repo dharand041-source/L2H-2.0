@@ -88,6 +88,12 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const openRef = useRef(false);
   const panelRef = useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    if (panelRef.current) {
+      panelRef.current.inert = !open;
+    }
+  }, [open]);
   const preLayersRef = useRef<HTMLDivElement | null>(null);
   const preLayerElsRef = useRef<HTMLElement[]>([]);
   const plusHRef = useRef<HTMLSpanElement | null>(null);

@@ -1,0 +1,17 @@
+AARAV SHARMA (SYNTHETIC DEMO CANDIDATE)
+Email: aarav.demo@learn2hire.test | Location: Hyderabad, India
+Target Role: Full-Stack Web Developer
+
+SUMMARY
+Early-career software developer focused on Python backend APIs, relational databases, and modern web applications.
+
+TECHNICAL SKILLS
+Python, SQL, PostgreSQL, JavaScript, HTML, CSS, Git, REST APIs, Flask, Pandas
+
+PROJECTS
+1. Campus Job Readiness Tracker
+   - Built REST APIs with Python and Flask backed by PostgreSQL.
+   - Implemented SQL analytics dashboards and Git-based CI workflows.
+
+EDUCATION
+B.Tech in Computer Science & Engineering (Synthetic Demo Record)

@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-20T06:24:02.390Z",
+  "passed": true,
+  "checks": [
+    {
+      "id": "DEP",
+      "label": "Dependency & environment verification",
+      "status": "PASS",
+      "duration_sec": 0.98
+    },
+    {
+      "id": "TS",
+      "label": "TypeScript compilation (all workspaces)",
+      "status": "PASS",
+      "duration_sec": 12.98
+    },
+    {
+      "id": "LINT",
+      "label": "ESLint code quality",
+      "status": "PASS",
+      "duration_sec": 11.14
+    },
+    {
+      "id": "R5_I18N",
+      "label": "R5 Translation completeness (en, te, hi)",
+      "status": "PASS",
+      "duration_sec": 2.7
+    },
+    {
+      "id": "DDL",
+      "label": "Database DDL & RLS integrity (39 tables)",
+      "status": "PASS",
+      "duration_sec": 2.3
+    },
+    {
+      "id": "R2_EVAL",
+      "label": "R2 50-pair accuracy evaluation (>= 80%)",
+      "status": "PASS",
+      "duration_sec": 6.27
+    },
+    {
+      "id": "NFR_BENCH",
+      "label": "NFR 200-job benchmark (< 2.00s)",
+      "status": "PASS",
+      "duration_sec": 1.16
+    },
+    {
+      "id": "FE_UNIT",
+      "label": "Frontend Vitest unit & component suite",
+      "status": "PASS",
+      "duration_sec": 15.27
+    },
+    {
+      "id": "BE_COV",
+      "label": "Backend pytest suite + >= 60% coverage",
+      "status": "PASS",
+      "duration_sec": 24.18
+    },
+    {
+      "id": "E2E",
+      "label": "Playwright end-to-end user journey",
+      "status": "PASS",
+      "duration_sec": 55.85
+    },
+    {
+      "id": "BUILD",
+      "label": "Next.js production build",
+      "status": "PASS",
+      "duration_sec": 61.19
+    }
+  ]
+}

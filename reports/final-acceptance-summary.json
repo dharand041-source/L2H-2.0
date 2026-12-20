@@ -1,0 +1,55 @@
+{
+  "generated_at": "2026-12-20T06:24:02.442Z",
+  "environment": "win32 / Node 24.22.0",
+  "automated_verification": "PASS",
+  "acceptance_readiness": "AUTOMATED CHECKS PASSED — MANUAL CONFIRMATION REQUIRED",
+  "sections": {
+    "R1": {
+      "challenge_count": 30,
+      "role_count": 3,
+      "isolated_execution": "PASS"
+    },
+    "R2": {
+      "pairs": 50,
+      "accuracy_pct": 100,
+      "precision": 1,
+      "recall": 1,
+      "f1_score": 1,
+      "human_label_confirmation": "MANUAL CONFIRMATION REQUIRED"
+    },
+    "R3": {
+      "raw_fetched": 46,
+      "unique_stored": 37,
+      "dedup_second_sync_inserted": 0,
+      "status": "PASS"
+    },
+    "R4": {
+      "rbac_rate_limit_audit": "PASS",
+      "live_supabase_integration": "MANUAL CONFIRMATION REQUIRED"
+    },
+    "R5": {
+      "languages": [
+        "en",
+        "te",
+        "hi"
+      ],
+      "accessibility_critical": 0,
+      "mobile_360px_overflow": "PASS",
+      "tts_control_flow": "PASS (MOCK ONLY)",
+      "tts_physical_listening": "MANUAL CONFIRMATION REQUIRED"
+    },
+    "NFR": {
+      "matching_200_jobs_ms": 9.1,
+      "mobile_routes_under_3s": "8/8",
+      "e2e_tests": "PASS (MOCK ONLY)",
+      "clean_setup_local": "PASS",
+      "docker_compose": "NOT VERIFIED (Docker absent)"
+    }
+  },
+  "outstanding_manual_confirmations": [
+    "Confirm audible Telugu (te-IN) and Hindi (hi-IN) TTS playback on physical device",
+    "Confirm live Supabase learner/recruiter/admin persistence & COMPLETE_SUPABASE_REPAIR.sql execution",
+    "Confirm independent human labelling provenance for 50-pair R2 dataset",
+    "Record 3-minute demonstration video and verify clean clone on a second machine"
+  ]
+}

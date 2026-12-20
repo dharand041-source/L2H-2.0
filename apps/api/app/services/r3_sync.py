@@ -256,6 +256,9 @@ async def synchronize_live_opportunities(
         seen_dedup_sigs: Set[str] = set()
         seen_ids_by_source: Dict[str, Set[str]] = {}
         errors: List[str] = []
+        raw_fetched_count = 0
+        invalid_excluded_count = 0
+        duplicates_skipped_count = 0
 
         for source_name, rows, err in raw_outcomes:
             if err is not None:
@@ -269,6 +272,7 @@ async def synchronize_live_opportunities(
 
             succeeded_sources.add(source_name)
             sources_summary[source_name] = {"status": "OK", "fetched": len(rows)}
+            raw_fetched_count += len(rows)
             seen_ids_by_source.setdefault(source_name, set())
 
             for item in rows:
@@ -277,10 +281,12 @@ async def synchronize_live_opportunities(
                 apply_url = str(item.get("apply_url") or item.get("original_application_url") or "").strip()
                 source_job_id = str(item.get("external_id") or item.get("source_job_id") or "").strip()
                 if not title or not company or not source_job_id or not apply_url.startswith(("http://", "https://")):
+                    invalid_excluded_count += 1
                     continue
 
                 src_key = (source_name, source_job_id)
                 if src_key in seen_source_keys:
+                    duplicates_skipped_count += 1
                     continue
 
                 norm_co = normalize_company_or_title(company)
@@ -288,6 +294,7 @@ async def synchronize_live_opportunities(
                 loc = str(item.get("location") or "").strip()
                 dedup_sig = f"{norm_co}::{norm_title}::{item.get('employment_type', 'FULL_TIME')}"
                 if dedup_sig in seen_dedup_sigs:
+                    duplicates_skipped_count += 1
                     continue
 
                 seen_source_keys.add(src_key)
@@ -505,6 +512,9 @@ async def synchronize_live_opportunities(
             "status": run_status,
             "last_synced_at": finished_at,
             "sources": sources_summary,
+            "raw_fetched_count": raw_fetched_count,
+            "invalid_excluded_count": invalid_excluded_count,
+            "duplicates_skipped_count": duplicates_skipped_count,
             "fetched_count": len(validated_batch),
             "inserted_count": inserted_count,
             "updated_count": updated_count,

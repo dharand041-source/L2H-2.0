@@ -50,7 +50,9 @@ if (checkOnly) {
   process.exit(0);
 }
 
-console.log('\nStarting Next.js frontend + FastAPI backend (npm run dev:all)...\n');
+console.log('\nStarting Next.js frontend + FastAPI backend (npm run dev:all)...');
+console.log('  Frontend: http://localhost:3000/en');
+console.log('  Backend:  http://127.0.0.1:8000/health\n');
 const devRes = spawnSync(npmCmd, ['run', 'dev:all'], {
   stdio: 'inherit',
   shell: isWin,

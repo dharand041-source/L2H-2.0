@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-20T05:51:02.388Z",
+  "device_profile": "Mid-range mobile (390x844, 4x CPU throttling, 1.6 Mbps down / 750 Kbps up / 150 ms RTT)",
+  "target_ms": 3000,
+  "runs_per_route": 3,
+  "routes": [
+    {
+      "route": "/en",
+      "runs": 3,
+      "medianNavMs": 2803,
+      "slowestNavMs": 2820,
+      "fcpMs": 1020,
+      "lcpMs": 1020,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/auth/login",
+      "runs": 3,
+      "medianNavMs": 2144,
+      "slowestNavMs": 2161,
+      "fcpMs": 976,
+      "lcpMs": 976,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/careers",
+      "runs": 3,
+      "medianNavMs": 2446,
+      "slowestNavMs": 2454,
+      "fcpMs": 924,
+      "lcpMs": 924,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/app/dashboard",
+      "runs": 3,
+      "medianNavMs": 2274,
+      "slowestNavMs": 2440,
+      "fcpMs": null,
+      "lcpMs": 0,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/app/profile",
+      "runs": 3,
+      "medianNavMs": 2315,
+      "slowestNavMs": 2333,
+      "fcpMs": 1056,
+      "lcpMs": 1056,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/app/resume",
+      "runs": 3,
+      "medianNavMs": 405,
+      "slowestNavMs": 2327,
+      "fcpMs": 1044,
+      "lcpMs": 1044,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/app/resume/job-match",
+      "runs": 3,
+      "medianNavMs": 394,
+      "slowestNavMs": 2349,
+      "fcpMs": null,
+      "lcpMs": 0,
+      "tbtMs": 0,
+      "under3sMedian": true
+    },
+    {
+      "route": "/en/app/events",
+      "runs": 3,
+      "medianNavMs": 2336,
+      "slowestNavMs": 2362,
+      "fcpMs": null,
+      "lcpMs": 0,
+      "tbtMs": 0,
+      "under3sMedian": true
+    }
+  ]
+}

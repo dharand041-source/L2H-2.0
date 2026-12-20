@@ -1,0 +1,58 @@
+{
+  "first_sync": {
+    "ok": true,
+    "run_id": "e10f36db-6302-41f8-98d1-fe25c173362f",
+    "status": "SUCCESS",
+    "last_synced_at": "2026-12-20T06:18:53.607625+00:00",
+    "sources": {
+      "GREENHOUSE": {
+        "status": "OK",
+        "fetched": 20
+      },
+      "LEVER": {
+        "status": "OK",
+        "fetched": 13
+      },
+      "REMOTIVE": {
+        "status": "OK",
+        "fetched": 13
+      }
+    },
+    "raw_fetched_count": 46,
+    "invalid_excluded_count": 0,
+    "duplicates_skipped_count": 9,
+    "fetched_count": 37,
+    "inserted_count": 37,
+    "updated_count": 0,
+    "expired_count": 5,
+    "error_summary": null
+  },
+  "second_sync_dedup": {
+    "ok": true,
+    "run_id": "c29c3d04-5522-4a5e-b20d-44bd2ae92d44",
+    "status": "SUCCESS",
+    "last_synced_at": "2026-12-20T06:18:58.219993+00:00",
+    "sources": {
+      "GREENHOUSE": {
+        "status": "OK",
+        "fetched": 20
+      },
+      "LEVER": {
+        "status": "OK",
+        "fetched": 13
+      },
+      "REMOTIVE": {
+        "status": "OK",
+        "fetched": 13
+      }
+    },
+    "raw_fetched_count": 46,
+    "invalid_excluded_count": 0,
+    "duplicates_skipped_count": 9,
+    "fetched_count": 37,
+    "inserted_count": 0,
+    "updated_count": 37,
+    "expired_count": 5,
+    "error_summary": null
+  }
+}

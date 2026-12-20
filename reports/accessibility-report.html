@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>L2H 2.0 Accessibility & Responsive Audit Report</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #171714; background: #F7F5EF; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: #fff; }
+    th, td { border: 1px solid #ddd; padding: 0.6rem 0.8rem; text-align: left; }
+    th { background: #EBE9E1; }
+    .ok { color: #15803d; font-weight: 600; }
+    .warn { color: #b45309; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>L2H 2.0 — WCAG 2.1 AA Accessibility & 360px Responsive Report</h1>
+  <p>Generated: 2026-12-20T05:35:14.756Z | Scanner: @axe-core/playwright (wcag2a, wcag2aa, wcag21aa)</p>
+  <p><strong>Total Passed Rules Across Routes:</strong> 141 | <strong>Total Violation Types:</strong> 7</p>
+  <h2>Desktop Route Accessibility</h2>
+  <table>
+    <thead><tr><th>Route</th><th>Passed Rules</th><th>Violations</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td>/en</td><td>21</td><td class="warn">1</td><td>color-contrast (serious, 17 nodes)</td></tr>
+<tr><td>/en/auth/login</td><td>22</td><td class="warn">1</td><td>color-contrast (serious, 1 nodes)</td></tr>
+<tr><td>/en/careers</td><td>23</td><td class="ok">0</td><td>None</td></tr>
+<tr><td>/en/app/dashboard</td><td>15</td><td class="warn">1</td><td>document-title (serious, 1 nodes)</td></tr>
+<tr><td>/te/app/dashboard</td><td>15</td><td class="warn">1</td><td>document-title (serious, 1 nodes)</td></tr>
+<tr><td>/hi/app/dashboard</td><td>15</td><td class="warn">1</td><td>document-title (serious, 1 nodes)</td></tr>
+<tr><td>/en/app/events</td><td>15</td><td class="warn">1</td><td>document-title (serious, 1 nodes)</td></tr>
+<tr><td>/en/app/resume</td><td>15</td><td class="warn">1</td><td>document-title (serious, 1 nodes)</td></tr>
+    </tbody>
+  </table>
+  <h2>360px Mobile Viewport Overflow Check</h2>
+  <table>
+    <thead><tr><th>Route</th><th>scrollWidth</th><th>innerWidth</th><th>Horizontal Overflow</th></tr></thead>
+    <tbody>
+      <tr><td>/en</td><td>360px</td><td>360px</td><td class="ok">PASS (No Overflow)</td></tr>
+<tr><td>/en/careers</td><td>360px</td><td>360px</td><td class="ok">PASS (No Overflow)</td></tr>
+<tr><td>/en/app/dashboard</td><td>360px</td><td>360px</td><td class="ok">PASS (No Overflow)</td></tr>
+<tr><td>/en/app/events</td><td>360px</td><td>360px</td><td class="ok">PASS (No Overflow)</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
