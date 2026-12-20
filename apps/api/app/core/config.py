@@ -80,12 +80,17 @@ class Settings(BaseSettings):
     ADZUNA_APP_KEY: Optional[str] = None
     ADZUNA_COUNTRY: str = "in"
 
-    # External Event Providers (Stage 3: Techsnap, Brabble, Open Hackathons)
+    # External Event Providers (Verified Free Public Feeds + Optional Authenticated Providers)
     TECHSNAP_HACKATHONS_URL: str = "https://techsnap.in/hackathons/feed.json"
     TECHSNAP_EVENTS_URL: str = "https://techsnap.in/events/feed.json"
     BRABBLE_API_KEY: Optional[str] = None
     BRABBLE_API_URL: str = "https://brabble.ai/api/listings"
-    OPEN_HACKATHONS_FEED_URL: Optional[str] = None
+    OPEN_HACKATHONS_FEED_URL: Optional[str] = "https://webdevharsha.github.io/open-hackathons-api/data.json"
+    HACKALENDAR_API_URL: str = "https://hackalendar.com/api/events"
+    CODEFORCES_API_URL: str = "https://codeforces.com/api/contest.list?gym=false"
+    CODECHEF_API_URL: str = "https://www.codechef.com/api/list/contests/all"
+    HACKCLUB_API_URL: str = "https://hackathons.hackclub.com/api/events/upcoming"
+    DEVPOST_API_URL: str = "https://devpost.com/api/hackathons"
 
 
 settings = Settings()

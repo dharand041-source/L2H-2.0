@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app.core.auth import (
@@ -20,6 +20,7 @@ from app.core.auth import (
     resolve_mutation_user,
     verify_bearer_token,
 )
+from app.core.rate_limit import check_rate_limit
 from app.r2.career_roles import compare_career_roles, get_career_role, list_career_roles
 from app.r2.job_integration import extract_job_requirements, fetch_r3_standardized_jobs
 from app.r2.learning_engine import build_personalized_learning_steps
@@ -129,6 +130,7 @@ async def r2_skill_catalog():
 
 @router.post("/resume/parse")
 async def parse_resume_endpoint(
+    request: Request,
     file: Optional[UploadFile] = File(default=None),
     raw_text: Optional[str] = Form(default=None),
     user_id: Optional[str] = Form(default=None),
@@ -136,6 +138,7 @@ async def parse_resume_endpoint(
     authorization: Optional[str] = Header(default=None),
 ):
     """Parse uploaded PDF/DOCX/TXT file or raw resume text with private binary storage and provenance."""
+    check_rate_limit(request, scope="resume_upload", max_requests=20)
     actor_uid = resolve_mutation_user(user_id, resolved_user, authorization)
     raw_bytes: Optional[bytes] = None
     safe_filename = "pasted_resume.txt"
@@ -203,9 +206,11 @@ async def api_list_my_resumes(actor: AuthActor = Depends(require_strict_actor)):
 @router.get("/resumes/{resume_id}/download-url")
 async def api_get_resume_download_url(
     resume_id: str,
+    request: Request,
     actor: AuthActor = Depends(require_strict_actor),
 ):
     """Issue a short-lived (60s) signed download URL strictly for the verified resume owner."""
+    check_rate_limit(request, scope="resume_download", max_requests=30)
     rec = get_resume_extraction_by_id(resume_id)
     if not rec:
         raise HTTPException(status_code=404, detail="Resume record not found.")

@@ -16,6 +16,7 @@ Rules:
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from app.r2.learning_engine import get_learning_resource_for_skill
@@ -43,12 +44,24 @@ SKILL_IMPORTANCE_RATIONALE: Dict[str, str] = {
 }
 
 
+@lru_cache(maxsize=512)
+def _cached_normalize_skill_id(raw: str) -> str:
+    spec = normalize_skill_token(raw)
+    return spec.skill_id if spec else raw.strip().lower().replace(" ", "-")
+
+
+@lru_cache(maxsize=512)
+def _cached_related_skill_ids(sid: str) -> Tuple[str, ...]:
+    return tuple(get_related_skill_ids(sid))
+
+
 def normalize_skill_list(raw_skills: List[str]) -> List[str]:
     seen: Set[str] = set()
     normalized: List[str] = []
     for raw in raw_skills or []:
-        spec = normalize_skill_token(raw)
-        sid = spec.skill_id if spec else raw.strip().lower().replace(" ", "-")
+        if not isinstance(raw, str):
+            continue
+        sid = _cached_normalize_skill_id(raw)
         if sid and sid not in seen:
             seen.add(sid)
             normalized.append(sid)
@@ -78,7 +91,7 @@ def _score_bucket(
         else:
             missing.append(sid)
             if allow_related_partial:
-                linked_held = [rel for rel in get_related_skill_ids(sid) if rel in learner_ids]
+                linked_held = [rel for rel in _cached_related_skill_ids(sid) if rel in learner_ids]
                 if linked_held:
                     earned += RELATED_PARTIAL_CREDIT
                     partial_details.append({
@@ -155,13 +168,17 @@ def _build_top_three_skill_gaps(
 def match_learner_to_job(
     learner_skills_raw: List[str],
     job: Dict[str, Any],
+    _pre_normalized_learner: Optional[Tuple[List[str], Set[str]]] = None,
 ) -> Dict[str, Any]:
     """
     Compute transparent 0–100 R2 skill match score and full gap analysis
     for a single standardized job record.
     """
-    learner_list = normalize_skill_list(learner_skills_raw)
-    learner_set = set(learner_list)
+    if _pre_normalized_learner is not None:
+        learner_list, learner_set = _pre_normalized_learner
+    else:
+        learner_list = normalize_skill_list(learner_skills_raw)
+        learner_set = set(learner_list)
 
     req_ids = normalize_skill_list(job.get("required_skills") or job.get("explicit_required_skills") or [])
     pref_ids = [
@@ -312,6 +329,8 @@ def compare_resume_against_jobs(
     jobs: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
     """Score and rank one resume/skill profile across multiple jobs (e.g., 3-job comparison)."""
-    results = [match_learner_to_job(learner_skills_raw, job) for job in jobs]
+    learner_list = normalize_skill_list(learner_skills_raw)
+    pre_norm = (learner_list, set(learner_list))
+    results = [match_learner_to_job(learner_skills_raw, job, _pre_normalized_learner=pre_norm) for job in jobs]
     results.sort(key=lambda r: (1 if r["insufficient_data"] else 0, -(r["match_score"] or 0)))
     return results

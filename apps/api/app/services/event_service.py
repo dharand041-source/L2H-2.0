@@ -22,6 +22,11 @@ from typing import Any, Dict, List, Optional
 from app.services.event_connectors import (
     BaseEventConnector,
     BrabbleConnector,
+    CodeChefConnector,
+    CodeforcesConnector,
+    DevpostConnector,
+    HackalendarConnector,
+    HackClubConnector,
     NormalizedEvent,
     OpenHackathonsConnector,
     SourceSyncStatus,
@@ -38,8 +43,13 @@ from app.services.event_recommender import (
 
 PROVIDER_TTL_SECONDS: Dict[str, int] = {
     "Techsnap": 1800,         # 30 minutes
+    "OpenHackathons": 3600,   # 1 hour
+    "Hackalendar": 3600,      # 1 hour
+    "Codeforces": 3600,       # 1 hour
+    "CodeChef": 3600,         # 1 hour
+    "HackClub": 3600,         # 1 hour
+    "Devpost": 3600,          # 1 hour
     "Brabble": 3600,          # 1 hour
-    "OpenHackathons": 86400,  # 24 hours
 }
 
 
@@ -54,8 +64,13 @@ class EventAggregationService:
     def __init__(self, connectors: Optional[List[BaseEventConnector]] = None):
         self.connectors: List[BaseEventConnector] = connectors or [
             TechsnapConnector(),
-            BrabbleConnector(),
             OpenHackathonsConnector(),
+            HackalendarConnector(),
+            CodeforcesConnector(),
+            CodeChefConnector(),
+            HackClubConnector(),
+            DevpostConnector(),
+            BrabbleConnector(),
         ]
         self._cache: Dict[str, ProviderCacheSlot] = {}
         self._lock = asyncio.Lock()
@@ -171,6 +186,10 @@ class EventAggregationService:
                         "status": s.status,
                         "fetched_count": s.fetched_count,
                         "valid_count": s.valid_count,
+                        "invalid_count": s.invalid_count,
+                        "http_status": s.http_status,
+                        "duration_ms": s.duration_ms,
+                        "error_category": s.error_category,
                         "last_synced_at": s.last_synced_at,
                         "error": s.error,
                         "attribution_url": s.attribution_url,

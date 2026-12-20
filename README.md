@@ -662,3 +662,40 @@ Aligned with [`CONTRIBUTING.md`](./CONTRIBUTING.md):
 | **R4 — Role-Based Access & Security** | 7 points | **Partially Implemented** | `middleware.ts`, PKCE `/auth/callback`, `isSafeInternalPath()`, `/app/admin` role gate, `apps/api/app/core/auth.py`, migrations `008`–`012` RLS, `r1_sandbox.py` firewall; FastAPI JWKS & rate limiter pending |
 | **R5 — English, Telugu & Hindi Accessibility** | 5 points | **Planned (English Only)** | Responsive 360px+ layout & high-contrast editorial UI implemented; Telugu and Hindi i18n not yet implemented |
 | **NFR — Performance, Testing & One-Command Setup** | 4 points | **Implemented (Local Checks Verified)** | `npm run dev:all`, `X-Process-Time` header, `npm run build` (`99/99` pages), `typecheck`, `lint`, `test-master-l2h-engine.ts` (`87/87`), `test-platform-enhancements.ts`, `test-ddl.js` (`39` tables), `pytest` (`25/25`) |
+
+---
+
+## 22. One-Command Local Setup & Automated Testing
+
+### Prerequisites
+- **Node.js** `>= 20.0.0`
+- **Python** `>= 3.10` with dependencies from `apps/api/requirements.txt` (`pip install -r apps/api/requirements.txt`)
+
+### Environment Configuration
+1. Inspect `.env.example` for all supported variables.
+2. Create `apps/web/.env.local` with your Supabase project URL and publishable/anon key (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Never commit `.env.local` or backend service-role keys.
+3. Optional backend keys (kept strictly server-side): `BRABBLE_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `L2H_RESUME_SIGNING_SECRET`.
+
+### One-Command Startup
+```bash
+npm run setup      # Verify Node, Python, dependencies, and env files without overwriting anything
+npm run start:dev  # Verify environment and launch frontend + FastAPI backend together (or: npm run dev:all)
+# Or with Docker Compose (requires Docker Desktop / Engine):
+docker compose up --build
+```
+
+### Running Tests & Benchmarks
+```bash
+npm run test:unit                                                        # Frontend Vitest suite
+npm run test:api                                                         # FastAPI pytest suite
+npm run test:coverage                                                    # Backend pytest with >= 60% coverage gate
+python -m pytest -c apps/api/pyproject.toml apps/api/tests/ --cov=app --cov-report=term-missing
+python scripts/performance_test.py                                       # 200-job matching benchmark (< 2.00s target)
+node scripts/mobile_performance_test.mjs                                 # Mid-range mobile load benchmark (against port 3010)
+npm run test:e2e                                                         # Playwright end-to-end tests
+npm run test:all                                                         # Full sequential pipeline (all checks + build)
+```
+
+### Troubleshooting
+- **Supabase sign-in error**: Ensure `apps/web/.env.local` has valid `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` values and restart the dev server.
+- **Port conflicts**: Stop any running `next dev` or `uvicorn` process before running `npm run build` or `npm run test:all`.

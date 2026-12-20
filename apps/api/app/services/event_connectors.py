@@ -43,6 +43,12 @@ class SourceSyncStatus:
     attribution_url: Optional[str] = None
     license: Optional[str] = None
     using_cached: bool = False
+    http_status: Optional[int] = None
+    duration_ms: Optional[int] = None
+    invalid_count: int = 0
+    duplicates_removed: int = 0
+    error_category: Optional[str] = None
+    next_retry_at: Optional[str] = None
 
 
 @dataclass
@@ -554,10 +560,103 @@ class BrabbleConnector(BaseEventConnector):
         )
 
 
+def _parse_submission_period_dates(raw_period: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Parse strings like 'May 18 - 19, 2026' or 'Oct 27 - Dec 22, 2026' into ISO dates."""
+    if not raw_period or not isinstance(raw_period, str):
+        return None, None
+    txt = raw_period.strip()
+    m_same_month = re.match(r"^([A-Za-z]+)\s+(\d{1,2})\s*[-–]\s*(\d{1,2}),\s*(\d{4})$", txt)
+    if m_same_month:
+        mon, d1, d2, yr = m_same_month.groups()
+        for fmt in ("%b %d %Y", "%B %d %Y"):
+            try:
+                s = datetime.strptime(f"{mon} {d1} {yr}", fmt).date().isoformat()
+                e = datetime.strptime(f"{mon} {d2} {yr}", fmt).date().isoformat()
+                return s, e
+            except ValueError:
+                continue
+    m_cross = re.match(r"^([A-Za-z]+\s+\d{1,2})\s*[-–]\s*([A-Za-z]+\s+\d{1,2}),\s*(\d{4})$", txt)
+    if m_cross:
+        p1, p2, yr = m_cross.groups()
+        for fmt in ("%b %d %Y", "%B %d %Y"):
+            try:
+                s = datetime.strptime(f"{p1} {yr}", fmt).date().isoformat()
+                e = datetime.strptime(f"{p2} {yr}", fmt).date().isoformat()
+                return s, e
+            except ValueError:
+                continue
+    return None, None
+
+
+def _map_devpost_like_record(item: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize Devpost / Open-Hackathons-API fields into generic event dict without inventing data."""
+    loc_obj = item.get("displayed_location")
+    loc_str = loc_obj.get("location") if isinstance(loc_obj, dict) else (str(loc_obj) if loc_obj else "")
+    loc_lower = (loc_str or "").lower()
+    mode = "ONLINE" if "online" in loc_lower else ("OFFLINE" if loc_str else "ONLINE")
+    city = None if mode == "ONLINE" else (loc_str.strip() or None)
+    start_d, end_d = _parse_submission_period_dates(item.get("submission_period_dates"))
+    themes = [t.get("name") for t in (item.get("themes") or []) if isinstance(t, dict) and t.get("name")]
+    open_state = str(item.get("open_state") or item.get("isOpen") or "").strip().lower()
+    reg_status = "closed" if open_state in ("closed", "ended") else ("open" if open_state == "open" else None)
+    return {
+        "id": item.get("id") or item.get("_id") or item.get("url"),
+        "title": item.get("title"),
+        "url": item.get("url"),
+        "organizer": item.get("organization_name") or item.get("organizer"),
+        "description": item.get("description") or item.get("tagline"),
+        "categories": themes,
+        "start_date": item.get("start_date") or start_d,
+        "end_date": item.get("end_date") or end_d,
+        "registration_deadline": item.get("registration_deadline") or end_d,
+        "mode": mode,
+        "city": city,
+        "registration_status": reg_status,
+        "free": True,
+        "type": "HACKATHON",
+    }
+
+
+async def _fetch_json_with_retry(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    headers: Optional[Dict[str, str]] = None,
+    params: Optional[Dict[str, Any]] = None,
+    retries: int = 1,
+) -> Tuple[Any, int, int]:
+    """Fetch JSON with controlled retry + exponential backoff; returns (json_data, status_code, duration_ms)."""
+    import asyncio as _asyncio
+    import time as _time
+
+    last_exc: Optional[Exception] = None
+    t0 = _time.perf_counter()
+    for attempt in range(retries + 1):
+        try:
+            resp = await client.get(url, headers=headers, params=params)
+            if resp.status_code in (429, 502, 503, 504) and attempt < retries:
+                await _asyncio.sleep(0.4 * (2 ** attempt))
+                continue
+            resp.raise_for_status()
+            dur = int((_time.perf_counter() - t0) * 1000)
+            return resp.json(), resp.status_code, dur
+        except httpx.TimeoutException as exc:
+            last_exc = exc
+            if attempt < retries:
+                await _asyncio.sleep(0.3 * (2 ** attempt))
+                continue
+            raise
+        except Exception as exc:
+            last_exc = exc
+            raise
+    assert last_exc is not None
+    raise last_exc
+
+
 class OpenHackathonsConnector(BaseEventConnector):
     source_name = "OpenHackathons"
-    attribution_url = "https://www.openhackathons.org"
-    license = "Open Hackathons Public Feed"
+    attribution_url = "https://webdevharsha.github.io/open-hackathons-api/"
+    license = "Open Source Public Hackathon Feed"
 
     def __init__(
         self,
@@ -574,23 +673,105 @@ class OpenHackathonsConnector(BaseEventConnector):
                 source_name=self.source_name,
                 status="UNCONFIGURED",
                 last_synced_at=now_iso,
-                error="OPEN_HACKATHONS_FEED_URL is not configured (upstream hub endpoint failed SSL verification).",
+                error="OPEN_HACKATHONS_FEED_URL is not configured.",
                 attribution_url=self.attribution_url,
                 license=self.license,
             )
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_seconds, follow_redirects=True) as client:
-                resp = await client.get(self.feed_url.strip())
-                resp.raise_for_status()
-                payload = resp.json()
-                items = payload if isinstance(payload, list) else (payload.get("events") or payload.get("items") or [])
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.feed_url.strip())
+                items = (
+                    payload
+                    if isinstance(payload, list)
+                    else (payload.get("hackathons") or payload.get("events") or payload.get("items") or [])
+                )
                 if not isinstance(items, list):
                     return [], SourceSyncStatus(
                         source_name=self.source_name,
                         status="ERROR",
                         last_synced_at=now_iso,
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
                         error="Unexpected Open Hackathons JSON feed format.",
+                        attribution_url=self.attribution_url,
+                        license=self.license,
+                    )
+                collected: List[NormalizedEvent] = []
+                for item in items:
+                    mapped = _map_devpost_like_record(item) if isinstance(item, dict) and ("displayed_location" in item or "submission_period_dates" in item) else item
+                    norm = normalize_generic_event_record(
+                        mapped, source_name=self.source_name, default_type="HACKATHON", today=today
+                    )
+                    if norm:
+                        collected.append(norm)
+                return collected, SourceSyncStatus(
+                    source_name=self.source_name,
+                    status="OK",
+                    fetched_count=len(items),
+                    valid_count=len(collected),
+                    invalid_count=max(0, len(items) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
+                    last_synced_at=now_iso,
+                    attribution_url=self.attribution_url,
+                    license=self.license,
+                )
+        except httpx.TimeoutException:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="TIMEOUT",
+                error_category="TIMEOUT",
+                last_synced_at=now_iso,
+                error="Open Hackathons feed request timed out.",
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+        except Exception as exc:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
+                last_synced_at=now_iso,
+                error=str(exc),
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+
+
+class HackalendarConnector(BaseEventConnector):
+    source_name = "Hackalendar"
+    attribution_url = "https://hackalendar.com"
+    license = "Hackalendar Public Events API"
+
+    def __init__(self, api_url: Optional[str] = None, timeout_seconds: float = 10.0):
+        self.api_url = api_url or settings.HACKALENDAR_API_URL
+        self.timeout_seconds = timeout_seconds
+
+    async def fetch_events(self, today: Optional[date] = None) -> Tuple[List[NormalizedEvent], SourceSyncStatus]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.api_url)
+                items = payload if isinstance(payload, list) else (payload.get("data") or payload.get("events") or [])
+                if not isinstance(items, list):
+                    return [], SourceSyncStatus(
+                        source_name=self.source_name,
+                        status="ERROR",
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
+                        last_synced_at=now_iso,
+                        error="Unexpected Hackalendar JSON schema.",
                         attribution_url=self.attribution_url,
                         license=self.license,
                     )
@@ -606,6 +787,9 @@ class OpenHackathonsConnector(BaseEventConnector):
                     status="OK",
                     fetched_count=len(items),
                     valid_count=len(collected),
+                    invalid_count=max(0, len(items) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
                     last_synced_at=now_iso,
                     attribution_url=self.attribution_url,
                     license=self.license,
@@ -614,8 +798,9 @@ class OpenHackathonsConnector(BaseEventConnector):
             return [], SourceSyncStatus(
                 source_name=self.source_name,
                 status="TIMEOUT",
+                error_category="TIMEOUT",
                 last_synced_at=now_iso,
-                error="Open Hackathons feed request timed out.",
+                error="Hackalendar API timed out.",
                 attribution_url=self.attribution_url,
                 license=self.license,
             )
@@ -623,6 +808,364 @@ class OpenHackathonsConnector(BaseEventConnector):
             return [], SourceSyncStatus(
                 source_name=self.source_name,
                 status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
+                last_synced_at=now_iso,
+                error=str(exc),
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+
+
+class CodeforcesConnector(BaseEventConnector):
+    source_name = "Codeforces"
+    attribution_url = "https://codeforces.com/contests"
+    license = "Codeforces Official Public API"
+
+    def __init__(self, api_url: Optional[str] = None, timeout_seconds: float = 10.0):
+        self.api_url = api_url or settings.CODEFORCES_API_URL
+        self.timeout_seconds = timeout_seconds
+
+    async def fetch_events(self, today: Optional[date] = None) -> Tuple[List[NormalizedEvent], SourceSyncStatus]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.api_url)
+                if not isinstance(payload, dict) or payload.get("status") != "OK" or not isinstance(payload.get("result"), list):
+                    return [], SourceSyncStatus(
+                        source_name=self.source_name,
+                        status="ERROR",
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
+                        last_synced_at=now_iso,
+                        error="Unexpected Codeforces API response.",
+                        attribution_url=self.attribution_url,
+                        license=self.license,
+                    )
+                upcoming = [c for c in payload["result"] if isinstance(c, dict) and c.get("phase") in ("BEFORE", "CODING")]
+                collected: List[NormalizedEvent] = []
+                for c in upcoming[:30]:
+                    cid = c.get("id")
+                    start_sec = c.get("startTimeSeconds")
+                    start_iso = datetime.fromtimestamp(start_sec, tz=timezone.utc).date().isoformat() if isinstance(start_sec, (int, float)) else None
+                    dur_sec = c.get("durationSeconds") or 0
+                    end_iso = datetime.fromtimestamp(start_sec + dur_sec, tz=timezone.utc).date().isoformat() if isinstance(start_sec, (int, float)) else start_iso
+                    norm = normalize_generic_event_record(
+                        {
+                            "id": f"cf-{cid}",
+                            "title": c.get("name"),
+                            "organizer": "Codeforces",
+                            "description": f"Official Codeforces rated programming contest ({c.get('type', 'CF')}).",
+                            "type": "COMPETITION",
+                            "categories": ["Algorithms", "Competitive Programming", "Data Structures"],
+                            "skills": ["Algorithms", "Data Structures", "C++", "Python"],
+                            "start_date": start_iso,
+                            "end_date": end_iso,
+                            "registration_deadline": start_iso,
+                            "mode": "ONLINE",
+                            "free": True,
+                            "url": f"https://codeforces.com/contest/{cid}",
+                        },
+                        source_name=self.source_name,
+                        default_type="COMPETITION",
+                        today=today,
+                    )
+                    if norm:
+                        collected.append(norm)
+                return collected, SourceSyncStatus(
+                    source_name=self.source_name,
+                    status="OK",
+                    fetched_count=len(upcoming),
+                    valid_count=len(collected),
+                    invalid_count=max(0, min(len(upcoming), 30) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
+                    last_synced_at=now_iso,
+                    attribution_url=self.attribution_url,
+                    license=self.license,
+                )
+        except httpx.TimeoutException:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="TIMEOUT",
+                error_category="TIMEOUT",
+                last_synced_at=now_iso,
+                error="Codeforces API timed out.",
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+        except Exception as exc:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
+                last_synced_at=now_iso,
+                error=str(exc),
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+
+
+class CodeChefConnector(BaseEventConnector):
+    source_name = "CodeChef"
+    attribution_url = "https://www.codechef.com/contests"
+    license = "CodeChef Official Public Contests API"
+
+    def __init__(self, api_url: Optional[str] = None, timeout_seconds: float = 10.0):
+        self.api_url = api_url or settings.CODECHEF_API_URL
+        self.timeout_seconds = timeout_seconds
+
+    async def fetch_events(self, today: Optional[date] = None) -> Tuple[List[NormalizedEvent], SourceSyncStatus]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.api_url)
+                if not isinstance(payload, dict):
+                    return [], SourceSyncStatus(
+                        source_name=self.source_name,
+                        status="ERROR",
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
+                        last_synced_at=now_iso,
+                        error="Unexpected CodeChef JSON schema.",
+                        attribution_url=self.attribution_url,
+                        license=self.license,
+                    )
+                items = (payload.get("present_contests") or []) + (payload.get("future_contests") or [])
+                collected: List[NormalizedEvent] = []
+                for c in items:
+                    if not isinstance(c, dict):
+                        continue
+                    code = c.get("contest_code")
+                    if not code:
+                        continue
+                    norm = normalize_generic_event_record(
+                        {
+                            "id": f"cc-{c.get('contest_id') or code}",
+                            "title": c.get("contest_name"),
+                            "organizer": "CodeChef",
+                            "description": f"CodeChef programming contest ({code}).",
+                            "type": "COMPETITION",
+                            "categories": ["Algorithms", "Competitive Programming", "DSA"],
+                            "skills": ["Algorithms", "Data Structures", "Python", "Java", "C++"],
+                            "start_date": c.get("contest_start_date_iso"),
+                            "end_date": c.get("contest_end_date_iso"),
+                            "registration_deadline": c.get("contest_start_date_iso"),
+                            "mode": "ONLINE",
+                            "free": True,
+                            "url": f"https://www.codechef.com/{code}",
+                        },
+                        source_name=self.source_name,
+                        default_type="COMPETITION",
+                        today=today,
+                    )
+                    if norm:
+                        collected.append(norm)
+                return collected, SourceSyncStatus(
+                    source_name=self.source_name,
+                    status="OK",
+                    fetched_count=len(items),
+                    valid_count=len(collected),
+                    invalid_count=max(0, len(items) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
+                    last_synced_at=now_iso,
+                    attribution_url=self.attribution_url,
+                    license=self.license,
+                )
+        except httpx.TimeoutException:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="TIMEOUT",
+                error_category="TIMEOUT",
+                last_synced_at=now_iso,
+                error="CodeChef API timed out.",
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+        except Exception as exc:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
+                last_synced_at=now_iso,
+                error=str(exc),
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+
+
+class HackClubConnector(BaseEventConnector):
+    source_name = "HackClub"
+    attribution_url = "https://hackathons.hackclub.com"
+    license = "Hack Club Public Hackathons API"
+
+    def __init__(self, api_url: Optional[str] = None, timeout_seconds: float = 10.0):
+        self.api_url = api_url or settings.HACKCLUB_API_URL
+        self.timeout_seconds = timeout_seconds
+
+    async def fetch_events(self, today: Optional[date] = None) -> Tuple[List[NormalizedEvent], SourceSyncStatus]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.api_url)
+                if not isinstance(payload, list):
+                    return [], SourceSyncStatus(
+                        source_name=self.source_name,
+                        status="ERROR",
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
+                        last_synced_at=now_iso,
+                        error="Unexpected Hack Club JSON schema.",
+                        attribution_url=self.attribution_url,
+                        license=self.license,
+                    )
+                collected: List[NormalizedEvent] = []
+                for item in payload:
+                    if not isinstance(item, dict):
+                        continue
+                    norm = normalize_generic_event_record(
+                        {
+                            "id": item.get("id"),
+                            "title": item.get("name"),
+                            "organizer": "Hack Club Community",
+                            "description": "Student-led hackathon listed on Hack Club Hackathons.",
+                            "type": "HACKATHON",
+                            "categories": ["Student Hackathon", "Web Development"],
+                            "start_date": item.get("start"),
+                            "end_date": item.get("end"),
+                            "registration_deadline": item.get("start"),
+                            "mode": "ONLINE" if item.get("virtual") else "OFFLINE",
+                            "city": item.get("city"),
+                            "country": item.get("country"),
+                            "free": True,
+                            "level": "beginner",
+                            "url": item.get("website"),
+                        },
+                        source_name=self.source_name,
+                        default_type="HACKATHON",
+                        today=today,
+                    )
+                    if norm:
+                        collected.append(norm)
+                return collected, SourceSyncStatus(
+                    source_name=self.source_name,
+                    status="OK",
+                    fetched_count=len(payload),
+                    valid_count=len(collected),
+                    invalid_count=max(0, len(payload) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
+                    last_synced_at=now_iso,
+                    attribution_url=self.attribution_url,
+                    license=self.license,
+                )
+        except httpx.TimeoutException:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="TIMEOUT",
+                error_category="TIMEOUT",
+                last_synced_at=now_iso,
+                error="Hack Club API timed out.",
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+        except Exception as exc:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
+                last_synced_at=now_iso,
+                error=str(exc),
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+
+
+class DevpostConnector(BaseEventConnector):
+    source_name = "Devpost"
+    attribution_url = "https://devpost.com/hackathons"
+    license = "Devpost Public Hackathons Feed"
+
+    def __init__(self, api_url: Optional[str] = None, timeout_seconds: float = 10.0):
+        self.api_url = api_url or settings.DEVPOST_API_URL
+        self.timeout_seconds = timeout_seconds
+
+    async def fetch_events(self, today: Optional[date] = None) -> Tuple[List[NormalizedEvent], SourceSyncStatus]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                follow_redirects=True,
+                headers={"User-Agent": "L2H-2.0-EventAggregator/1.0"},
+            ) as client:
+                payload, http_status, dur_ms = await _fetch_json_with_retry(client, self.api_url)
+                items = payload.get("hackathons") if isinstance(payload, dict) else None
+                if not isinstance(items, list):
+                    return [], SourceSyncStatus(
+                        source_name=self.source_name,
+                        status="ERROR",
+                        http_status=http_status,
+                        duration_ms=dur_ms,
+                        error_category="INVALID_SCHEMA",
+                        last_synced_at=now_iso,
+                        error="Unexpected Devpost JSON schema.",
+                        attribution_url=self.attribution_url,
+                        license=self.license,
+                    )
+                collected: List[NormalizedEvent] = []
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    norm = normalize_generic_event_record(
+                        _map_devpost_like_record(item),
+                        source_name=self.source_name,
+                        default_type="HACKATHON",
+                        today=today,
+                    )
+                    if norm:
+                        collected.append(norm)
+                return collected, SourceSyncStatus(
+                    source_name=self.source_name,
+                    status="OK",
+                    fetched_count=len(items),
+                    valid_count=len(collected),
+                    invalid_count=max(0, len(items) - len(collected)),
+                    http_status=http_status,
+                    duration_ms=dur_ms,
+                    last_synced_at=now_iso,
+                    attribution_url=self.attribution_url,
+                    license=self.license,
+                )
+        except httpx.TimeoutException:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="TIMEOUT",
+                error_category="TIMEOUT",
+                last_synced_at=now_iso,
+                error="Devpost API timed out.",
+                attribution_url=self.attribution_url,
+                license=self.license,
+            )
+        except Exception as exc:
+            return [], SourceSyncStatus(
+                source_name=self.source_name,
+                status="ERROR",
+                error_category="NETWORK_OR_PARSE_ERROR",
                 last_synced_at=now_iso,
                 error=str(exc),
                 attribution_url=self.attribution_url,

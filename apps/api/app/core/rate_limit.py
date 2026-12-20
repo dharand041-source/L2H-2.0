@@ -47,3 +47,14 @@ def check_rate_limit(request: Request, scope: str = "global", max_requests: int 
         dq.append(now)
         remaining = max(0, limit - len(dq))
         return remaining, limit
+
+
+def reset_rate_limits(scope: str | None = None) -> None:
+    """Clear in-memory rate-limit buckets (used by isolated automated tests)."""
+    with _LOCK:
+        if scope is None:
+            _BUCKETS.clear()
+        else:
+            prefix = f"{scope}:"
+            for k in [key for key in _BUCKETS if key.startswith(prefix)]:
+                _BUCKETS.pop(k, None)

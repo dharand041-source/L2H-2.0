@@ -14,10 +14,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app.core.auth import AuthActor, require_roles, require_strict_actor
+from app.core.rate_limit import check_rate_limit
 from app.services.platform_store import (
     get_conn,
     get_latest_resume_extraction_summary,
@@ -64,12 +65,14 @@ async def get_authenticated_actor_info(actor: AuthActor = Depends(require_strict
 @router.put("/profile/role")
 async def attempt_or_assign_profile_role(
     payload: RoleUpdateRequest,
+    request: Request,
     actor: AuthActor = Depends(require_strict_actor),
 ):
     """
     Prevent self-elevation: learners and recruiters CANNOT modify roles.
     Only admins may assign roles via this endpoint or `/api/v1/admin/roles`.
     """
+    check_rate_limit(request, scope="role_change", max_requests=15)
     requested_role = normalize_role(payload.role)
     target_id = (payload.target_user_id or actor.user_id).strip()
 
@@ -344,9 +347,11 @@ async def get_admin_audit_logs(
 @router.post("/admin/roles")
 async def admin_assign_role(
     payload: RoleUpdateRequest,
+    request: Request,
     actor: AuthActor = Depends(require_roles("admin")),
 ):
     """Strictly admin-only role assignment endpoint."""
+    check_rate_limit(request, scope="admin_role", max_requests=30)
     if not payload.target_user_id:
         raise HTTPException(status_code=400, detail="target_user_id is required.")
     updated = set_trusted_user_role(payload.target_user_id, payload.role, actor.user_id)

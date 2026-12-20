@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { forwardToFastApiV1 } from '@/lib/r2/api-proxy';
 import { buildFastApiAuthHeaders, resolveServerLearner } from '@/lib/auth/server-user';
+import { queryFallbackEvents } from '@/lib/events/fallback-aggregator';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,22 +46,28 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await res.json());
   }
 
-  return NextResponse.json({
-    total: 0,
-    page: 1,
-    limit: 24,
-    total_pages: 1,
-    events: [],
-    sources: [
-      {
-        source_name: 'Techsnap',
-        status: 'ERROR',
-        fetched_count: 0,
-        valid_count: 0,
-        error: 'FastAPI events service is currently unreachable.',
-        using_cached: false,
-      },
-    ],
-    backendOffline: true,
-  });
+  // Fallback to direct Next.js server-side public feed aggregation when FastAPI is unreachable (e.g. serverless deployment)
+  try {
+    const fallbackPayload = await queryFallbackEvents(safeSubpath, forwardParams);
+    return NextResponse.json(fallbackPayload);
+  } catch {
+    return NextResponse.json({
+      total: 0,
+      page: 1,
+      limit: 24,
+      total_pages: 1,
+      events: [],
+      sources: [
+        {
+          source_name: 'EventsAggregator',
+          status: 'ERROR',
+          fetched_count: 0,
+          valid_count: 0,
+          error: 'Event feeds are temporarily unreachable.',
+          using_cached: false,
+        },
+      ],
+      backendOffline: true,
+    });
+  }
 }

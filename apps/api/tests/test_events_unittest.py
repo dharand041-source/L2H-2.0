@@ -21,6 +21,11 @@ from app.main import app
 from app.services.event_connectors import (
     BaseEventConnector,
     BrabbleConnector,
+    CodeChefConnector,
+    CodeforcesConnector,
+    DevpostConnector,
+    HackalendarConnector,
+    HackClubConnector,
     NormalizedEvent,
     OpenHackathonsConnector,
     SourceSyncStatus,
@@ -447,6 +452,137 @@ class TestEventsFastApiEndpoints(unittest.TestCase):
 
         res_404 = self.client.get("/api/v1/events/non-existent-id")
         self.assertEqual(res_404.status_code, 404)
+
+    def test_additional_free_connectors_with_mocked_http(self):
+        async def _fake_get(url: str, **kwargs):
+            if "hackalendar" in url:
+                return _FakeResponse(
+                    200,
+                    {
+                        "data": [
+                            {
+                                "id": "hk-1",
+                                "name": "EU AI Builders Hackathon",
+                                "url": "https://hackalendar.com/e/eu-ai",
+                                "start_date": FUTURE,
+                                "end_date": FUTURE,
+                                "mode": "online",
+                            }
+                        ]
+                    },
+                )
+            if "codeforces.com" in url:
+                return _FakeResponse(
+                    200,
+                    {
+                        "status": "OK",
+                        "result": [
+                            {
+                                "id": 9999,
+                                "name": "Codeforces Round 999",
+                                "type": "CF",
+                                "phase": "BEFORE",
+                                "durationSeconds": 7200,
+                                "startTimeSeconds": int(
+                                    (date.today() + timedelta(days=5)).strftime("%s")
+                                )
+                                if sys.platform != "win32"
+                                else 1893456000,
+                            }
+                        ],
+                    },
+                )
+            if "codechef.com" in url:
+                return _FakeResponse(
+                    200,
+                    {
+                        "present_contests": [],
+                        "future_contests": [
+                            {
+                                "contest_id": "cc-1",
+                                "contest_code": "START200",
+                                "contest_name": "Starters 200",
+                                "contest_start_date_iso": f"{FUTURE}T20:00:00+05:30",
+                                "contest_end_date_iso": f"{FUTURE}T22:00:00+05:30",
+                            }
+                        ],
+                    },
+                )
+            if "hackclub.com" in url:
+                return _FakeResponse(
+                    200,
+                    [
+                        {
+                            "id": "hc-1",
+                            "name": "Student Web Hack",
+                            "website": "https://hackclub.com/events/hc-1",
+                            "start": f"{FUTURE}T10:00:00Z",
+                            "end": f"{FUTURE}T18:00:00Z",
+                            "virtual": True,
+                        }
+                    ],
+                )
+            if "devpost.com" in url:
+                return _FakeResponse(
+                    200,
+                    {
+                        "hackathons": [
+                            {
+                                "id": 77,
+                                "title": "Global GenAI Devpost",
+                                "url": "https://global-genai.devpost.com/",
+                                "displayed_location": {"location": "Online"},
+                                "open_state": "open",
+                                "submission_period_dates": "Dec 20 - Dec 30, 2026",
+                                "themes": [{"name": "AI"}],
+                            }
+                        ]
+                    },
+                )
+            return _FakeResponse(404, {})
+
+        class _FakeResponse:
+            def __init__(self, status_code: int, payload):
+                self.status_code = status_code
+                self._payload = payload
+
+            def json(self):
+                return self._payload
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise httpx.HTTPStatusError(
+                        f"HTTP {self.status_code}",
+                        request=httpx.Request("GET", "https://example.org"),
+                        response=httpx.Response(self.status_code),
+                    )
+
+        class _FakeAsyncClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+            async def get(self, url, **kwargs):
+                return await _fake_get(url, **kwargs)
+
+        with patch("app.services.event_connectors.httpx.AsyncClient", _FakeAsyncClient):
+            for conn, expected_type in (
+                (HackalendarConnector(), "HACKATHON"),
+                (CodeforcesConnector(), "COMPETITION"),
+                (CodeChefConnector(), "COMPETITION"),
+                (HackClubConnector(), "HACKATHON"),
+                (DevpostConnector(), "HACKATHON"),
+            ):
+                evs, st = asyncio.run(conn.fetch_events(today=TODAY))
+                self.assertEqual(st.status, "OK", msg=conn.source_name)
+                self.assertEqual(st.http_status, 200, msg=conn.source_name)
+                self.assertGreaterEqual(len(evs), 1, msg=conn.source_name)
+                self.assertEqual(evs[0].event_type, expected_type, msg=conn.source_name)
 
 
 if __name__ == "__main__":
