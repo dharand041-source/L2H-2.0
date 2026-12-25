@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Validates completeness, JSON validity, non-empty strings, and placeholder parity
  * across en.json, te.json, and hi.json.
